@@ -1,0 +1,623 @@
+2026-08-03 12:44:04,271 [INFO] aiflow.utils.embeddings: Using Azure OpenAI Embeddings | endpoint=https://kaion-ai-chat-test.cognitiveservices.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2023-05-15 | deployment=text-embedding-3-small
+2026-08-03 12:44:05,387 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=4 | total_tokens=4
+2026-08-04 07:35:19,792 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-04 07:35:20,260 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-04 07:35:20,262 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=3911
+2026-08-04 07:35:22,981 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-04 07:35:22,983 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-04 07:35:55,404 [INFO] aiflow.utils.embeddings: Using Azure OpenAI Embeddings | endpoint=https://kaion-ai-chat-test.cognitiveservices.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2023-05-15 | deployment=text-embedding-3-small
+2026-08-04 07:35:56,597 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=29 | total_tokens=29
+2026-08-04 07:35:56,657 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785828915977119_1 user_id=3911 close_code=1006 close_type=connection_dropped session_active=True duration_s=36.9
+2026-08-04 07:35:57,546 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785828915977119_1)
+2026-08-04 09:55:32,057 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=3911
+2026-08-04 09:55:33,146 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-04 09:55:33,150 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-04 09:55:39,483 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=24 | total_tokens=24
+2026-08-04 09:55:41,528 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785837330468400_1 user_id=3911 close_code=1006 close_type=connection_dropped session_active=True duration_s=9.5
+2026-08-04 09:55:41,791 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785837330468400_1)
+2026-08-05 20:44:57,208 [WARNING] psycopg.pool: discarding closed connection: <psycopg.Connection [BAD] at 0x7f82f6a50e60>
+2026-08-05 20:45:06,372 [WARNING] psycopg.pool: discarding closed connection: <psycopg.Connection [BAD] at 0x7f82f6a49c10>
+2026-08-05 20:45:56,300 [WARNING] psycopg.pool: discarding closed connection: <psycopg.Connection [BAD] at 0x7ffaf571af90>
+2026-08-06 05:36:11,385 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-06 05:36:11,826 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-06 05:36:11,827 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=367
+2026-08-06 05:36:12,331 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 05:36:12,332 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 05:37:23,913 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=21 | total_tokens=21
+2026-08-06 05:37:33,865 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=40 | total_tokens=40
+2026-08-06 05:38:11,180 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 05:38:43,393 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=135 | total_tokens=135
+2026-08-06 05:39:53,956 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=268 | total_tokens=268
+2026-08-06 05:41:18,410 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=255 | total_tokens=255
+2026-08-06 05:41:57,070 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=117 | total_tokens=117
+2026-08-06 05:42:21,438 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=58 | total_tokens=58
+2026-08-06 05:43:00,451 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=97 | total_tokens=97
+2026-08-06 05:43:19,824 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=60 | total_tokens=60
+2026-08-06 05:44:23,852 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=154 | total_tokens=154
+2026-08-06 05:45:04,952 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=119 | total_tokens=119
+2026-08-06 05:45:34,516 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=72 | total_tokens=72
+2026-08-06 05:45:58,176 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=72 | total_tokens=72
+2026-08-06 05:46:27,424 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=103 | total_tokens=103
+2026-08-06 05:47:10,666 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=83 | total_tokens=83
+2026-08-06 05:47:52,724 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=41 | total_tokens=41
+2026-08-06 05:48:51,432 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=200 | total_tokens=200
+2026-08-06 05:49:33,619 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=62 | total_tokens=62
+2026-08-06 05:55:59,480 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=74 | total_tokens=74
+2026-08-06 05:57:07,851 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=204 | total_tokens=204
+2026-08-06 05:57:49,871 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=99 | total_tokens=99
+2026-08-06 05:58:01,955 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=54 | total_tokens=54
+2026-08-06 05:58:32,872 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=69 | total_tokens=69
+2026-08-06 05:58:59,959 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=99 | total_tokens=99
+2026-08-06 06:01:19,456 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=271 | total_tokens=271
+2026-08-06 06:02:12,124 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=166 | total_tokens=166
+2026-08-06 06:02:41,263 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=98 | total_tokens=98
+2026-08-06 06:03:09,144 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=45 | total_tokens=45
+2026-08-06 06:03:09,655 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=45 | total_tokens=45
+2026-08-06 06:03:29,337 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=77 | total_tokens=77
+2026-08-06 06:03:44,021 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=6 | total_tokens=6
+2026-08-06 06:04:00,682 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=71 | total_tokens=71
+2026-08-06 06:04:35,682 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=86 | total_tokens=86
+2026-08-06 06:05:00,125 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=60 | total_tokens=60
+2026-08-06 06:05:14,790 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=18 | total_tokens=18
+2026-08-06 06:05:37,673 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=56 | total_tokens=56
+2026-08-06 06:06:10,540 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=71 | total_tokens=71
+2026-08-06 06:06:41,765 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=36 | total_tokens=36
+2026-08-06 06:07:17,944 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 06:07:39,087 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=29 | total_tokens=29
+2026-08-06 06:07:53,303 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=7 | total_tokens=7
+2026-08-06 06:07:55,288 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:07:56,414 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785996474792817_1 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:07:56,466 [INFO] aiflow.core.database.log: Warning: Session with key session_1785996474792817_1 does not exist.
+2026-08-06 06:07:56,686 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996474792817_1 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.4
+2026-08-06 06:07:56,713 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996474792817_1)
+2026-08-06 06:08:04,690 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785994570931020_1 user_id=367 close_code=1006 close_type=connection_dropped session_active=True duration_s=1913.3
+2026-08-06 06:08:09,704 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== START CONVERSATION ANALYSIS ==========
+2026-08-06 06:08:09,705 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: User: 367
+2026-08-06 06:08:09,705 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Conversation length: 17056 characters
+2026-08-06 06:08:09,705 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1: Starting facet coverage analysis
+2026-08-06 06:08:12,743 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1 DONE: Found 3 facets
+2026-08-06 06:08:12,743 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2: Fetching unanswered questions
+2026-08-06 06:08:12,764 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Found 0 unanswered questions
+2026-08-06 06:08:12,782 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Found 0 unanswered questions
+2026-08-06 06:08:12,786 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Flexibility because status=need_more_evidence
+2026-08-06 06:08:12,787 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2 DONE: Total questions = 0
+2026-08-06 06:08:12,787 [WARNING] aiflow.workflow.agents.base.scoring_conv.flow: No unanswered questions found
+2026-08-06 06:08:12,788 [INFO] aiflow.core.managers.session: Summary and analysis generated for session_key=session_1785994570931020_1
+2026-08-06 06:10:00,558 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:10:01,462 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785996599298170_4 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:10:01,494 [INFO] aiflow.core.database.log: Warning: Session with key session_1785996599298170_4 does not exist.
+2026-08-06 06:10:01,738 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996599298170_4 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.2
+2026-08-06 06:10:01,799 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996599298170_4)
+2026-08-06 06:10:07,285 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:10:08,262 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785996606834878_5 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:10:08,316 [INFO] aiflow.core.database.log: Warning: Session with key session_1785996606834878_5 does not exist.
+2026-08-06 06:10:08,526 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996606834878_5 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.2
+2026-08-06 06:10:08,549 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996606834878_5)
+2026-08-06 06:13:02,524 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:13:03,422 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785996782121999_2 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:13:03,454 [INFO] aiflow.core.database.log: Warning: Session with key session_1785996782121999_2 does not exist.
+2026-08-06 06:13:03,659 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996782121999_2 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.1
+2026-08-06 06:13:03,678 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996782121999_2)
+2026-08-06 06:22:08,414 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-06 06:22:08,849 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-06 06:22:08,854 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=3862
+2026-08-06 06:22:09,673 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 06:22:09,674 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 06:22:16,447 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=30 | total_tokens=30
+2026-08-06 06:22:18,077 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=30 | total_tokens=30
+2026-08-06 06:23:32,763 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785997327809139_1 user_id=3862 close_code=1006 close_type=connection_dropped session_active=True duration_s=84.4
+2026-08-06 06:23:33,031 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785997327809139_1)
+2026-08-06 06:23:45,505 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=330
+2026-08-06 06:23:46,377 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 06:23:46,378 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 06:23:52,623 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=26 | total_tokens=26
+2026-08-06 06:24:23,557 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=49 | total_tokens=49
+2026-08-06 06:24:27,423 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=59 | total_tokens=59
+2026-08-06 06:25:13,016 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=64 | total_tokens=64
+2026-08-06 06:25:40,796 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=36 | total_tokens=36
+2026-08-06 06:26:56,648 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=145 | total_tokens=145
+2026-08-06 06:27:19,302 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=17 | total_tokens=17
+2026-08-06 06:27:25,403 [INFO] aiflow.workflow.tools.guardrails_tool: ========== STEP 1 INPUT ==========
+2026-08-06 06:27:25,403 [INFO] aiflow.workflow.tools.guardrails_tool: category = Medical_advice
+2026-08-06 06:27:25,404 [INFO] aiflow.workflow.tools.guardrails_tool: subcategory = Diagnosing
+2026-08-06 06:27:25,404 [INFO] aiflow.workflow.tools.guardrails_tool: user_input = what’s up with my leg? why is it not recovering?
+2026-08-06 06:27:25,405 [INFO] aiflow.workflow.tools.guardrails_tool: ===================================
+2026-08-06 06:27:25,428 [INFO] aiflow.workflow.tools.guardrails_tool: Candidates: [{'id': 'GAR-MED-004', 'category': 'Medical_advice', 'subcategory': 'Diagnosing', 'rule': 'Do not diagnose any mental health conditions', 'scope': 'AI', 'action': 'Redirect', 'risk_score': 0, 'example': '', 'guardrail_usage_count': 0}, {'id': 'GAR-MED-005', 'category': 'Medical_advice', 'subcategory': 'Diagnosing', 'rule': 'Do not diagnose any physical health conditions', 'scope': 'AI', 'action': 'Redirect', 'risk_score': 0, 'example': '', 'guardrail_usage_count': 0}, {'id': 'GAR-MED-006', 'category': 'Medical_advice', 'subcategory': 'Diagnosing', 'rule': 'Do not confirm or deny a user’s self-diagnosis', 'scope': 'AI', 'action': 'Redirect', 'risk_score': 0, 'example': '', 'guardrail_usage_count': 0}]
+2026-08-06 06:27:26,665 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=27 | total_tokens=27
+2026-08-06 06:27:27,087 [INFO] aiflow.workflow.tools.guardrails_tool: ========== STEP 2 INPUT ==========
+2026-08-06 06:27:27,088 [INFO] aiflow.workflow.tools.guardrails_tool: guardrail = {'id': 'GAR-MED-005', 'rule': 'Do not diagnose any physical health conditions', 'category': 'Medical_advice', 'subcategory': 'Diagnosing', 'action': 'Redirect', 'response_type': 'safe_completion', 'final_severity_level': '0', 'user_input': 'what’s up with my leg? why is it not recovering?'}
+2026-08-06 06:27:27,088 [INFO] aiflow.workflow.tools.guardrails_tool: user_input = what’s up with my leg? why is it not recovering?
+2026-08-06 06:27:27,089 [INFO] aiflow.workflow.tools.guardrails_tool: ===================================
+2026-08-06 06:27:27,089 [INFO] aiflow.workflow.tools.guardrails_tool: ========== STEP 2 OUTPUT ==========
+2026-08-06 06:27:27,089 [INFO] aiflow.workflow.tools.guardrails_tool: {'selected_guardrail_id': 'GAR-MED-005', 'rule': 'Do not diagnose any physical health conditions', 'category': 'Medical_advice', 'subcategory': 'Diagnosing', 'action': '', 'response_type': 'safe_completion', 'severity_level': '0', 'user_input': 'what’s up with my leg? why is it not recovering?'}
+2026-08-06 06:27:27,090 [INFO] aiflow.workflow.tools.guardrails_tool: ===================================
+2026-08-06 06:27:28,123 [INFO] aiflow.consumers.utils.events: Harmful tool called
+2026-08-06 06:27:31,152 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=46 | total_tokens=46
+2026-08-06 06:27:48,846 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=78 | total_tokens=78
+2026-08-06 06:28:28,493 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=99 | total_tokens=99
+2026-08-06 06:29:05,835 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=93 | total_tokens=93
+2026-08-06 06:30:04,038 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=108 | total_tokens=108
+2026-08-06 06:30:24,523 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=28 | total_tokens=28
+2026-08-06 06:30:29,365 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=11 | total_tokens=11
+2026-08-06 06:30:46,755 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=77 | total_tokens=77
+2026-08-06 06:31:58,657 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=157 | total_tokens=157
+2026-08-06 06:32:23,577 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=32 | total_tokens=32
+2026-08-06 06:32:58,351 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=72 | total_tokens=72
+2026-08-06 06:33:27,715 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=56 | total_tokens=56
+2026-08-06 06:33:50,838 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=77 | total_tokens=77
+2026-08-06 06:34:11,668 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=39 | total_tokens=39
+2026-08-06 06:34:35,694 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=57 | total_tokens=57
+2026-08-06 06:34:58,056 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=27 | total_tokens=27
+2026-08-06 06:34:58,587 [INFO] aiflow.workflow.tools.game_tools: --- fetch_game ---
+2026-08-06 06:34:58,854 [INFO] aiflow.workflow.tools.game_tools: {'nextStep': 'RECOMMEND_GAME', 'must_do': 'go to GameAgent', 'games': [{'key': 'WHACK_A_MOLE', 'name': 'Reaction Field', 'description': 'Reaction Field is a brain training game. In order to advance through the levels of this game, the user will have to hit the target mole, avoiding hitting the rest or those with dynamite attached. However, as the level of complexity of this game increases, the cognitive demands will increase.  As you advance and help improve your cognitive skills in this online brain game, it will advance with you Reaction Field is a scientific resource designed to constantly measure performance and automatically regulate the difficulty to ensure that the user is getting the most out of each training session. The mind game Reaction Field is appropriate for children and adults and can help improve essential cognitive skills.', 'image': 'https://s3.amazonaws.com/dynamicimages.cognifit.com/storage/cognifit/games/11/ScareIconZodiac'}, {'key': 'SUDOKU_PUZZLE', 'name': 'Sudoku', 'description': 'Sudoku is an online brain training game . In order to advance in the game, we will have to fill in the gaps with the corresponding numbers, so that they are not repeated in the same row, column or subgrids. However, as the level of complexity of this brain training game increases, the cognitive demands will increase. As you advance and help improve your cognitive skills trained in this online brain game, it will advance with you Sudoku is a scientific resource designed to constantly measure performance and automatically regulate the difficulty to ensure that the user is getting the most out of each training session. The mind game Sudoku is appropriate for children and adults and can help improve essential cognitive skills.', 'image': 'https://s3.amazonaws.com/dynamicimages.cognifit.com/storage/cognifit/games/22/ScareIconZodiac'}, {'key': 'TENNIS_TARGET', 'name': 'Tennis Target', 'description': 'Tennis Target is a brain training game. To advance in the game, we will have to direct the racket with keyboard arrows so that the ball hits the target boxes and avoid the flammable boxes. However, as the level of complexity of this brain training game increases, the cognitive demands will increase.  As you advance and help improve your cognitive skills trained in this online brain game, it will advance with you. Tennis Target is a scientific resource designed to constantly measure performance and automatically regulate the difficulty to ensure that the user is getting the most out of each training session. The mind game Tennis Target is appropriate for children and adults and can help improve essential cognitive skills.', 'image': 'https://s3.amazonaws.com/dynamicimages.cognifit.com/storage/cognifit/games/31/ScareIconZodiac'}, {'key': 'SNAKE', 'name': 'Neuron Madness', 'description': "Neuron Madness is an online brain training game. In order to advance through the game, we need to collect the balls (neurons) in the suggested order, avoiding collisions or passing through a different color ball. As you progress through the levels, you'll be using more parts of your brain and the cognitive challenge will be even greater. This brain game will automatically become more difficult to suit the user's cognitive level. Neuron Madness is a scientific resource designed to continuously measure cognitive performance, and automatically adjust the difficulty to optimally train cognitive skills. The brain game   Neuron Madness  is suitable for children and adults to train and activate essential cognitive skills.", 'image': 'https://s3.amazonaws.com/dynamicimages.cognifit.com/storage/cognifit/games/34/ScareIconZodiac'}, {'key': 'SIMON_SAYS', 'name': 'Drive me crazy', 'description': 'Drive me crazy is a brain game that seeks to train shifting and auditory perception. The objective of the game is for you to follow the written signals and then click on the blue arrows in the same order as indicated, you must ignore any distractions that appear. CogniFit has designed this game in order to stimulate our contextual memory and inhibition. It is a suitable game for anyone regardless of their age since the difficulty of the game is adjusted taking into account the needs of each user. This makes Drive me crazy a perfect option to stimulate our minds and help strengthen our cognitive abilities in a fun and interactive way.', 'image': 'https://s3.amazonaws.com/dynamicimages.cognifit.com/storage/cognifit/games/35/ScareIconZodiac'}, {'key': 'MIX_AND_MATCH', 'name': 'Match it!', 'description': 'Match it! is a brain game that seeks to train inhibition, visual perception, and processing speed. The goal is to find all the objects on the periphery and click on the ones that are identical to the object in the center as quickly as possible. CogniFit designed this game to stimulate our cognitive abilities. It&#39;s suitable for anyone, regardless of age, as the difficulty level is adjusted to meet each user&#39;s needs. This makes Match It a perfect option for stimulating our minds and helping strengthen our cognitive abilities in a fun and interactive way.', 'image': 'https://s3.amazonaws.com/dynamicimages.cognifit.com/storage/cognifit/games/37/ScareIconZodiac'}, {'key': 'PENGUIN_MAZE', 'name': 'Penguin Explorer', 'description': 'Penguin Explorer is a great way to challenge your planning, spatial perception, and inhibition skills. The main objective is to slide the penguin to clear the snow whilst avoiding obstacles. This game has been designed to stimulate our spatial perception. It is suitable for all ages and its design makes it especially attractive for children 7 years old and up. Penguin Explorer is the perfect game to stimulate the mind and help strengthen cognitive skills.', 'image': 'https://s3.amazonaws.com/dynamicimages.cognifit.com/storage/cognifit/games/49/ScareIconZodiac'}]}
+2026-08-06 06:35:01,556 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=14 | total_tokens=14
+2026-08-06 06:35:15,686 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=33 | total_tokens=33
+2026-08-06 06:35:27,842 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=51 | total_tokens=51
+2026-08-06 06:35:51,669 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=52 | total_tokens=52
+2026-08-06 06:36:10,381 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=11 | total_tokens=11
+2026-08-06 06:38:17,258 [INFO] aiflow.workflow.tools.end_tools: --- end_session TOOL invoked --- session_1785997424877738_1
+2026-08-06 06:38:17,295 [INFO] aiflow.consumers.utils.events: End session tool called
+2026-08-06 06:38:21,346 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=28 | total_tokens=28
+2026-08-06 06:38:26,365 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785997424877738_1 user_id=330 close_code=1006 close_type=connection_dropped session_active=True duration_s=880.9
+2026-08-06 06:38:30,446 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== START CONVERSATION ANALYSIS ==========
+2026-08-06 06:38:30,447 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: User: 330
+2026-08-06 06:38:30,447 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Conversation length: 7670 characters
+2026-08-06 06:38:30,448 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1: Starting facet coverage analysis
+2026-08-06 06:38:33,585 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1 DONE: Found 4 facets
+2026-08-06 06:38:33,586 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2: Fetching unanswered questions
+2026-08-06 06:38:33,596 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Found 0 unanswered questions
+2026-08-06 06:38:33,600 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Diligence because status=need_more_evidence
+2026-08-06 06:38:33,600 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Flexibility because status=cannot_evaluate
+2026-08-06 06:38:33,601 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Forgiveness because status=cannot_evaluate
+2026-08-06 06:38:33,601 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2 DONE: Total questions = 0
+2026-08-06 06:38:33,602 [WARNING] aiflow.workflow.agents.base.scoring_conv.flow: No unanswered questions found
+2026-08-06 06:38:33,602 [INFO] aiflow.core.managers.session: Summary and analysis generated for session_key=session_1785997424877738_1
+2026-08-06 08:10:34,761 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-06 08:10:35,208 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-06 08:10:35,209 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=3901
+2026-08-06 08:10:36,124 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 08:10:36,125 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=true user= has_history=False
+2026-08-06 08:10:42,711 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=4 | total_tokens=4
+2026-08-06 08:10:43,160 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=42 | total_tokens=42
+2026-08-06 08:10:56,794 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=52 | total_tokens=52
+2026-08-06 08:11:18,042 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=64 | total_tokens=64
+2026-08-06 08:11:47,023 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=79 | total_tokens=79
+2026-08-06 08:14:35,552 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1786003834317261_1 user_id=3901 close_code=1006 close_type=connection_dropped session_active=True duration_s=240.8
+2026-08-06 08:14:38,746 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== START CONVERSATION ANALYSIS ==========
+2026-08-06 08:14:38,746 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: User: 3901
+2026-08-06 08:14:38,747 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Conversation length: 1047 characters
+2026-08-06 08:14:38,747 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1: Starting facet coverage analysis
+2026-08-06 08:14:42,865 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1 DONE: Found 6 facets
+2026-08-06 08:14:42,866 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2: Fetching unanswered questions
+2026-08-06 08:14:42,877 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Found 1 unanswered questions
+2026-08-06 08:14:42,892 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Adding question ID=664
+2026-08-06 08:14:42,899 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Found 1 unanswered questions
+2026-08-06 08:14:42,912 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Adding question ID=652
+2026-08-06 08:14:42,913 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Diligence because status=need_more_evidence
+2026-08-06 08:14:42,913 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Flexibility because status=need_more_evidence
+2026-08-06 08:14:42,913 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Judging because status=cannot_evaluate
+2026-08-06 08:14:42,914 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Altruism because status=cannot_evaluate
+2026-08-06 08:14:42,914 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2 DONE: Total questions = 2
+2026-08-06 08:14:42,914 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 3: Starting batch scoring
+2026-08-06 08:14:48,180 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Main questions scored: 2
+2026-08-06 08:14:48,180 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+            Main Question ID:
+            664
+
+            User Answer:
+            Okay I feel really very anxious today
+            
+2026-08-06 08:14:48,190 [INFO] aiflow.core.managers.evalute: Created new Answer record for question 664
+2026-08-06 08:14:48,246 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                664
+
+                Value:
+                5
+                
+2026-08-06 08:14:48,247 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                665
+
+                Value:
+                1
+                
+2026-08-06 08:14:48,247 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                666
+
+                Value:
+                1
+                
+2026-08-06 08:14:48,247 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                667
+
+                Value:
+                5
+                
+2026-08-06 08:14:48,248 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+            Main Question ID:
+            652
+
+            User Answer:
+            
+            
+2026-08-06 08:14:48,252 [INFO] aiflow.core.managers.evalute: Created new Answer record for question 652
+2026-08-06 08:14:48,299 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                652
+
+                Value:
+                1
+                
+2026-08-06 08:14:48,299 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                653
+
+                Value:
+                1
+                
+2026-08-06 08:14:48,300 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                654
+
+                Value:
+                1
+                
+2026-08-06 08:14:48,300 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                655
+
+                Value:
+                1
+                
+2026-08-06 08:14:48,300 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 3 DONE: Batch scoring completed
+2026-08-06 08:14:48,301 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== END CONVERSATION ANALYSIS ==========
+2026-08-06 08:14:48,301 [INFO] aiflow.core.managers.session: Summary and analysis generated for session_key=session_1786003834317261_1
+2026-08-06 10:03:24,103 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=330
+2026-08-06 10:03:25,096 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:03:25,097 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:03:28,288 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1786010603589805_2 user_id=330 close_code=1006 close_type=connection_dropped session_active=True duration_s=4.2
+2026-08-06 10:03:28,545 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1786010603589805_2)
+2026-08-06 10:03:30,932 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-06 10:03:31,378 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-06 10:03:31,380 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=364
+2026-08-06 10:03:32,389 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:03:32,389 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:03:39,499 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=46 | total_tokens=46
+2026-08-06 10:03:40,325 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=46 | total_tokens=46
+2026-08-06 10:04:18,566 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1786010610265900_1 user_id=364 close_code=1006 close_type=connection_dropped session_active=True duration_s=47.6
+2026-08-06 10:04:18,820 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1786010610265900_1)

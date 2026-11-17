@@ -1,0 +1,92 @@
+[
+    {
+        "dimension": "Agreeableness",
+        "facets": [
+            "Flexibility",
+            "Forgiveness",
+            "Gentleness",
+            "Patience"
+        ]
+    },
+    {
+        "dimension": "Altruism (interstitial)",
+        "facets": [
+            "Altruism"
+        ]
+    },
+    {
+        "dimension": "Conscientiousness",
+        "facets": [
+            "Diligence",
+            "Organization",
+            "Perfectionism",
+            "Prudence"
+        ]
+    },
+    {
+        "dimension": "Emotionality",
+        "facets": [
+            "Anxiety",
+            "Dependence",
+            "Fearfulness",
+            "Sentimentality"
+        ]
+    },
+    {
+        "dimension": "Extraversion",
+        "facets": [
+            "Liveliness",
+            "Sociability",
+            "Social Boldness",
+            "Social Self-Esteem"
+        ]
+    },
+    {
+        "dimension": "Extraversion/Introversion",
+        "facets": [
+            "Extraversion"
+        ]
+    },
+    {
+        "dimension": "Honesty–Humility",
+        "facets": [
+            "Fairness",
+            "Greed Avoidance",
+            "Modesty",
+            "Sincerity"
+        ]
+    },
+    {
+        "dimension": "Judging/Preceiving",
+        "facets": [
+            "Judging"
+        ]
+    },
+    {
+        "dimension": "Judging/Preceiving ",
+        "facets": [
+            "Judging"
+        ]
+    },
+    {
+        "dimension": "Openness to Experience",
+        "facets": [
+            "Aesthetic Appreciation",
+            "Creativity",
+            "Inquisitiveness",
+            "Unconventionality"
+        ]
+    },
+    {
+        "dimension": "Sensing/Intuition",
+        "facets": [
+            "Sensing"
+        ]
+    },
+    {
+        "dimension": "Thinking/Feeling",
+        "facets": [
+            "Thinking"
+        ]
+    }
+]

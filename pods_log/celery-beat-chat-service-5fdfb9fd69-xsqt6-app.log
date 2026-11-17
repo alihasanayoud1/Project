@@ -1,0 +1,1 @@
+2026-08-03 12:43:29,311 [WARNING] kombu.connection: Secure redis scheme specified (rediss) with no ssl options, defaulting to insecure SSL behaviour.

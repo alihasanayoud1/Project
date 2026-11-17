@@ -1,0 +1,1137 @@
+2026-08-04 19:43:41,766 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-04 19:43:42,123 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-04 19:43:42,125 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=1
+2026-08-04 19:43:42,481 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-04 19:43:42,482 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-04 19:44:16,441 [INFO] aiflow.utils.embeddings: Using Azure OpenAI Embeddings | endpoint=https://kaion-ai-chat-test.cognitiveservices.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2023-05-15 | deployment=text-embedding-3-small
+2026-08-04 19:44:17,698 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=43 | total_tokens=43
+2026-08-04 19:44:21,258 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=13 | total_tokens=13
+2026-08-04 19:44:24,405 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=38 | total_tokens=38
+2026-08-04 19:48:55,759 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=144 | total_tokens=144
+2026-08-04 20:15:00,435 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_z4036ihud user_id=302 close_code=1005 close_type=unknown session_active=True duration_s=1878.7
+2026-08-04 20:15:04,433 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== START CONVERSATION ANALYSIS ==========
+2026-08-04 20:15:04,434 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: User: 302
+2026-08-04 20:15:04,434 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Conversation length: 1049 characters
+2026-08-04 20:15:04,435 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1: Starting facet coverage analysis
+2026-08-04 20:15:07,518 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1 DONE: Found 4 facets
+2026-08-04 20:15:07,519 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2: Fetching unanswered questions
+2026-08-04 20:15:07,528 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Found 0 unanswered questions
+2026-08-04 20:15:07,539 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Found 0 unanswered questions
+2026-08-04 20:15:07,543 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Unconventionality because status=cannot_evaluate
+2026-08-04 20:15:07,544 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Sociability because status=cannot_evaluate
+2026-08-04 20:15:07,544 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2 DONE: Total questions = 0
+2026-08-04 20:15:07,544 [WARNING] aiflow.workflow.agents.base.scoring_conv.flow: No unanswered questions found
+2026-08-04 20:15:07,545 [INFO] aiflow.core.managers.session: Summary and analysis generated for session_key=session_z4036ihud
+2026-08-06 06:01:45,169 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-06 06:01:45,810 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-06 06:01:45,812 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:01:46,021 [WARNING] psycopg.pool: discarding closed connection: <psycopg.Connection [BAD] at 0x7f207f7cddc0>
+2026-08-06 06:01:46,025 [ERROR] aiflow.consumers.websoket: handle_init failed (session_key=session_1785996104569293_1 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.AdminShutdown: terminating connection due to administrator command
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/consumers/websoket.py", line 262, in receive
+    await handle_init(self, msg, SessionManager, InitSessionSerializer, USE_AZURE, None)
+  File "/app/aiflow/consumers/utils/handlers.py", line 124, in handle_init
+    is_session_available = await is_session_not_existing(
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/sessions.py", line 397, in is_session_not_existing
+    ).exists()
+      ^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1293, in exists
+    return self.query.has_results(using=self.db)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/query.py", line 674, in has_results
+    return compiler.has_results()
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1590, in has_results
+    return bool(self.execute_sql(SINGLE))
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1622, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.OperationalError: terminating connection due to administrator command
+2026-08-06 06:01:46,336 [WARNING] aiflow.core.database.log: [create_log] Error creating log: terminating connection due to administrator command
+2026-08-06 06:01:46,652 [WARNING] psycopg.pool: discarding closed connection: <psycopg.Connection [BAD] at 0x7f207f67aab0>
+2026-08-06 06:01:46,654 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996104569293_1 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.5
+2026-08-06 06:01:46,687 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996104569293_1)
+2026-08-06 06:07:30,514 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:07:31,507 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785996450075896_2 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:07:31,567 [INFO] aiflow.core.database.log: Warning: Session with key session_1785996450075896_2 does not exist.
+2026-08-06 06:07:31,775 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996450075896_2 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.3
+2026-08-06 06:07:31,797 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996450075896_2)
+2026-08-06 06:08:40,598 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:08:41,522 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785996515850223_2 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:08:41,560 [INFO] aiflow.core.database.log: Warning: Session with key session_1785996515850223_2 does not exist.
+2026-08-06 06:08:41,781 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996515850223_2 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.2
+2026-08-06 06:08:41,806 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996515850223_2)
+2026-08-06 06:09:14,315 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:09:15,388 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785996553866170_3 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:09:15,442 [INFO] aiflow.core.database.log: Warning: Session with key session_1785996553866170_3 does not exist.
+2026-08-06 06:09:15,657 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996553866170_3 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.3
+2026-08-06 06:09:15,676 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996553866170_3)
+2026-08-06 06:12:20,275 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:12:21,251 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785996739842809_1 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:12:21,298 [INFO] aiflow.core.database.log: Warning: Session with key session_1785996739842809_1 does not exist.
+2026-08-06 06:12:21,529 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785996739842809_1 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.3
+2026-08-06 06:12:21,555 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785996739842809_1)
+2026-08-06 06:19:24,903 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:19:25,824 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785997164478551_1 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:19:25,852 [INFO] aiflow.core.database.log: Warning: Session with key session_1785997164478551_1 does not exist.
+2026-08-06 06:19:26,062 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785997164478551_1 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.2
+2026-08-06 06:19:26,083 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785997164478551_1)
+2026-08-06 06:20:12,403 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-06 06:20:12,844 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-06 06:20:12,847 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=330
+2026-08-06 06:20:13,859 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 06:20:13,860 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 06:20:22,854 [INFO] aiflow.utils.embeddings: Using Azure OpenAI Embeddings | endpoint=https://kaion-ai-chat-test.cognitiveservices.azure.com/openai/deployments/text-embedding-3-small/embeddings?api-version=2023-05-15 | deployment=text-embedding-3-small
+2026-08-06 06:20:23,985 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=32 | total_tokens=32
+2026-08-06 06:23:27,739 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785997211641578_1 user_id=330 close_code=1006 close_type=connection_dropped session_active=True duration_s=195.3
+2026-08-06 06:23:28,007 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785997211641578_1)
+2026-08-06 06:40:55,537 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 06:40:56,534 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785998455086569_1 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 06:40:56,595 [INFO] aiflow.core.database.log: Warning: Session with key session_1785998455086569_1 does not exist.
+2026-08-06 06:40:56,823 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785998455086569_1 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.3
+2026-08-06 06:40:56,857 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785998455086569_1)
+2026-08-06 07:04:12,026 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=363
+2026-08-06 07:04:12,978 [ERROR] aiflow.core.managers.session: Failed to start Azure session (session_key=session_1785999851236260_2 user_id=363)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/app/aiflow/core/managers/session.py", line 249, in create_session_azure
+    new_user, user_obj = await get_or_create_user(user_id, token)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 439, in __call__
+    ret = await asyncio.shield(exec_coro)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/threading.py", line 179, in wrapped_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/channels/db.py", line 13, in thread_handler
+    return super().thread_handler(loop, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/asgiref/sync.py", line 493, in thread_handler
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/app/aiflow/core/database/users.py", line 117, in get_or_create_user
+    user_obj = User.objects.create(id=user_id, **defaults)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 663, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/usr/local/lib/python3.12/site-packages/django/contrib/auth/base_user.py", line 65, in save
+    super().save(*args, **kwargs)
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/query.py", line 1854, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/models/sql/compiler.py", line 1881, in execute_sql
+    cursor.execute(sql, params)
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/utils.py", line 1842, in runner
+    return sentry_patched_function(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/sentry_sdk/integrations/django/__init__.py", line 645, in execute
+    result = real_execute(self, sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/usr/local/lib/python3.12/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "auth_user_pkey"
+DETAIL:  Key (id)=(363) already exists.
+2026-08-06 07:04:13,017 [INFO] aiflow.core.database.log: Warning: Session with key session_1785999851236260_2 does not exist.
+2026-08-06 07:04:13,347 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1785999851236260_2 user_id=363 close_code=1005 close_type=unknown session_active=False duration_s=1.3
+2026-08-06 07:04:13,369 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1785999851236260_2)
+2026-08-06 10:01:25,687 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=330
+2026-08-06 10:01:26,684 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:01:26,685 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:01:33,546 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=39 | total_tokens=39
+2026-08-06 10:01:36,464 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1786010485075965_1 user_id=330 close_code=1006 close_type=connection_dropped session_active=True duration_s=10.8
+2026-08-06 10:01:36,722 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1786010485075965_1)
+2026-08-06 10:22:14,361 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=330
+2026-08-06 10:22:15,307 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:22:15,307 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:22:21,364 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=29 | total_tokens=29
+2026-08-06 10:23:33,918 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_1786011733904932_1 user_id=330 close_code=1006 close_type=connection_dropped session_active=True duration_s=79.6
+2026-08-06 10:23:34,173 [WARNING] aiflow.core.managers.session: Session not ready for summary (session_key=session_1786011733904932_1)
+2026-08-06 10:32:15,860 [INFO] aiflow.consumers.utils.ws_auth: Start /me API
+2026-08-06 10:32:16,323 [INFO] aiflow.consumers.utils.ws_auth: ===========
+2026-08-06 10:32:16,325 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=3803
+2026-08-06 10:32:16,625 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:32:16,626 [INFO] aiflow.workflow.prompts.realtime.welcome: [build_welcome] new_user=false user= has_history=True
+2026-08-06 10:32:22,849 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=36 | total_tokens=36
+2026-08-06 10:32:41,227 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=75 | total_tokens=75
+2026-08-06 10:33:10,572 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=69 | total_tokens=69
+2026-08-06 10:33:33,028 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=21 | total_tokens=21
+2026-08-06 10:33:35,294 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=29 | total_tokens=29
+2026-08-06 10:33:49,294 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:33:49,295 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:33:49,295 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, HONESTY:SINCERITY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:33:49,295 [INFO] aiflow.core.database.question: Input Text: get to know you conversation
+2026-08-06 10:33:49,296 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, HONESTY:SINCERITY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: get to know you conversation
+2026-08-06 10:33:50,399 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=228 | total_tokens=228
+2026-08-06 10:33:50,404 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:33:50,411 [INFO] aiflow.core.database.question: Answered Questions Count: 4
+2026-08-06 10:33:50,414 [INFO] aiflow.core.database.question: Profile Completeness: 7
+2026-08-06 10:33:50,419 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 164
+2026-08-06 10:33:50,419 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:33:50,423 [INFO] aiflow.core.database.question: Questions after filter: 94
+2026-08-06 10:33:50,423 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:33:50,490 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:33:50,491 [INFO] aiflow.core.database.question: Question ID      : 708
+2026-08-06 10:33:50,491 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:33:50,491 [INFO] aiflow.core.database.question: Dimension        : Honesty–Humility
+2026-08-06 10:33:50,492 [INFO] aiflow.core.database.question: Facet            : Sincerity
+2026-08-06 10:33:50,492 [INFO] aiflow.core.database.question: Distance         : 0.338499
+2026-08-06 10:33:50,493 [INFO] aiflow.core.database.question: Question Text    : How natural is it for you to adjust your warmth or enthusiasm when you want something from a person?
+2026-08-06 10:33:50,494 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:33:50,505 [INFO] aiflow.core.database.question: [1] id=708 | distance=0.338499 | dimension=Honesty–Humility | facet=Sincerity | text=How natural is it for you to adjust your warmth or enthusiasm when you want something from a person?
+2026-08-06 10:33:50,505 [INFO] aiflow.core.database.question: [2] id=680 | distance=0.404242 | dimension=Extraversion | facet=Liveliness | text=Are you more more upbeat and dynamic compared to most people?
+2026-08-06 10:33:50,506 [INFO] aiflow.core.database.question: [3] id=734 | distance=0.408234 | dimension=Extraversion/Introversion | facet=Extraversion | text=You easily spark up a conversation with a stranger.
+2026-08-06 10:33:50,506 [INFO] aiflow.core.database.question: [4] id=640 | distance=0.413256 | dimension=Agreeableness | facet=Gentleness | text=How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:33:50,507 [INFO] aiflow.core.database.question: [5] id=745 | distance=0.419239 | dimension=Extraversion/Introversion | facet=Extraversion | text=You enjoy engaging in lively debates and discussions, sharing your opinions and perspectives with others while also listening to differing viewpoints.
+2026-08-06 10:33:50,507 [INFO] aiflow.core.database.question: Returning Question ID=708
+2026-08-06 10:33:50,507 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:33:50,950 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 10:33:51,551 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=16 | total_tokens=16
+2026-08-06 10:33:55,892 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=53 | total_tokens=53
+2026-08-06 10:34:22,672 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=44 | total_tokens=44
+2026-08-06 10:34:45,413 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=21 | total_tokens=21
+2026-08-06 10:35:10,915 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=63 | total_tokens=63
+2026-08-06 10:35:17,447 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=15 | total_tokens=15
+2026-08-06 10:35:26,890 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=27 | total_tokens=27
+2026-08-06 10:35:30,966 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 10:35:39,348 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=18 | total_tokens=18
+2026-08-06 10:35:46,264 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:35:46,265 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:35:46,265 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, HONESTY:SINCERITY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:35:46,266 [INFO] aiflow.core.database.question: Input Text: Authenticity over performance
+2026-08-06 10:35:46,266 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, HONESTY:SINCERITY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Authenticity over performance
+2026-08-06 10:35:46,326 [INFO] aiflow.workflow.agents.base.scoring:  -- option for SCORING --
+2026-08-06 10:35:47,377 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=227 | total_tokens=227
+2026-08-06 10:35:47,382 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:35:47,385 [INFO] aiflow.core.database.question: Answered Questions Count: 5
+2026-08-06 10:35:47,389 [INFO] aiflow.core.database.question: Profile Completeness: 7
+2026-08-06 10:35:47,393 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 163
+2026-08-06 10:35:47,393 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:35:47,396 [INFO] aiflow.core.database.question: Questions after filter: 93
+2026-08-06 10:35:47,397 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:35:47,405 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:35:47,407 [INFO] aiflow.core.database.question: Question ID      : 700
+2026-08-06 10:35:47,407 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:35:47,408 [INFO] aiflow.core.database.question: Dimension        : Honesty–Humility
+2026-08-06 10:35:47,409 [INFO] aiflow.core.database.question: Facet            : Greed Avoidance
+2026-08-06 10:35:47,409 [INFO] aiflow.core.database.question: Distance         : 0.380453
+2026-08-06 10:35:47,409 [INFO] aiflow.core.database.question: Question Text    : How much do luxury, status, and high-end things  matter to your sense of enjoyment in life
+2026-08-06 10:35:47,410 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:35:47,418 [INFO] aiflow.core.database.question: [1] id=700 | distance=0.380453 | dimension=Honesty–Humility | facet=Greed Avoidance | text=How much do luxury, status, and high-end things  matter to your sense of enjoyment in life
+2026-08-06 10:35:47,419 [INFO] aiflow.core.database.question: [2] id=704 | distance=0.396892 | dimension=Honesty–Humility | facet=Modesty | text=Do you feel more comfortable blending in as an equal, or being recognized as someone of higher importance?
+2026-08-06 10:35:47,419 [INFO] aiflow.core.database.question: [3] id=648 | distance=0.411280 | dimension=Conscientiousness | facet=Diligence | text=When you set personal or professional goals for yoursel, how do you usually approach them?
+Do you tend to aim high and really push yourself, or do you sometimes lose momentum or settle for doing only what’s necessary?
+2026-08-06 10:35:47,419 [INFO] aiflow.core.database.question: [4] id=692 | distance=0.415318 | dimension=Extraversion | facet=Social Self-Esteem | text=Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:35:47,420 [INFO] aiflow.core.database.question: [5] id=676 | distance=0.433193 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:35:47,420 [INFO] aiflow.core.database.question: Returning Question ID=700
+2026-08-06 10:35:47,420 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:35:47,871 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=24 | total_tokens=24
+2026-08-06 10:35:48,334 [INFO] aiflow.workflow.agents.base.scoring: ---- scoring result ---
+2026-08-06 10:35:48,335 [INFO] aiflow.workflow.agents.base.scoring: {'answers': [{'questionId': '708', 'answerValue': 3}, {'questionId': '709', 'answerValue': 4}, {'questionId': '710', 'answerValue': 3}, {'questionId': '711', 'answerValue': 5}]}
+2026-08-06 10:35:48,390 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 10:35:48,399 [INFO] aiflow.core.external.backend: Start /evaluate API
+2026-08-06 10:35:49,030 [INFO] aiflow.core.managers.evalute: Background processing completed for answer_id=327
+2026-08-06 10:35:49,607 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:35:49,608 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:35:49,608 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, HONESTY:SINCERITY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:35:49,609 [INFO] aiflow.core.database.question: Input Text: Authenticity over performance
+2026-08-06 10:35:49,609 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, HONESTY:SINCERITY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Authenticity over performance
+2026-08-06 10:35:50,005 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=227 | total_tokens=227
+2026-08-06 10:35:50,010 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:35:50,013 [INFO] aiflow.core.database.question: Answered Questions Count: 5
+2026-08-06 10:35:50,016 [INFO] aiflow.core.database.question: Profile Completeness: 11
+2026-08-06 10:35:50,019 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 163
+2026-08-06 10:35:50,019 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:35:50,022 [INFO] aiflow.core.database.question: Questions after filter: 93
+2026-08-06 10:35:50,022 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:35:50,032 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:35:50,032 [INFO] aiflow.core.database.question: Question ID      : 700
+2026-08-06 10:35:50,032 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:35:50,033 [INFO] aiflow.core.database.question: Dimension        : Honesty–Humility
+2026-08-06 10:35:50,033 [INFO] aiflow.core.database.question: Facet            : Greed Avoidance
+2026-08-06 10:35:50,033 [INFO] aiflow.core.database.question: Distance         : 0.380453
+2026-08-06 10:35:50,034 [INFO] aiflow.core.database.question: Question Text    : How much do luxury, status, and high-end things  matter to your sense of enjoyment in life
+2026-08-06 10:35:50,034 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:35:50,043 [INFO] aiflow.core.database.question: [1] id=700 | distance=0.380453 | dimension=Honesty–Humility | facet=Greed Avoidance | text=How much do luxury, status, and high-end things  matter to your sense of enjoyment in life
+2026-08-06 10:35:50,044 [INFO] aiflow.core.database.question: [2] id=704 | distance=0.396892 | dimension=Honesty–Humility | facet=Modesty | text=Do you feel more comfortable blending in as an equal, or being recognized as someone of higher importance?
+2026-08-06 10:35:50,044 [INFO] aiflow.core.database.question: [3] id=648 | distance=0.411280 | dimension=Conscientiousness | facet=Diligence | text=When you set personal or professional goals for yoursel, how do you usually approach them?
+Do you tend to aim high and really push yourself, or do you sometimes lose momentum or settle for doing only what’s necessary?
+2026-08-06 10:35:50,045 [INFO] aiflow.core.database.question: [4] id=692 | distance=0.415318 | dimension=Extraversion | facet=Social Self-Esteem | text=Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:35:50,045 [INFO] aiflow.core.database.question: [5] id=676 | distance=0.433193 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:35:50,046 [INFO] aiflow.core.database.question: Returning Question ID=700
+2026-08-06 10:35:50,046 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:35:50,572 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 10:35:57,850 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=42 | total_tokens=42
+2026-08-06 10:36:29,561 [INFO] aiflow.workflow.agents.base.scoring:  -- option for SCORING --
+2026-08-06 10:36:29,571 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:36:29,571 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:36:29,572 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:36:29,572 [INFO] aiflow.core.database.question: Input Text: Comfort over status
+2026-08-06 10:36:29,572 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Comfort over status
+2026-08-06 10:36:30,692 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=217 | total_tokens=217
+2026-08-06 10:36:30,697 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:36:30,700 [INFO] aiflow.core.database.question: Answered Questions Count: 6
+2026-08-06 10:36:30,703 [INFO] aiflow.core.database.question: Profile Completeness: 11
+2026-08-06 10:36:30,707 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 162
+2026-08-06 10:36:30,707 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:36:30,710 [INFO] aiflow.core.database.question: Questions after filter: 92
+2026-08-06 10:36:30,711 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:36:30,720 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:36:30,721 [INFO] aiflow.core.database.question: Question ID      : 704
+2026-08-06 10:36:30,721 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:36:30,721 [INFO] aiflow.core.database.question: Dimension        : Honesty–Humility
+2026-08-06 10:36:30,722 [INFO] aiflow.core.database.question: Facet            : Modesty
+2026-08-06 10:36:30,722 [INFO] aiflow.core.database.question: Distance         : 0.372524
+2026-08-06 10:36:30,722 [INFO] aiflow.core.database.question: Question Text    : Do you feel more comfortable blending in as an equal, or being recognized as someone of higher importance?
+2026-08-06 10:36:30,723 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:36:30,733 [INFO] aiflow.core.database.question: [1] id=704 | distance=0.372524 | dimension=Honesty–Humility | facet=Modesty | text=Do you feel more comfortable blending in as an equal, or being recognized as someone of higher importance?
+2026-08-06 10:36:30,734 [INFO] aiflow.core.database.question: [2] id=692 | distance=0.389597 | dimension=Extraversion | facet=Social Self-Esteem | text=Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:36:30,734 [INFO] aiflow.core.database.question: [3] id=640 | distance=0.400051 | dimension=Agreeableness | facet=Gentleness | text=How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:36:30,735 [INFO] aiflow.core.database.question: [4] id=652 | distance=0.415837 | dimension=Conscientiousness | facet=Organization | text=Describe your style when it comes to keeping things tidy and organized, both at home and at work counts. 
+Do you keep your space and plans in order, or do things sometimes get messy or last-minute?
+2026-08-06 10:36:30,735 [INFO] aiflow.core.database.question: [5] id=676 | distance=0.415935 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:36:30,736 [INFO] aiflow.core.database.question: Returning Question ID=704
+2026-08-06 10:36:30,736 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:36:31,393 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 10:36:31,965 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=50 | total_tokens=50
+2026-08-06 10:36:32,242 [INFO] aiflow.workflow.agents.base.scoring: ---- scoring result ---
+2026-08-06 10:36:32,243 [INFO] aiflow.workflow.agents.base.scoring: {'answers': [{'questionId': '700', 'answerValue': 5}, {'questionId': '701', 'answerValue': 2}, {'questionId': '702', 'answerValue': 2}, {'questionId': '703', 'answerValue': 3}]}
+2026-08-06 10:36:32,298 [INFO] aiflow.core.external.backend: Start /evaluate API
+2026-08-06 10:36:32,919 [INFO] aiflow.core.managers.evalute: Background processing completed for answer_id=328
+2026-08-06 10:36:33,270 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:36:33,271 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:36:33,271 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:36:33,271 [INFO] aiflow.core.database.question: Input Text: Comfort over status
+2026-08-06 10:36:33,272 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:GREED_AVOIDANCE, HONESTY:MODESTY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Comfort over status
+2026-08-06 10:36:33,708 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=217 | total_tokens=217
+2026-08-06 10:36:33,713 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:36:33,717 [INFO] aiflow.core.database.question: Answered Questions Count: 6
+2026-08-06 10:36:33,720 [INFO] aiflow.core.database.question: Profile Completeness: 14
+2026-08-06 10:36:33,723 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 162
+2026-08-06 10:36:33,724 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:36:33,726 [INFO] aiflow.core.database.question: Questions after filter: 92
+2026-08-06 10:36:33,727 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:36:33,736 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:36:33,736 [INFO] aiflow.core.database.question: Question ID      : 704
+2026-08-06 10:36:33,736 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:36:33,737 [INFO] aiflow.core.database.question: Dimension        : Honesty–Humility
+2026-08-06 10:36:33,737 [INFO] aiflow.core.database.question: Facet            : Modesty
+2026-08-06 10:36:33,738 [INFO] aiflow.core.database.question: Distance         : 0.372806
+2026-08-06 10:36:33,738 [INFO] aiflow.core.database.question: Question Text    : Do you feel more comfortable blending in as an equal, or being recognized as someone of higher importance?
+2026-08-06 10:36:33,738 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:36:33,749 [INFO] aiflow.core.database.question: [1] id=704 | distance=0.372806 | dimension=Honesty–Humility | facet=Modesty | text=Do you feel more comfortable blending in as an equal, or being recognized as someone of higher importance?
+2026-08-06 10:36:33,750 [INFO] aiflow.core.database.question: [2] id=692 | distance=0.389536 | dimension=Extraversion | facet=Social Self-Esteem | text=Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:36:33,750 [INFO] aiflow.core.database.question: [3] id=640 | distance=0.400056 | dimension=Agreeableness | facet=Gentleness | text=How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:36:33,751 [INFO] aiflow.core.database.question: [4] id=652 | distance=0.415804 | dimension=Conscientiousness | facet=Organization | text=Describe your style when it comes to keeping things tidy and organized, both at home and at work counts. 
+Do you keep your space and plans in order, or do things sometimes get messy or last-minute?
+2026-08-06 10:36:33,751 [INFO] aiflow.core.database.question: [5] id=676 | distance=0.415901 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:36:33,751 [INFO] aiflow.core.database.question: Returning Question ID=704
+2026-08-06 10:36:33,752 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:36:34,146 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 10:36:38,259 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=38 | total_tokens=38
+2026-08-06 10:36:56,789 [INFO] aiflow.workflow.agents.base.scoring:  -- option for SCORING --
+2026-08-06 10:36:56,799 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:36:56,800 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:36:56,800 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:MODESTY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:36:56,800 [INFO] aiflow.core.database.question: Input Text: Preference for equality
+2026-08-06 10:36:56,800 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, HONESTY:MODESTY, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Preference for equality
+2026-08-06 10:36:58,003 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=206 | total_tokens=206
+2026-08-06 10:36:58,009 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:36:58,013 [INFO] aiflow.core.database.question: Answered Questions Count: 7
+2026-08-06 10:36:58,016 [INFO] aiflow.core.database.question: Profile Completeness: 14
+2026-08-06 10:36:58,019 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 161
+2026-08-06 10:36:58,020 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:36:58,028 [INFO] aiflow.core.database.question: Questions after filter: 91
+2026-08-06 10:36:58,028 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:36:58,039 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:36:58,040 [INFO] aiflow.core.database.question: Question ID      : 640
+2026-08-06 10:36:58,040 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:36:58,040 [INFO] aiflow.core.database.question: Dimension        : Agreeableness
+2026-08-06 10:36:58,040 [INFO] aiflow.core.database.question: Facet            : Gentleness
+2026-08-06 10:36:58,041 [INFO] aiflow.core.database.question: Distance         : 0.410446
+2026-08-06 10:36:58,041 [INFO] aiflow.core.database.question: Question Text    : How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:36:58,041 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:36:58,051 [INFO] aiflow.core.database.question: [1] id=640 | distance=0.410446 | dimension=Agreeableness | facet=Gentleness | text=How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:36:58,051 [INFO] aiflow.core.database.question: [2] id=692 | distance=0.414095 | dimension=Extraversion | facet=Social Self-Esteem | text=Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:36:58,052 [INFO] aiflow.core.database.question: [3] id=676 | distance=0.430532 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:36:58,052 [INFO] aiflow.core.database.question: [4] id=632 | distance=0.438836 | dimension=Agreeableness | facet=Flexibility | text=If you’ve already made up your mind — either about an opinion or a decision you’ve taken —
+how likely are you to change it when someone challenges you with a different point of view?
+Are you the type who can adjust easily, or do you generally hold your ground?
+2026-08-06 10:36:58,054 [INFO] aiflow.core.database.question: [5] id=652 | distance=0.444431 | dimension=Conscientiousness | facet=Organization | text=Describe your style when it comes to keeping things tidy and organized, both at home and at work counts. 
+Do you keep your space and plans in order, or do things sometimes get messy or last-minute?
+2026-08-06 10:36:58,054 [INFO] aiflow.core.database.question: Returning Question ID=640
+2026-08-06 10:36:58,054 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:36:58,531 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=20 | total_tokens=20
+2026-08-06 10:36:58,929 [INFO] aiflow.workflow.agents.base.scoring: ---- scoring result ---
+2026-08-06 10:36:58,930 [INFO] aiflow.workflow.agents.base.scoring: {'answers': [{'questionId': '704', 'answerValue': 4}, {'questionId': '705', 'answerValue': 3}, {'questionId': '706', 'answerValue': 2}, {'questionId': '707', 'answerValue': 2}]}
+2026-08-06 10:36:58,955 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=36 | total_tokens=36
+2026-08-06 10:36:59,067 [INFO] aiflow.core.external.backend: Start /evaluate API
+2026-08-06 10:36:59,378 [INFO] aiflow.core.managers.evalute: Background processing completed for answer_id=329
+2026-08-06 10:37:00,103 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:37:00,104 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:37:00,104 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:37:00,104 [INFO] aiflow.core.database.question: Input Text: Preference for equality
+2026-08-06 10:37:00,105 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Preference for equality
+2026-08-06 10:37:00,495 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=197 | total_tokens=197
+2026-08-06 10:37:00,500 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:37:00,504 [INFO] aiflow.core.database.question: Answered Questions Count: 7
+2026-08-06 10:37:00,508 [INFO] aiflow.core.database.question: Profile Completeness: 18
+2026-08-06 10:37:00,512 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 161
+2026-08-06 10:37:00,512 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:37:00,515 [INFO] aiflow.core.database.question: Questions after filter: 91
+2026-08-06 10:37:00,516 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:37:00,525 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:37:00,525 [INFO] aiflow.core.database.question: Question ID      : 640
+2026-08-06 10:37:00,528 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:37:00,529 [INFO] aiflow.core.database.question: Dimension        : Agreeableness
+2026-08-06 10:37:00,530 [INFO] aiflow.core.database.question: Facet            : Gentleness
+2026-08-06 10:37:00,530 [INFO] aiflow.core.database.question: Distance         : 0.412424
+2026-08-06 10:37:00,530 [INFO] aiflow.core.database.question: Question Text    : How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:37:00,531 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:37:00,542 [INFO] aiflow.core.database.question: [1] id=640 | distance=0.412424 | dimension=Agreeableness | facet=Gentleness | text=How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:37:00,543 [INFO] aiflow.core.database.question: [2] id=692 | distance=0.413436 | dimension=Extraversion | facet=Social Self-Esteem | text=Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:37:00,543 [INFO] aiflow.core.database.question: [3] id=676 | distance=0.432463 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:37:00,543 [INFO] aiflow.core.database.question: [4] id=632 | distance=0.435071 | dimension=Agreeableness | facet=Flexibility | text=If you’ve already made up your mind — either about an opinion or a decision you’ve taken —
+how likely are you to change it when someone challenges you with a different point of view?
+Are you the type who can adjust easily, or do you generally hold your ground?
+2026-08-06 10:37:00,544 [INFO] aiflow.core.database.question: [5] id=652 | distance=0.442474 | dimension=Conscientiousness | facet=Organization | text=Describe your style when it comes to keeping things tidy and organized, both at home and at work counts. 
+Do you keep your space and plans in order, or do things sometimes get messy or last-minute?
+2026-08-06 10:37:00,544 [INFO] aiflow.core.database.question: Returning Question ID=640
+2026-08-06 10:37:00,544 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:37:00,950 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=36 | total_tokens=36
+2026-08-06 10:37:13,103 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=74 | total_tokens=74
+2026-08-06 10:37:52,919 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=115 | total_tokens=115
+2026-08-06 10:38:24,289 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=89 | total_tokens=89
+2026-08-06 10:38:56,099 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:38:56,100 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:38:56,101 [INFO] aiflow.workflow.agents.base.scoring:  -- option for SCORING --
+2026-08-06 10:38:56,101 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:38:56,104 [INFO] aiflow.core.database.question: Input Text: Contextual status comfort
+2026-08-06 10:38:56,105 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Contextual status comfort
+2026-08-06 10:38:57,220 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=198 | total_tokens=198
+2026-08-06 10:38:57,225 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:38:57,229 [INFO] aiflow.core.database.question: Answered Questions Count: 8
+2026-08-06 10:38:57,234 [INFO] aiflow.core.database.question: Profile Completeness: 18
+2026-08-06 10:38:57,239 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 161
+2026-08-06 10:38:57,240 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:38:57,246 [INFO] aiflow.core.database.question: Questions after filter: 91
+2026-08-06 10:38:57,247 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:38:57,260 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:38:57,260 [INFO] aiflow.core.database.question: Question ID      : 692
+2026-08-06 10:38:57,261 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:38:57,261 [INFO] aiflow.core.database.question: Dimension        : Extraversion
+2026-08-06 10:38:57,261 [INFO] aiflow.core.database.question: Facet            : Social Self-Esteem
+2026-08-06 10:38:57,262 [INFO] aiflow.core.database.question: Distance         : 0.395765
+2026-08-06 10:38:57,262 [INFO] aiflow.core.database.question: Question Text    : Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:38:57,262 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:38:57,273 [INFO] aiflow.core.database.question: [1] id=692 | distance=0.395765 | dimension=Extraversion | facet=Social Self-Esteem | text=Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:38:57,274 [INFO] aiflow.core.database.question: [2] id=640 | distance=0.404854 | dimension=Agreeableness | facet=Gentleness | text=How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:38:57,274 [INFO] aiflow.core.database.question: [3] id=676 | distance=0.413901 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:38:57,275 [INFO] aiflow.core.database.question: [4] id=672 | distance=0.427098 | dimension=Emotionality | facet=Fearfulness | text=Can you focus and stay calm in dangerous situations and conditions?
+2026-08-06 10:38:57,275 [INFO] aiflow.core.database.question: [5] id=664 | distance=0.431512 | dimension=Emotionality | facet=Anxiety | text=How easily does your inner calm get interrupted?
+2026-08-06 10:38:57,276 [INFO] aiflow.core.database.question: Returning Question ID=692
+2026-08-06 10:38:57,276 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:38:57,902 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=15 | total_tokens=15
+2026-08-06 10:38:58,356 [INFO] aiflow.workflow.agents.base.scoring: ---- scoring result ---
+2026-08-06 10:38:58,357 [INFO] aiflow.workflow.agents.base.scoring: {'answers': [{'questionId': '704', 'answerValue': 2}, {'questionId': '705', 'answerValue': 3}, {'questionId': '706', 'answerValue': 4}, {'questionId': '707', 'answerValue': 3}]}
+2026-08-06 10:38:58,370 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=50 | total_tokens=50
+2026-08-06 10:38:58,415 [INFO] aiflow.core.external.backend: Start /evaluate API
+2026-08-06 10:38:58,964 [INFO] aiflow.core.managers.evalute: Background processing completed for answer_id=330
+2026-08-06 10:39:00,692 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:39:00,693 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:39:00,693 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:39:00,693 [INFO] aiflow.core.database.question: Input Text: Contextual status comfort
+2026-08-06 10:39:00,694 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Contextual status comfort
+2026-08-06 10:39:01,287 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=198 | total_tokens=198
+2026-08-06 10:39:01,292 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:39:01,296 [INFO] aiflow.core.database.question: Answered Questions Count: 8
+2026-08-06 10:39:01,302 [INFO] aiflow.core.database.question: Profile Completeness: 18
+2026-08-06 10:39:01,306 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 161
+2026-08-06 10:39:01,306 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:39:01,309 [INFO] aiflow.core.database.question: Questions after filter: 91
+2026-08-06 10:39:01,310 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:39:01,323 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:39:01,323 [INFO] aiflow.core.database.question: Question ID      : 692
+2026-08-06 10:39:01,324 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:39:01,324 [INFO] aiflow.core.database.question: Dimension        : Extraversion
+2026-08-06 10:39:01,325 [INFO] aiflow.core.database.question: Facet            : Social Self-Esteem
+2026-08-06 10:39:01,325 [INFO] aiflow.core.database.question: Distance         : 0.395768
+2026-08-06 10:39:01,325 [INFO] aiflow.core.database.question: Question Text    : Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:39:01,325 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:39:01,348 [INFO] aiflow.core.database.question: [1] id=692 | distance=0.395768 | dimension=Extraversion | facet=Social Self-Esteem | text=Does your sense of self shift depending on how accepted or appreciated you feel?
+2026-08-06 10:39:01,349 [INFO] aiflow.core.database.question: [2] id=640 | distance=0.404824 | dimension=Agreeableness | facet=Gentleness | text=How easy is it for you to criticize others when they mess up?
+Do you speak up quickly, or do you usually let things slide and stay tolerant of  people's  flaws
+2026-08-06 10:39:01,350 [INFO] aiflow.core.database.question: [3] id=676 | distance=0.413948 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:39:01,350 [INFO] aiflow.core.database.question: [4] id=672 | distance=0.427117 | dimension=Emotionality | facet=Fearfulness | text=Can you focus and stay calm in dangerous situations and conditions?
+2026-08-06 10:39:01,351 [INFO] aiflow.core.database.question: [5] id=664 | distance=0.431537 | dimension=Emotionality | facet=Anxiety | text=How easily does your inner calm get interrupted?
+2026-08-06 10:39:01,351 [INFO] aiflow.core.database.question: Returning Question ID=692
+2026-08-06 10:39:01,351 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:39:01,812 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=15 | total_tokens=15
+2026-08-06 10:39:07,909 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=41 | total_tokens=41
+2026-08-06 10:39:32,075 [INFO] aiflow.workflow.agents.base.scoring:  -- option for SCORING --
+2026-08-06 10:39:32,082 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:39:32,083 [INFO] aiflow.core.database.question: [fetch_similar_question] Started
+2026-08-06 10:39:32,083 [INFO] aiflow.core.database.question: Inputs | user_id=3803 | dimension=AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY | facet=None
+2026-08-06 10:39:32,083 [INFO] aiflow.core.database.question: Input Text: Stable self-concept
+2026-08-06 10:39:32,084 [INFO] aiflow.core.database.question: Embedding Input:
+Dimension: AGREEABLENESS:FLEXIBILITY, AGREEABLENESS:FORGIVENESS, AGREEABLENESS:GENTLENESS, AGREEABLENESS:PATIENCE, CONSCIENTIOUSNESS:DILIGENCE, CONSCIENTIOUSNESS:ORGANIZATION, CONSCIENTIOUSNESS:PERFECTIONISM, CONSCIENTIOUSNESS:PRUDENCE, EMOTIONALITY:ANXIETY, EMOTIONALITY:DEPENDENCE, EMOTIONALITY:FEARFULNESS, EMOTIONALITY:SENTIMENTALITY, EXTRAVERSION:LIVELINESS, EXTRAVERSION:SOCIABILITY, EXTRAVERSION:SOCIAL_SELF_ESTEEM, HONESTY:FAIRNESS, OPENNESS:AESTHETIC_APPRECIATION, OPENNESS:CREATIVITY, OPENNESS:INQUISITIVENESS, OPENNESS:UNCONVENTIONALITY
+        Facet: None
+        Main Question: Stable self-concept
+2026-08-06 10:39:33,290 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=198 | total_tokens=198
+2026-08-06 10:39:33,295 [INFO] aiflow.core.database.question: Embedding generated successfully. Length=1536
+2026-08-06 10:39:33,298 [INFO] aiflow.core.database.question: Answered Questions Count: 9
+2026-08-06 10:39:33,302 [INFO] aiflow.core.database.question: Profile Completeness: 18
+2026-08-06 10:39:33,305 [INFO] aiflow.core.database.question: Questions after removing answered/null embedding: 160
+2026-08-06 10:39:33,305 [INFO] aiflow.core.database.question: Applying filter: Excluding ENNEAGRAM questions.
+2026-08-06 10:39:33,308 [INFO] aiflow.core.database.question: Questions after filter: 90
+2026-08-06 10:39:33,308 [INFO] aiflow.core.database.question: Searching nearest question using L2Distance...
+2026-08-06 10:39:33,321 [INFO] aiflow.core.database.question: Nearest Question Selected
+2026-08-06 10:39:33,321 [INFO] aiflow.core.database.question: Question ID      : 676
+2026-08-06 10:39:33,321 [INFO] aiflow.core.database.question: Question Type    : HEXACO
+2026-08-06 10:39:33,322 [INFO] aiflow.core.database.question: Dimension        : Emotionality
+2026-08-06 10:39:33,322 [INFO] aiflow.core.database.question: Facet            : Sentimentality
+2026-08-06 10:39:33,323 [INFO] aiflow.core.database.question: Distance         : 0.417466
+2026-08-06 10:39:33,323 [INFO] aiflow.core.database.question: Question Text    : Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:39:33,323 [INFO] aiflow.core.database.question: Top 5 Similar Questions:
+2026-08-06 10:39:33,337 [INFO] aiflow.core.database.question: [1] id=676 | distance=0.417466 | dimension=Emotionality | facet=Sentimentality | text=Do you tend to absorb the emotions around you, or do you stay steady even when others get sentimental?
+2026-08-06 10:39:33,338 [INFO] aiflow.core.database.question: [2] id=773 | distance=0.422066 | dimension=Thinking/Feeling | facet=Thinking | text=Your mood is generally pretty stable.
+2026-08-06 10:39:33,338 [INFO] aiflow.core.database.question: [3] id=632 | distance=0.429573 | dimension=Agreeableness | facet=Flexibility | text=If you’ve already made up your mind — either about an opinion or a decision you’ve taken —
+how likely are you to change it when someone challenges you with a different point of view?
+Are you the type who can adjust easily, or do you generally hold your ground?
+2026-08-06 10:39:33,338 [INFO] aiflow.core.database.question: [4] id=652 | distance=0.430380 | dimension=Conscientiousness | facet=Organization | text=Describe your style when it comes to keeping things tidy and organized, both at home and at work counts. 
+Do you keep your space and plans in order, or do things sometimes get messy or last-minute?
+2026-08-06 10:39:33,339 [INFO] aiflow.core.database.question: [5] id=748 | distance=0.431825 | dimension=Extraversion/Introversion | facet=Extraversion | text=You tend to be highly self-critical and introspective, frequently reflecting on your actions and decisions, and striving for self-improvement.
+2026-08-06 10:39:33,339 [INFO] aiflow.core.database.question: Returning Question ID=676
+2026-08-06 10:39:33,339 [INFO] aiflow.core.database.question: ================================================================================
+2026-08-06 10:39:33,855 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=35 | total_tokens=35
+2026-08-06 10:39:34,148 [INFO] aiflow.workflow.agents.base.scoring: ---- scoring result ---
+2026-08-06 10:39:34,149 [INFO] aiflow.workflow.agents.base.scoring: {'answers': [{'questionId': '692', 'answerValue': 3}, {'questionId': '693', 'answerValue': 2}, {'questionId': '694', 'answerValue': 1}, {'questionId': '695', 'answerValue': 1}]}
+2026-08-06 10:39:34,210 [INFO] aiflow.core.external.backend: Start /evaluate API
+2026-08-06 10:39:34,683 [INFO] aiflow.core.managers.evalute: Background processing completed for answer_id=331
+2026-08-06 10:39:42,603 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=56 | total_tokens=56
+2026-08-06 10:40:06,115 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=48 | total_tokens=48
+2026-08-06 10:40:34,114 [INFO] aiflow.utils.embeddings: [Embedding] model=text-embedding-3-small | prompt_tokens=84 | total_tokens=84

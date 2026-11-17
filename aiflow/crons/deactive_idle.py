@@ -1,0 +1,37 @@
+import logging
+from django.db import connections
+from aiflow.core.database import create_log, deactivate_inactive_sessions
+from aiflow.core.managers.classification import classify_session_sync
+
+logger = logging.getLogger(__name__)
+DEFAULT_THRESHOLD_MINUTES = 30
+def deactivate_sessions_cron():
+    try:
+        session_keys = deactivate_inactive_sessions(threshold_minutes=DEFAULT_THRESHOLD_MINUTES)
+        count = len(session_keys)
+        logger.info("Deactivate sessions CRON: %s inactive sessions deactivated successfully",count)
+
+        # These sessions never reach close_session, so classify them here or
+        # they stay permanently untagged.
+        classified = sum(1 for key in session_keys if classify_session_sync(key))
+
+        create_log(
+            session_key=None,
+            input_data={"threshold_minutes": DEFAULT_THRESHOLD_MINUTES},
+            output_data={"deactivated_count": count, "classified_count": classified},
+            log_type="CRON",
+            name="Deactivate Sessions",
+        )
+
+    except Exception as exc:
+        logger.warning("Deactivate sessions CRON failed: %s", exc)
+        create_log(
+            session_key=None,
+            input_data={"threshold_minutes": DEFAULT_THRESHOLD_MINUTES},
+            output_data={"error": str(exc)},
+            log_type="CRON_ERROR",
+            name="Deactivate Sessions Failed",
+        )
+
+    finally:
+        connections.close_all()

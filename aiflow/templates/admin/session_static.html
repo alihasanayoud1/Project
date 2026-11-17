@@ -1,0 +1,134 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<h1 style="margin-bottom: 20px; font-size: 26px; color: #333;">Session Details</h1>
+
+<div class="session-table-container">
+    <table class="session-table">
+        <tbody>
+            <tr><th>Session Key</th><td>{{ session.session_key }}</td></tr>
+            <tr><th>User</th><td>{{ session.user.username }}</td></tr>
+            <tr><th>Status</th><td>{{ session.status }}</td></tr>
+            <tr><th>Duration</th><td>{{ session.duration }}</td></tr>
+            <tr><th>Real Duration</th><td>{{ session.real_duration }}</td></tr>
+            <tr><th>Disactivate At</th><td>{{ session.disactivate_at }}</td></tr>
+            <tr><th>Expired At</th><td>{{ session.expired_at }}</td></tr>
+            <tr><th>Total Audio Length</th><td>{{ session.total_user_audio_length }}</td></tr>
+            <tr><th>Input Tokens</th><td>{{ session.tolal_tokens_input }}</td></tr>
+            <tr><th>Output Tokens</th><td>{{ session.tolal_tokens_output }}</td></tr>
+            <tr><th>Total Tokens</th><td>{{ session.tolal_tokens_count }}</td></tr>
+            <tr><th>Ready For Analysis</th><td>{{ session.is_ready_for_analysis }}</td></tr>
+            <tr><th>Session Summary</th><td>{{ session.session_summary }}</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<h2 style="margin-top: 40px; font-size: 22px; color: #333;">Session Analysis</h2>
+<div class="analysis-container">
+    {% if analysis %}
+        {% for key, value in analysis.items %}
+            <div class="analysis-card">
+                <div class="card-key">{{ key }}</div>
+                <div class="card-value">{{ value }}</div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No analysis data available</p>
+    {% endif %}
+</div>
+
+<a href="javascript:history.back()" class="button back-btn">Back</a>
+
+<style>
+.session-table-container {
+    max-width: 800px;
+    margin-top: 20px;
+    margin-bottom: 30px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.session-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.session-table th, .session-table td {
+    padding: 12px 16px;
+    text-align: left;
+}
+
+.session-table th {
+    background-color: #f0f0f0;
+    font-weight: 600;
+    width: 35%;
+}
+
+.session-table td {
+    background-color: #fff;
+    color: #333;
+}
+
+.session-table tr:nth-child(even) td {
+    background-color: #fafafa;
+}
+
+.session-table tr:hover td {
+    background-color: #e6f2ff;
+}
+
+.analysis-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    max-width: 900px;
+}
+
+.analysis-card {
+    flex: 1 1 250px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 15px;
+    background: #f9f9f9;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.analysis-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+}
+
+.card-key {
+    font-weight: 600;
+    color: #555;
+    margin-bottom: 8px;
+}
+
+.card-value {
+    color: #333;
+    word-break: break-word;
+}
+
+.back-btn {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 10px 22px;
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+    color: #fff;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: 600;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.back-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.25);
+}
+</style>
+{% endblock %}

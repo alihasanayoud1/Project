@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %} Realtime Agent {% endblock %}</title>
+    
+    <style>
+        body { 
+            font-family: Arial; 
+            margin: 40px; 
+            background: #f5f5f5; 
+            color: #333; 
+        }
+        .container { 
+            max-width: 800px; 
+            margin: auto; 
+            padding: 20px; 
+            border-radius: 12px; 
+            background: linear-gradient(135deg, #d5cfc9, #c9c2bd);
+            box-shadow: 0 0 15px rgba(0,0,0,0.2); 
+            color: white;
+        }
+        h2 { color: #fff3e6; }
+        a.btn { 
+            background: #918d8a; 
+            color: white; 
+            padding: 10px 20px; 
+            border-radius: 6px; 
+            text-decoration: none; 
+        }
+        a.btn:hover { background: #4d4b49; }
+    </style>
+
+</head>
+<body>
+    <div class="container">
+        {% block content %}
+        {% endblock %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  body, html {
+    direction: ltr;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #e3f2fd, #f5faff);
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .login-container {
+    background: #ffffff;
+    padding: 45px 40px;
+    border-radius: 22px;
+    box-shadow: 0 15px 40px rgba(0, 120, 255, 0.15);
+    width: 100%;
+    max-width: 420px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .login-container:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 20px 45px rgba(0,120,255,0.25);
+  }
+
+  .login-container h2 {
+    margin-bottom: 30px;
+    font-size: 2rem;
+    font-weight: 700;
+    text-align: center;
+    color: #1976d2;
+    letter-spacing: 0.5px;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  label {
+    font-size: 1rem;
+    margin-bottom: 6px;
+    color: #555;
+    font-weight: 600;
+  }
+
+  input[type="text"], input[type="password"] {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px solid #cfe3ff;
+    font-size: 1rem;
+    outline: none;
+    transition: all 0.25s ease;
+    background-color: #f9fcff;
+  }
+
+  input[type="text"]:focus, input[type="password"]:focus {
+    border-color: #4da3ff;
+    box-shadow: 0 0 10px rgba(77,163,255,0.3);
+    background: white;
+  }
+
+  button {
+    background: linear-gradient(135deg, #42a5f5, #1e88e5);
+    border: none;
+    padding: 15px 0;
+    border-radius: 14px;
+    color: white;
+    font-weight: 700;
+    font-size: 1.15rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    box-shadow: 0 6px 16px rgba(30,136,229,0.35);
+  }
+
+  button:hover {
+    background: linear-gradient(135deg, #1e88e5, #1565c0);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(30,136,229,0.45);
+  }
+
+  .field-container {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .error-message {
+    margin-top: 10px;
+    padding: 12px;
+    background: #ffeaea;
+    border: 1px solid #ffbdbd;
+    border-radius: 10px;
+    color: #c62828;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  @media (max-width: 480px) {
+    .login-container {
+      padding: 35px 25px;
+    }
+
+    .login-container h2 {
+      font-size: 1.7rem;
+    }
+  }
+</style>
+
+<div class="login-container">
+  <h2>Login</h2>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+
+    <div class="field-container">
+      <label for="id_username">Username</label>
+      {{ form.username }}
+    </div>
+
+    <div class="field-container">
+      <label for="id_password">Password</label>
+      {{ form.password }}
+    </div>
+
+    <button type="submit">Sign In</button>
+
+    {% if form.non_field_errors %}
+      <div class="error-message">
+        Invalid username or password
+      </div>
+    {% endif %}
+
+  </form>
+</div>
+
+{% endblock %}

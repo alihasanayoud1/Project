@@ -1,0 +1,20 @@
+2026-07-14 23:00:37,818 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=1
+2026-07-14 23:00:38,129 [INFO] aiflow.core.managers.session: Session data retrieved (Azure): session_key=session_7g3dcv08i user_id=302 new_session=True
+2026-07-14 23:01:29,158 [INFO] aiflow.workflow.tools.search_tool: --- semantic_search TOOL ---
+2026-07-14 23:01:29,159 [INFO] aiflow.workflow.tools.search_tool: user_id = 302
+2026-07-14 23:01:29,160 [INFO] aiflow.workflow.tools.search_tool: query = health
+2026-07-14 23:07:49,179 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_7g3dcv08i user_id=302 close_code=1001 close_type=client_normal session_active=True duration_s=431.4
+2026-07-14 23:07:51,814 [INFO] aiflow.workflow.agents.base.analyze: --- start analyze_history
+2026-07-14 23:07:53,446 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== START CONVERSATION ANALYSIS ==========
+2026-07-14 23:07:53,447 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: User: 302
+2026-07-14 23:07:53,447 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Conversation length: 1362 characters
+2026-07-14 23:07:53,448 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1: Starting facet coverage analysis
+2026-07-14 23:07:56,509 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1 DONE: Found 4 facets
+2026-07-14 23:07:56,509 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2: Fetching unanswered questions
+2026-07-14 23:07:56,510 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Patience because status=need_more_evidence
+2026-07-14 23:07:56,510 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Anxiety because status=need_more_evidence
+2026-07-14 23:07:56,510 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Social Boldness because status=cannot_evaluate
+2026-07-14 23:07:56,510 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Inquisitiveness because status=cannot_evaluate
+2026-07-14 23:07:56,511 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2 DONE: Total questions = 0
+2026-07-14 23:07:56,511 [WARNING] aiflow.workflow.agents.base.scoring_conv.flow: No unanswered questions found
+2026-07-14 23:07:56,512 [INFO] aiflow.core.managers.session: Summary and analysis generated for session_key=session_7g3dcv08i

@@ -1,0 +1,14 @@
+services:
+  django_chatbot:
+    build: .
+    image: chat_projectsc_image:latest
+    container_name: chat_projectsc_container
+    env_file:
+      - .env
+    ports:
+      - "${PORT}:${PORT}"
+    volumes:
+      - ./chat_projectsc_volume/result:/app/result
+      - ./chat_projectsc_volume/logs://app/logs
+
+    network_mode: "host"

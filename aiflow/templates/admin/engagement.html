@@ -1,0 +1,578 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block title %}User Engagement{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Home</a>
+  &rsaquo; <a href="{% url 'admin:aiflow_usersession_changelist' %}">User sessions</a>
+  &rsaquo; Engagement
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<style>
+  /*
+   * All colours use Django's admin CSS custom properties so the dashboard
+   * automatically follows the active theme (light / dark / auto).
+   * Reference: django/contrib/admin/static/admin/css/base.css and dark_mode.css.
+   */
+  .eg-wrap {
+    padding: 20px 24px;
+    color: var(--body-fg);
+  }
+
+  /* --- filter bar ------------------------------------------------------ */
+  .eg-filterbar {
+    background: var(--darkened-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px 14px;
+    align-items: end;
+  }
+  .eg-filterbar label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--body-quiet-color);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  .eg-filterbar input,
+  .eg-filterbar select {
+    font-size: 13px;
+    padding: 6px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    background: var(--body-bg);
+    color: var(--body-fg);
+    width: 100%;
+    box-sizing: border-box;
+    line-height: 1.3;
+  }
+  .eg-filterbar input:focus,
+  .eg-filterbar select:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: -1px;
+    border-color: var(--primary);
+  }
+  .eg-filterbar .eg-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    grid-column: 1 / -1;
+    padding-top: 4px;
+  }
+  .eg-filterbar button {
+    background: var(--button-bg);
+    color: var(--button-fg);
+    border: none;
+    padding: 8px 18px;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .eg-filterbar button:hover { background: var(--button-hover-bg); }
+  .eg-filterbar a.reset {
+    font-size: 12px;
+    padding: 8px 14px;
+    background: var(--close-button-bg);
+    color: var(--button-fg);
+    text-decoration: none;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .eg-filterbar a.reset:hover { background: var(--close-button-hover-bg); }
+
+  /* --- section + table ------------------------------------------------- */
+  .eg-section { margin-bottom: 32px; }
+  .eg-section .eg-table-wrap {
+    overflow-x: auto;
+    border-radius: 4px;
+  }
+  .eg-section > h2 {
+    font-size: 15px;
+    color: var(--body-fg);
+    border-bottom: 2px solid var(--primary);
+    padding: 0 0 6px;
+    margin: 0 0 12px;
+    font-weight: 700;
+  }
+  .eg-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    color: var(--body-fg);
+    table-layout: auto;
+  }
+  .eg-table th,
+  .eg-table td {
+    padding: 7px 8px;
+    border-bottom: 1px solid var(--hairline-color);
+    text-align: left;
+    vertical-align: middle;
+  }
+  .eg-table thead th {
+    background: var(--darkened-bg);
+    color: var(--body-loud-color, var(--body-fg));
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    border-bottom: 2px solid var(--border-color);
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .eg-table tbody tr:hover { background: var(--selected-row); }
+  .eg-table a { color: var(--link-fg); }
+  .eg-table a:hover { color: var(--link-hover-color); }
+  .eg-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    width: 1%;
+  }
+  .eg-table .eg-email {
+    color: var(--body-quiet-color);
+    font-size: 10.5px;
+    margin-top: 1px;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* --- badges ---------------------------------------------------------- */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .badge.active {
+    background: color-mix(in srgb, var(--message-success-bg, #4caf50) 25%, transparent);
+    color: var(--body-fg);
+    border-color: color-mix(in srgb, var(--message-success-bg, #4caf50) 60%, transparent);
+  }
+  .badge.inactive {
+    background: color-mix(in srgb, var(--message-error-bg, #e74c3c) 25%, transparent);
+    color: var(--body-fg);
+    border-color: color-mix(in srgb, var(--message-error-bg, #e74c3c) 65%, transparent);
+  }
+  .badge.never {
+    background: color-mix(in srgb, var(--body-quiet-color) 15%, transparent);
+    color: var(--body-quiet-color);
+    border-color: color-mix(in srgb, var(--body-quiet-color) 40%, transparent);
+  }
+
+  /* --- inactivity banner ---------------------------------------------- */
+  .eg-banner {
+    padding: 14px 18px;
+    background: color-mix(in srgb, var(--message-error-bg, #ba2121) 18%, transparent);
+    color: var(--body-fg);
+    border-left: 4px solid var(--message-error-bg, #ba2121);
+    border-radius: 4px;
+    margin-bottom: 20px;
+    font-weight: 600;
+  }
+
+  /* --- hour-of-day bars ----------------------------------------------- */
+  .hour-bar {
+    background: var(--darkened-bg);
+    border: 1px solid var(--hairline-color);
+    height: 18px;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+  }
+  .hour-bar > div {
+    background: var(--primary);
+    color: var(--primary-fg);
+    height: 100%;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 0 8px;
+    line-height: 18px;
+    white-space: nowrap;
+    min-width: 2px;
+  }
+
+  /* --- KPI cards ------------------------------------------------------- */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .kpi-card {
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 14px 16px;
+    background: var(--body-bg);
+    color: var(--body-fg);
+  }
+  .kpi-card h3 {
+    font-size: 13px;
+    margin: 0 0 8px;
+    color: var(--body-fg);
+    font-weight: 700;
+  }
+  .kpi-card .val {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.1;
+  }
+  .kpi-card .sub {
+    color: var(--body-quiet-color);
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .kpi-card svg polyline { stroke: var(--primary); }
+  .kpi-card svg text { fill: var(--body-quiet-color); }
+
+  /* --- sortable column headers ---------------------------------------- */
+  .eg-table th.eg-sort { padding: 0; }
+  .eg-table th.eg-sort a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 7px 8px;
+    text-decoration: none;
+    color: var(--body-loud-color, var(--body-fg));
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .eg-table th.eg-sort.eg-num a { justify-content: flex-end; }
+  .eg-table th.eg-sort a:hover { background: var(--selected-row); }
+  .eg-table th.eg-sort .arrow {
+    font-size: 9px;
+    color: var(--body-quiet-color);
+    min-width: 8px;
+    text-align: right;
+  }
+  .eg-table th.eg-sort.is-sorted a {
+    color: var(--link-selected-fg, var(--primary));
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+  }
+  .eg-table th.eg-sort.is-sorted .arrow {
+    color: var(--link-selected-fg, var(--primary));
+  }
+
+  .eg-nav {
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    background: var(--darkened-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    color: var(--body-fg);
+  }
+  .eg-nav a { color: var(--link-fg); text-decoration: none; font-weight: 600; }
+  .eg-nav a:hover { color: var(--link-hover-color); }
+  .eg-nav .sep { color: var(--body-quiet-color); margin: 0 10px; }
+
+  /* --- topic chips (theme-neutral) ------------------------------------ */
+  .topic-chip {
+    display: inline-block;
+    margin-right: 3px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 700;
+    border: 1px solid var(--border-color);
+    background: var(--darkened-bg);
+    color: var(--body-fg);
+    white-space: nowrap;
+  }
+  .topic-chip.dense { padding: 1px 5px; min-width: 22px; text-align: center; }
+  .topic-prof { border-color: var(--primary); }
+  .topic-pers { border-color: color-mix(in srgb, var(--message-warning-bg, #f4a934) 80%, transparent); }
+  .topic-abs { border-color: color-mix(in srgb, #6f8fef 80%, transparent); }
+  .topic-misc { border-color: color-mix(in srgb, #9b59b6 70%, transparent); }
+  .topic-oth { border-color: var(--body-quiet-color); }
+  .eg-topic-cell {
+    display: inline-flex;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  /* --- generic helpers ------------------------------------------------- */
+  .eg-empty {
+    text-align: center;
+    color: var(--body-quiet-color);
+    padding: 18px;
+    font-style: italic;
+  }
+  .eg-muted { color: var(--body-quiet-color); }
+  .eg-wrap code {
+    background: var(--darkened-bg);
+    color: var(--body-fg);
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+  }
+  .eg-list-plain { list-style: none; padding: 0; margin: 0; }
+  .eg-list-plain li { padding: 3px 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="eg-wrap">
+
+  {% if detail and rows %}
+    {% with row=rows.0 %}
+      {% if row.inactive_badge == "inactive" %}
+        <div class="eg-banner">⚠ User inactive for {{ row.inactive_days }} day{{ row.inactive_days|pluralize }} (threshold: {{ threshold_days }}).</div>
+      {% elif row.inactive_badge == "never" %}
+        <div class="eg-banner">⚠ This user has never had a session in the selected date range.</div>
+      {% endif %}
+    {% endwith %}
+  {% endif %}
+
+  <form method="get" class="eg-filterbar">
+    <label>Start <input type="date" name="start" value="{{ filters.start }}"></label>
+    <label>End <input type="date" name="end" value="{{ filters.end }}"></label>
+    <label>Weekday
+      <select name="weekday">
+        <option value="">Any</option>
+        {% for v, name in weekday_choices %}
+          <option value="{{ v }}" {% if filters.weekday == v|stringformat:"s" %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Time of day
+      <select name="hour_bucket">
+        <option value="">Any</option>
+        {% for b in hour_buckets %}
+          <option value="{{ b }}" {% if filters.hour_bucket == b %}selected{% endif %}>{{ b }} h</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Activity
+      <select name="inactive">
+        <option value="">Any</option>
+        {% for v, name in inactivity_choices %}
+          <option value="{{ v }}" {% if filters.inactive == v %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Topic
+      <select name="topic">
+        <option value="">Any</option>
+        {% for v, name in topic_choices %}
+          <option value="{{ v }}" {% if filters.topic == v %}selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <input type="hidden" name="sort" value="{{ filters.sort }}">
+    {% if selected_user %}
+      <input type="hidden" name="user" value="{{ selected_user.id }}">
+    {% endif %}
+    <div class="eg-actions">
+      <button type="submit">Apply filters</button>
+      <a href="{% url 'admin:view_user_engagement' %}" class="reset">Reset</a>
+    </div>
+  </form>
+
+  {% if selected_user %}
+    <div class="eg-nav">
+      <a href="{% url 'admin:view_user_engagement' %}?start={{ filters.start }}&end={{ filters.end }}">← Back to all users</a>
+      <span class="sep">|</span>
+      <strong>Drill-down:</strong> {{ selected_user.get_username }} (id {{ selected_user.id }})
+    </div>
+  {% endif %}
+
+  {% with qs_prefix='start='|add:filters.start|add:'&end='|add:filters.end|add:'&weekday='|add:filters.weekday|add:'&hour_bucket='|add:filters.hour_bucket|add:'&inactive='|add:filters.inactive|add:'&topic='|add:filters.topic %}
+  {% with qs_suffix=selected_user.id|default_if_none:''|stringformat:"s" %}
+  <div class="eg-section">
+    <h2>{% if selected_user %}User summary{% else %}Users (top {{ rows|length }}){% endif %}</h2>
+    <p class="eg-muted" style="font-size:12px;margin:-4px 0 8px;">Click any column header to sort. Click again to reverse.</p>
+    <div class="eg-table-wrap">
+    <table class="eg-table">
+      <thead>
+        <tr>
+          <th>User</th>
+          {% for col in sortable_columns %}
+            <th class="eg-sort {% if col.numeric %}eg-num{% endif %} {% if col.active %}is-sorted is-sorted-{{ sort_dir }}{% endif %}">
+              <a href="?{{ qs_prefix }}&sort={{ col.next_sort }}{% if qs_suffix %}&user={{ qs_suffix }}{% endif %}"
+                 title="Sort by {{ col.label }}">{{ col.label }}<span class="arrow">{% if col.active %}{% if sort_dir == 'desc' %}▾{% else %}▴{% endif %}{% else %}↕{% endif %}</span></a>
+            </th>
+          {% endfor %}
+          <th class="eg-num" title="Professional / Personal / Abstract / Miscellaneous / Other topic counts">Pr/Pe/Ab/Mi/O</th>
+          <th class="eg-sort eg-num {% if sort_field == 'last_active' %}is-sorted is-sorted-{{ sort_dir }}{% endif %}">
+            <a href="?{{ qs_prefix }}&sort={% if sort_field == 'last_active' and sort_dir == 'desc' %}last_active{% else %}-last_active{% endif %}{% if qs_suffix %}&user={{ qs_suffix }}{% endif %}"
+               title="Sort by last active">Last active<span class="arrow">{% if sort_field == 'last_active' %}{% if sort_dir == 'desc' %}▾{% else %}▴{% endif %}{% else %}↕{% endif %}</span></a>
+          </th>
+          <th class="eg-num" title="Days since last use">Idle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td class="eg-num"><a href="?{{ qs_prefix }}&user={{ r.user }}">{{ r.user }}</a></td>
+            <td class="eg-num">{{ r.n_sessions }}</td>
+            <td class="eg-num">{{ r.min_duration }}</td>
+            <td class="eg-num">{{ r.avg_duration }}</td>
+            <td class="eg-num">{{ r.max_duration }}</td>
+            <td class="eg-num">{{ r.n_games }}</td>
+            <td class="eg-num">{{ r.avg_game_duration }}</td>
+            <td class="eg-num">{{ r.total_game_duration }}</td>
+            <td class="eg-num">
+              <span class="eg-topic-cell" title="Professional / Personal / Abstract / Miscellaneous / Other">
+                <span class="topic-chip topic-prof dense">{{ r.n_topic_professional }}</span>
+                <span class="topic-chip topic-pers dense">{{ r.n_topic_personal }}</span>
+                <span class="topic-chip topic-abs dense">{{ r.n_topic_abstract }}</span>
+                <span class="topic-chip topic-misc dense">{{ r.n_topic_miscellaneous }}</span>
+                <span class="topic-chip topic-oth dense">{{ r.n_topic_other }}</span>
+              </span>
+            </td>
+            <td class="eg-num">{{ r.last_active|date:"Y-m-d"|default:"—" }}</td>
+            <td class="eg-num">
+              {% if r.inactive_badge == "never" %}
+                <span class="badge never">Never</span>
+              {% elif r.inactive_badge == "inactive" %}
+                <span class="badge inactive" title="Inactive {{ r.inactive_days }} days">{{ r.inactive_days }}d</span>
+              {% else %}
+                <span class="badge active" title="Active — {{ r.inactive_days }} days since last use">{{ r.inactive_days }}d</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="11" class="eg-empty">No users match these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+  {% endwith %}
+  {% endwith %}
+
+  <div class="eg-section">
+    <h2>Usage by hour of day <span class="eg-muted" style="font-weight:400;font-size:12px;">· session start hour, 24-hour clock</span></h2>
+    <table class="eg-table">
+      <thead>
+        <tr><th>Time of day (h)</th><th class="eg-num">Sessions</th><th style="width:60%;">Share</th></tr>
+      </thead>
+      <tbody>
+        {% for h in hour_hist %}
+          <tr>
+            <td>{{ h.label }} h</td>
+            <td class="eg-num">{{ h.count }}</td>
+            <td>
+              <div class="hour-bar"><div style="width:{{ h.pct }}%">{{ h.pct }}%</div></div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="eg-section">
+    <h2>KPI trends {% if selected_user %}(user){% else %}(all users){% endif %}</h2>
+    <div class="kpi-grid">
+      {% for k in kpi_rows %}
+        <div class="kpi-card">
+          <h3>{{ k.name }}</h3>
+          <div class="val">{{ k.today_avg|default_if_none:"—" }}</div>
+          <div class="sub">Today (avg)</div>
+          <div style="margin-top:6px;">{{ k.spark_daily }}</div>
+          <div class="sub">Daily — last {{ k.daily|length }} points</div>
+          <div style="margin-top:6px;">{{ k.spark_weekly }}</div>
+          <div class="sub">Weekly — last {{ k.weekly|length }} points · this week avg {{ k.week_avg|default_if_none:"—" }}</div>
+        </div>
+      {% endfor %}
+    </div>
+    {% if not kpi_rows.0.daily and not kpi_rows.0.weekly %}
+      <p class="eg-muted" style="font-size:12px;margin-top:8px;">No numeric KPI data yet. Scores will appear once the nightly analysis cron populates <code>Analysis.numeric_score</code>.</p>
+    {% endif %}
+  </div>
+
+  {% if detail %}
+    <div class="eg-section">
+      <h2>Recent sessions</h2>
+      <table class="eg-table">
+        <thead><tr><th>Session key</th><th>Status</th><th>Duration (s)</th><th>Real duration (s)</th><th>Created</th><th>Last interaction</th></tr></thead>
+        <tbody>
+          {% for s in detail.sessions %}
+            <tr>
+              <td><a href="{% url 'admin:aiflow_usersession_change' s.id %}">{{ s.session_key }}</a></td>
+              <td>{{ s.status }}</td>
+              <td>{% if s.duration %}{{ s.duration.total_seconds|floatformat:0 }}{% else %}—{% endif %}</td>
+              <td>{% if s.real_duration %}{{ s.real_duration.total_seconds|floatformat:0 }}{% else %}—{% endif %}</td>
+              <td>{{ s.created_at }}</td>
+              <td>{{ s.last_interaction|default:"—" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="eg-empty">No sessions in range.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="eg-section">
+      <h2>Game events <span class="eg-muted" style="font-weight:400;font-size:12px;">· total play time {{ detail.total_game_duration }}</span></h2>
+      <table class="eg-table">
+        <thead><tr><th>When</th><th>Session</th><th class="eg-num">Duration</th><th>Value</th></tr></thead>
+        <tbody>
+          {% for g in detail.games %}
+            <tr>
+              <td>{{ g.created_at }}</td>
+              <td>{{ g.session.session_key|default:"—" }}</td>
+              <td class="eg-num">{{ g.duration }}</td>
+              <td><code>{{ g.value }}</code></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4" class="eg-empty">No games played in range.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="eg-section">
+      <h2>Topic breakdown</h2>
+      <ul class="eg-list-plain">
+        <li><span class="topic-chip topic-prof">Professional</span> {{ detail.topic_counts.professional }}</li>
+        <li><span class="topic-chip topic-pers">Personal</span> {{ detail.topic_counts.personal }}</li>
+        <li><span class="topic-chip topic-abs">Abstract</span> {{ detail.topic_counts.abstract }}</li>
+        <li><span class="topic-chip topic-misc">Miscellaneous</span> {{ detail.topic_counts.miscellaneous }}</li>
+        <li><span class="topic-chip topic-oth">Other (incl. legacy private &amp; untagged)</span> {{ detail.topic_counts.other_total }}</li>
+      </ul>
+    </div>
+
+    <div class="eg-section">
+      <h2>Categories (sessions)</h2>
+      {% if detail.category_rows %}
+        <table class="eg-table">
+          <thead>
+            <tr><th>Category</th><th>Grouping</th><th class="eg-num">Sessions</th></tr>
+          </thead>
+          <tbody>
+            {% for c in detail.category_rows %}
+            <tr>
+              <td>{{ c.label }}</td>
+              <td>{{ c.grouping }}</td>
+              <td class="eg-num">{{ c.count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="eg-muted">No classified sessions in this range.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}

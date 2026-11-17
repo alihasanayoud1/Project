@@ -1,0 +1,555 @@
+{
+  "version": "1.2.0",
+  "expected_counts": {
+    "topics": 24,
+    "subtopics": 57
+  },
+  "groupings": ["professional", "personal", "abstract", "miscellaneous"],
+  "limits": {
+    "max_topics": 2,
+    "min_confidence": 0.55,
+    "margin": 0.15,
+    "max_subtopics": 3
+  },
+  "miscellaneous": {
+    "id": "miscellaneous",
+    "label": "Miscellaneous",
+    "definition": "App support, logistics, small talk, or anything with no clear match in the list above."
+  },
+  "topics": [
+    {
+      "id": "work_goals_challenges",
+      "label": "Work goals & challenges",
+      "grouping": "professional",
+      "definition": "Career aims, job pressures, performance, and how work is going overall.",
+      "hint": ""
+    },
+    {
+      "id": "professional_relationships",
+      "label": "Professional Relationships",
+      "grouping": "professional",
+      "definition": "Relationships with colleagues, managers, or subordinates at work.",
+      "hint": ""
+    },
+    {
+      "id": "personal_relationships",
+      "label": "Personal Relationships",
+      "grouping": "personal",
+      "definition": "Intimate, family, friendship, parenting, and other personal connections outside work.",
+      "hint": ""
+    },
+    {
+      "id": "health",
+      "label": "Health",
+      "grouping": "personal",
+      "definition": "Physical and mental wellbeing, symptoms, treatment, and health-related habits.",
+      "hint": "Distress, mood or symptoms belong here. Questions of purpose and worth belong under meaning_fulfillment."
+    },
+    {
+      "id": "brain_neuroplasticity",
+      "label": "Brain neuroplasticity",
+      "grouping": "personal",
+      "definition": "Brain function, neuroplasticity, cognitive change, KAION brain-training activities, and neuroplasticity scores.",
+      "hint": ""
+    },
+    {
+      "id": "leisure",
+      "label": "Leisure",
+      "grouping": "personal",
+      "definition": "Free-time activities including hobbies, travel, entertainment, and sport.",
+      "hint": ""
+    },
+    {
+      "id": "self_presentation",
+      "label": "Self-presentation",
+      "grouping": "personal",
+      "definition": "How someone presents themselves through appearance, fashion, or social image.",
+      "hint": ""
+    },
+    {
+      "id": "gender_identity_sexual_orientation",
+      "label": "Gender identity & sexual orientation",
+      "grouping": "personal",
+      "definition": "Gender identity, sexual orientation, coming out, and related personal experiences.",
+      "hint": ""
+    },
+    {
+      "id": "consumer_purchasing_behavior",
+      "label": "Consumer & purchasing behavior",
+      "grouping": "personal",
+      "definition": "Shopping, buying decisions, brands, and consumer habits.",
+      "hint": ""
+    },
+    {
+      "id": "finance_money",
+      "label": "Finance & money",
+      "grouping": "personal",
+      "definition": "Personal finances, income, spending, debt, savings, and money stress.",
+      "hint": ""
+    },
+    {
+      "id": "education_learning",
+      "label": "Education & learning",
+      "grouping": "personal",
+      "definition": "Studying, courses, school or university, and learning for personal or academic interest.",
+      "hint": "Choose this when learning is personal or academic. Career-driven training is learning_training_job_development."
+    },
+    {
+      "id": "creativity_creation",
+      "label": "Creativity & creation",
+      "grouping": "personal",
+      "definition": "Making art, writing, design, music, or other creative expression and projects.",
+      "hint": ""
+    },
+    {
+      "id": "life_events_transitions",
+      "label": "Life events & transitions",
+      "grouping": "personal",
+      "definition": "Major life changes such as moving, a new job, a birth, a loss, or starting something new.",
+      "hint": ""
+    },
+    {
+      "id": "lifestyle_daily_living",
+      "label": "Lifestyle & daily living",
+      "grouping": "personal",
+      "definition": "Everyday life outside work: pets, daily chores, living situation, housing, and transportation.",
+      "hint": "Choose this when the routine is described without a job frame. Job hours bleeding into personal time is work_life_balance."
+    },
+    {
+      "id": "meaning_fulfillment",
+      "label": "Meaning & Fulfillment",
+      "grouping": "abstract",
+      "definition": "Purpose, values, life and death questions, and whether life feels worthwhile.",
+      "hint": "Choose this for questions of purpose and worth. Distress, mood or symptoms belong under health and its mental_health subtopic."
+    },
+    {
+      "id": "technology_ai",
+      "label": "Technology & AI",
+      "grouping": "abstract",
+      "definition": "Technology, digital tools, automation, and artificial intelligence as topics of discussion.",
+      "hint": ""
+    },
+    {
+      "id": "generational_differences",
+      "label": "Generational differences",
+      "grouping": "abstract",
+      "definition": "Gaps, tensions, or comparisons between generations and age cohorts.",
+      "hint": ""
+    },
+    {
+      "id": "religion",
+      "label": "Religion",
+      "grouping": "abstract",
+      "definition": "Faith, religious practice, belief systems, and spiritual community.",
+      "hint": ""
+    },
+    {
+      "id": "politics",
+      "label": "Politics",
+      "grouping": "abstract",
+      "definition": "Political views, parties, elections, policy, and civic debate.",
+      "hint": ""
+    },
+    {
+      "id": "environment_sustainability",
+      "label": "Environment & sustainability",
+      "grouping": "abstract",
+      "definition": "Climate, nature, conservation, and sustainable living.",
+      "hint": ""
+    },
+    {
+      "id": "society_culture",
+      "label": "Society & culture",
+      "grouping": "abstract",
+      "definition": "Social norms, cultural trends, gender roles, and collective life beyond personal circles.",
+      "hint": ""
+    },
+    {
+      "id": "philosophy_ethics",
+      "label": "Philosophy & Ethics",
+      "grouping": "abstract",
+      "definition": "Debating right and wrong, values, and ethical questions outside a lesson, course, or school setting.",
+      "hint": ""
+    },
+    {
+      "id": "about_kaion",
+      "label": "About KAION",
+      "grouping": "miscellaneous",
+      "definition": "Questions about KAION itself: what the product is, how it works, and how to use it.",
+      "hint": ""
+    },
+    {
+      "id": "miscellaneous",
+      "label": "Miscellaneous",
+      "grouping": "miscellaneous",
+      "definition": "App support, logistics, small talk, or anything with no clear match in the list above.",
+      "hint": ""
+    }
+  ],
+  "subtopics": [
+    {
+      "id": "career_progression_regression",
+      "label": "Career progression / regression",
+      "parent_id": "work_goals_challenges",
+      "definition": "Promotions, demotions, stalled careers, and moves up or down a career path."
+    },
+    {
+      "id": "learning_training_job_development",
+      "label": "Learning, training and job development",
+      "parent_id": "work_goals_challenges",
+      "definition": "Skills, training, and professional development tied to a job or career path."
+    },
+    {
+      "id": "strategic_decisions_long_term_vision",
+      "label": "Strategic decisions & long-term vision",
+      "parent_id": "work_goals_challenges",
+      "definition": "Long-range career or business choices, plans, and professional vision."
+    },
+    {
+      "id": "work_life_balance",
+      "label": "Work-life balance",
+      "parent_id": "work_goals_challenges",
+      "definition": "Boundaries between job and personal time: long hours, overload, and switching off."
+    },
+    {
+      "id": "engagement_satisfaction_job_motivation",
+      "label": "Engagement, satisfaction, and job motivation",
+      "parent_id": "work_goals_challenges",
+      "definition": "How engaged, satisfied, or motivated someone feels in their job."
+    },
+    {
+      "id": "job_search",
+      "label": "Job search",
+      "parent_id": "work_goals_challenges",
+      "definition": "Looking for work, applications, interviews, and changing employers."
+    },
+    {
+      "id": "generic_work_talk",
+      "label": "Generic work talk",
+      "parent_id": "work_goals_challenges",
+      "definition": "General work conversation that does not fit a more specific work subtopic."
+    },
+    {
+      "id": "work_goals_challenges__self",
+      "label": "Work goals & challenges",
+      "parent_id": "work_goals_challenges",
+      "definition": "Career aims, job pressures, performance, and how work is going overall."
+    },
+    {
+      "id": "colleagues_peers",
+      "label": "Colleagues / peers",
+      "parent_id": "professional_relationships",
+      "definition": "Relationships and dynamics with coworkers or peers at the same level."
+    },
+    {
+      "id": "manager_leader",
+      "label": "Manager / leader",
+      "parent_id": "professional_relationships",
+      "definition": "Relationship with a manager, boss, or workplace leader."
+    },
+    {
+      "id": "subordinates",
+      "label": "Subordinates",
+      "parent_id": "professional_relationships",
+      "definition": "Managing, mentoring, or relating to people who report to you."
+    },
+    {
+      "id": "professional_relationships__self",
+      "label": "Professional Relationships",
+      "parent_id": "professional_relationships",
+      "definition": "Relationships with colleagues, managers, or subordinates at work."
+    },
+    {
+      "id": "intimate_relationships",
+      "label": "Intimate relationships",
+      "parent_id": "personal_relationships",
+      "definition": "Romantic or intimate partnerships, dating, and couple dynamics."
+    },
+    {
+      "id": "family_relationships",
+      "label": "Family relationships",
+      "parent_id": "personal_relationships",
+      "definition": "Relationships with parents, siblings, relatives, and the wider family."
+    },
+    {
+      "id": "friendships",
+      "label": "Friendships",
+      "parent_id": "personal_relationships",
+      "definition": "Friendships, social circle, and quality of friend connections."
+    },
+    {
+      "id": "parenting",
+      "label": "Parenting",
+      "parent_id": "personal_relationships",
+      "definition": "Raising children, childcare, and the parent-child relationship."
+    },
+    {
+      "id": "unspecified_relationships",
+      "label": "Unspecified relationships",
+      "parent_id": "personal_relationships",
+      "definition": "A personal relationship the user does not identify as intimate, family, friendship, or parenting."
+    },
+    {
+      "id": "personal_relationships__self",
+      "label": "Personal Relationships",
+      "parent_id": "personal_relationships",
+      "definition": "Intimate, family, friendship, parenting, and other personal connections outside work."
+    },
+    {
+      "id": "physical_health",
+      "label": "Physical health",
+      "parent_id": "health",
+      "definition": "Body health, illness, injury, medical care, and physical symptoms."
+    },
+    {
+      "id": "mental_health",
+      "label": "Mental health",
+      "parent_id": "health",
+      "definition": "Mood, anxiety, stress, burnout, therapy, and psychological wellbeing."
+    },
+    {
+      "id": "nutrition_food",
+      "label": "Nutrition / food",
+      "parent_id": "health",
+      "definition": "Diet, eating habits, nutrition, and food-related health choices."
+    },
+    {
+      "id": "health__self",
+      "label": "Health",
+      "parent_id": "health",
+      "definition": "Physical and mental wellbeing, symptoms, treatment, and health-related habits."
+    },
+    {
+      "id": "general",
+      "label": "General",
+      "parent_id": "brain_neuroplasticity",
+      "definition": "Curiosity about how the brain works, outside a specific game, activity, or score."
+    },
+    {
+      "id": "games_activities",
+      "label": "Games & Activities",
+      "parent_id": "brain_neuroplasticity",
+      "definition": "KAION games and activities the user did as brain training."
+    },
+    {
+      "id": "neuroplasticity_scores",
+      "label": "Neuroplasticity Scores",
+      "parent_id": "brain_neuroplasticity",
+      "definition": "Neuroplasticity scores and what they say about the user's brain training."
+    },
+    {
+      "id": "brain_neuroplasticity__self",
+      "label": "Brain neuroplasticity",
+      "parent_id": "brain_neuroplasticity",
+      "definition": "Brain function, neuroplasticity, cognitive change, KAION brain-training activities, and neuroplasticity scores."
+    },
+    {
+      "id": "hobbies",
+      "label": "Hobbies",
+      "parent_id": "leisure",
+      "definition": "Pastimes and recreational hobbies done for enjoyment."
+    },
+    {
+      "id": "travel",
+      "label": "Travel",
+      "parent_id": "leisure",
+      "definition": "Trips, holidays, commuting for leisure, and travel experiences."
+    },
+    {
+      "id": "entertainment",
+      "label": "Entertainment",
+      "parent_id": "leisure",
+      "definition": "Movies, music, games, shows, and other entertainment consumption."
+    },
+    {
+      "id": "sport",
+      "label": "Sport",
+      "parent_id": "leisure",
+      "definition": "Playing or following sport, teams, matches, and exercise done as sport."
+    },
+    {
+      "id": "leisure__self",
+      "label": "Leisure",
+      "parent_id": "leisure",
+      "definition": "Free-time activities including hobbies, travel, entertainment, and sport."
+    },
+    {
+      "id": "body_image_appearance_fashion",
+      "label": "Body image, appearance & fashion",
+      "parent_id": "self_presentation",
+      "definition": "Body image, looks, clothing, fashion, and appearance concerns."
+    },
+    {
+      "id": "social_image_presence",
+      "label": "Social image & presence",
+      "parent_id": "self_presentation",
+      "definition": "How someone is seen socially, including online presence and reputation."
+    },
+    {
+      "id": "self_presentation__self",
+      "label": "Self-presentation",
+      "parent_id": "self_presentation",
+      "definition": "How someone presents themselves through appearance, fashion, or social image."
+    },
+    {
+      "id": "gender_identity_sexual_orientation__self",
+      "label": "Gender identity & sexual orientation",
+      "parent_id": "gender_identity_sexual_orientation",
+      "definition": "Gender identity, sexual orientation, coming out, and related personal experiences."
+    },
+    {
+      "id": "consumer_purchasing_behavior__self",
+      "label": "Consumer & purchasing behavior",
+      "parent_id": "consumer_purchasing_behavior",
+      "definition": "Shopping, buying decisions, brands, and consumer habits."
+    },
+    {
+      "id": "finance_money__self",
+      "label": "Finance & money",
+      "parent_id": "finance_money",
+      "definition": "Personal finances, income, spending, debt, savings, and money stress."
+    },
+    {
+      "id": "education_learning__self",
+      "label": "Education & learning",
+      "parent_id": "education_learning",
+      "definition": "Studying, courses, school or university, and learning for personal or academic interest."
+    },
+    {
+      "id": "creativity_creation__self",
+      "label": "Creativity & creation",
+      "parent_id": "creativity_creation",
+      "definition": "Making art, writing, design, music, or other creative expression and projects."
+    },
+    {
+      "id": "life_events_transitions__self",
+      "label": "Life events & transitions",
+      "parent_id": "life_events_transitions",
+      "definition": "Major life changes such as moving, a new job, a birth, a loss, or starting something new."
+    },
+    {
+      "id": "pets",
+      "label": "Pets",
+      "parent_id": "lifestyle_daily_living",
+      "definition": "Pet care, companionship, and everyday life with animals."
+    },
+    {
+      "id": "daily_chores",
+      "label": "Daily chores",
+      "parent_id": "lifestyle_daily_living",
+      "definition": "Household chores, errands, and routine domestic tasks."
+    },
+    {
+      "id": "living_situation_housing_transportation",
+      "label": "Living situation, housing & transportation",
+      "parent_id": "lifestyle_daily_living",
+      "definition": "Housing, roommate or home setup, commuting, and everyday transport."
+    },
+    {
+      "id": "lifestyle_daily_living__self",
+      "label": "Lifestyle & daily living",
+      "parent_id": "lifestyle_daily_living",
+      "definition": "Everyday life outside work: pets, daily chores, living situation, housing, and transportation."
+    },
+    {
+      "id": "life_death",
+      "label": "Life / death",
+      "parent_id": "meaning_fulfillment",
+      "definition": "Mortality, dying, grief at a philosophical level, and life-versus-death themes."
+    },
+    {
+      "id": "meaning_purpose_of_life",
+      "label": "Meaning / purpose of life",
+      "parent_id": "meaning_fulfillment",
+      "definition": "What makes life meaningful, purpose, calling, and existential direction."
+    },
+    {
+      "id": "meaning_fulfillment__self",
+      "label": "Meaning & Fulfillment",
+      "parent_id": "meaning_fulfillment",
+      "definition": "Purpose, values, life and death questions, and whether life feels worthwhile."
+    },
+    {
+      "id": "technology_ai__self",
+      "label": "Technology & AI",
+      "parent_id": "technology_ai",
+      "definition": "Technology, digital tools, automation, and artificial intelligence as topics of discussion."
+    },
+    {
+      "id": "generational_differences__self",
+      "label": "Generational differences",
+      "parent_id": "generational_differences",
+      "definition": "Gaps, tensions, or comparisons between generations and age cohorts."
+    },
+    {
+      "id": "religion__self",
+      "label": "Religion",
+      "parent_id": "religion",
+      "definition": "Faith, religious practice, belief systems, and spiritual community."
+    },
+    {
+      "id": "politics__self",
+      "label": "Politics",
+      "parent_id": "politics",
+      "definition": "Political views, parties, elections, policy, and civic debate."
+    },
+    {
+      "id": "environment_sustainability__self",
+      "label": "Environment & sustainability",
+      "parent_id": "environment_sustainability",
+      "definition": "Climate, nature, conservation, and sustainable living."
+    },
+    {
+      "id": "gender_roles_and_stereotypes",
+      "label": "Gender roles and stereotypes",
+      "parent_id": "society_culture",
+      "definition": "Gender roles, expectations, and stereotypes in society."
+    },
+    {
+      "id": "society_culture__self",
+      "label": "Society & culture",
+      "parent_id": "society_culture",
+      "definition": "Social norms, cultural trends, gender roles, and collective life beyond personal circles."
+    },
+    {
+      "id": "philosophy_ethics__self",
+      "label": "Philosophy & Ethics",
+      "parent_id": "philosophy_ethics",
+      "definition": "Debating right and wrong, values, and ethical questions outside a lesson, course, or school setting."
+    },
+    {
+      "id": "about_kaion__self",
+      "label": "About KAION",
+      "parent_id": "about_kaion",
+      "definition": "Questions about KAION itself: what the product is, how it works, and how to use it."
+    },
+    {
+      "id": "miscellaneous__self",
+      "label": "Miscellaneous",
+      "parent_id": "miscellaneous",
+      "definition": "App support, logistics, small talk, or anything with no clear match in the list above."
+    }
+  ],
+  "collisions": [
+    {
+      "a": "work_life_balance",
+      "b": "lifestyle_daily_living",
+      "hint": "Both describe daily time. Pick work_life_balance when a job drives the problem, lifestyle_daily_living when it does not."
+    },
+    {
+      "a": "learning_training_job_development",
+      "b": "education_learning",
+      "hint": "Both describe learning. Pick learning_training_job_development for career-driven skills, education_learning for personal or academic study."
+    },
+    {
+      "a": "mental_health",
+      "b": "meaning_fulfillment",
+      "hint": "Both touch inner life. Pick mental_health for mood, stress or symptoms, meaning_fulfillment for purpose and values."
+    },
+    {
+      "a": "mental_health",
+      "b": "meaning_purpose_of_life",
+      "hint": "Both touch inner life. Pick mental_health for mood, stress or symptoms, meaning_purpose_of_life for existential purpose."
+    }
+  ]
+}

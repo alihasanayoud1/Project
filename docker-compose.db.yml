@@ -1,0 +1,38 @@
+services:
+  db:
+    image: ankane/pgvector
+    container_name: postgres_db
+    volumes:
+      - postgres_emotion_pgvectore2:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: database
+      POSTGRES_USER: CHATBOT
+      POSTGRES_PASSWORD: chatbot
+    network_mode: "host"
+# services:
+#   db:
+#     image: pgvector/pgvector:pg14
+#     container_name: postgres_db
+#     volumes:
+#       - postgres_emotion:/var/lib/postgresql/data
+#     environment:
+#       POSTGRES_DB: database
+#       POSTGRES_USER: CHATBOT
+#       POSTGRES_PASSWORD: chatbot
+#     network_mode: "host"
+    
+  chatbot_redis:
+    image: redis:7.0-alpine
+    container_name: redis_chatbot
+    ports:
+      - "6301:6379"
+    volumes:
+      - redis_data5:/data
+    restart: unless-stopped
+    network_mode: "host"
+
+volumes:
+  redis_data5:
+  # postgres_data111:
+  # postgres_emotion:
+  postgres_emotion_pgvectore2:

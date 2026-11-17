@@ -1,0 +1,53 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+  <h2>{{ title }}</h2>
+  <div style="margin-top:20px; display:flex; flex-direction:column; gap:15px;">
+    {% for h in histories %}
+      <div style="padding:15px; border:1px solid #ccc; border-radius:8px; background:#fdfdfd;">
+
+        <div style="margin-bottom:10px;">
+          <strong>Question:</strong> {{ h.question }}
+        </div>
+        <div style="margin-bottom:10px;">
+          <strong>Answer:</strong> {{ h.answer }}
+        </div>
+
+        <div style="display:flex; gap:20px; flex-wrap:nowrap;">
+          {% if h.emotions %}
+            <div style="flex:1;">
+              <strong>Emotions (Input):</strong>
+              {% for source in h.emotions %}
+                <div style="margin-top:5px; font-weight:bold; color:#0d47a1;">Source: {{ source.source }}</div>
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px;">
+                  {% for item in source.emotions %}
+                    <span style="background:#bbdefb; padding:4px 8px; border-radius:4px; font-size:0.85em;">
+                      {{ item.emotion }}: {{ item.confidence }}
+                    </span>
+                  {% endfor %}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          {% if h.Sentiment %}
+            <div style="flex:1;">
+              <strong>Sentiment (Output):</strong>
+              {% for source in h.Sentiment %}
+                <div style="margin-top:5px; font-weight:bold; color:#1b5e20;"> -------- </div>
+                <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:5px;">
+                  {% for item in source.sentiment %}
+                    <span style="background:#c8e6c9; padding:4px 8px; border-radius:4px; font-size:0.85em;">
+                      {{ item.emotion }}: {{ item.confidence }}
+                    </span>
+                  {% endfor %}
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}

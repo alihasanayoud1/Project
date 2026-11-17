@@ -1,0 +1,191 @@
+[
+    {
+        "nextStep": "ASK_TEST_QUESTION",
+        "tone": "FRIENDLY",
+        "mode": "ENGAGING",
+        "test": {
+            "shouldAsk": true,
+            "suggestedType": "HEXACO",
+            "question": null
+        },
+        "game": {
+            "shouldRecommend": false,
+            "recommendation": null
+        },
+        "conversationGuidance": {
+            "reasons": [
+                "HEXACO test is incomplete (no snapshot found)",
+                "Enneagram test is complete (snapshot exists)",
+                "Suggested test type: HEXACO",
+                "Conditions met - can ask test question",
+                "User is emotionally ready for test questions",
+                "Low fatigue level allows test questions"
+            ],
+            "instructions": [
+                "Engage actively with the user",
+                "Ask deeper, more thoughtful questions",
+                "Use friendly, approachable language",
+                "Ask a question from HEXACO test",
+                "Keep test question simple and easy to answer"
+            ]
+        }
+    },
+    {
+        "nextStep": "RECOMMEND_GAME",
+        "tone": "CALM",
+        "mode": "LIGHT",
+        "test": {
+            "shouldAsk": false,
+            "suggestedType": null,
+            "question": null
+        },
+        "game": {
+            "shouldRecommend": true,
+            "recommendation": {
+                "primaryDomain": "Attention",
+                "recommendedDomains": [
+                    "Attention",
+                    "Memory"
+                ],
+                "recommendedGames": [
+                    "game-attention-001",
+                    "game-memory-001"
+                ]
+            }
+        },
+        "conversationGuidance": {
+            "reasons": [
+                "High fatigue level - user has been very active, should reduce engagement",
+                "High fatigue detected with cognitive data available - recommending cognitivegames",
+                "Prioritizing LOW performance domains: Attention, Memory",
+                "Generated 2 game recommendation(s) for selected domains"
+            ],
+            "instructions": [
+                "Keep interactions brief and light",
+                "Avoid deep or complex questions",
+                "Use calm, reassuring language",
+                "Your recent cognitive activity suggests focusing on Attention and Memory.Consider trying some brain games to keep your mind sharp and engaged.",
+                "We recommend 2 cognitive game(s) tailored to your current needs.",
+                "These games focus on areas where you could benefit from extra practice:Attention, Memory."
+            ]
+        }
+    },
+    {
+        "nextStep": "NORMAL_CONVERSATION",
+        "tone": "WARM",
+        "mode": "SUPPORTIVE",
+        "test": {
+            "shouldAsk": false,
+            "suggestedType": "HEXACO",
+            "question": null
+        },
+        "game": {
+            "shouldRecommend": false,
+            "recommendation": null
+        },
+        "conversationGuidance": {
+            "reasons": [
+                "User needs emotional support - negative emotions detected",
+                "Primary emotion \"sad\" is negative",
+                "User is experiencing \"sad\" - using warm, empathetic tone",
+                "HEXACO test is incomplete (no snapshot found)",
+                "User needs emotional support - not asking test question",
+                "User needs emotional support - not recommending games"
+            ],
+            "instructions": [
+                "Provide emotional support and validation",
+                "Acknowledge user's feelings without minimizing",
+                "Avoid pushing for engagement or tests",
+                "Use warm, empathetic language",
+                "Show deep understanding and compassion",
+                "Prioritize emotional support over other goals",
+                "Acknowledge user's sad emotion",
+                "Help user process negative emotions"
+            ]
+        },
+        "emotion": {
+            "readiness": "NEEDS_SUPPORT",
+            "isNegative": true,
+            "isMixed": false,
+            "isVolatile": false,
+            "primaryEmotion": "sad",
+            "emotionScore": 0.75,
+            "snapshot": {
+                "emotion": {
+                    "type": "sad",
+                    "score": 0.75,
+                    "ranked": [
+                        {
+                            "type": "sad",
+                            "score": 0.75
+                        },
+                        {
+                            "type": "lonely",
+                            "score": 0.15
+                        },
+                        {
+                            "type": "anxious",
+                            "score": 0.10
+                        }
+                    ]
+                }
+            }
+        },
+        "traitSignals": {
+            "totalSignals": 3,
+            "highPrioritySignals": 1,
+            "testTypes": [
+                "HEXACO"
+            ],
+            "byTestType": {
+                "HEXACO": [
+                    {
+                        "testType": "HEXACO",
+                        "dimension": "Emotionality",
+                        "facet": "Anxiety",
+                        "range": "HIGH",
+                        "score": 4.5,
+                        "growthPath": "Manage anxiety through mindfulness",
+                        "priority": "high",
+                        "reason": "Facet \"Anxiety\" in dimension \"Emotionality\" has growth path Manage anxiety through mindfulness\" (HIGH range, score: 4.50)"
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "nextStep": "NORMAL_CONVERSATION",
+        "tone": "GENTLE",
+        "mode": "EXPLORATORY",
+        "test": {
+            "shouldAsk": false,
+            "suggestedType": "ENNEAGRAM",
+            "question": null
+        },
+        "game": {
+            "shouldRecommend": false,
+            "recommendation": null
+        },
+        "conversationGuidance": {
+            "reasons": [
+                "User is in a volatile emotional state, needs careful handling",
+                "High variance in emotion scores (0.125) indicates volatility",
+                "Volatile emotional state - using gentle, careful tone",
+                "Volatile emotional state - need to explore carefully",
+                "Rapid emotion changes detected",
+                "ENNEAGRAM test is incomplete (no snapshot found)",
+                "Volatile emotional state - not asking test question",
+                "Volatile emotional state - not recommending games"
+            ],
+            "instructions": [
+                "Use gentle, careful language",
+                "Avoid being pushy or demanding",
+                "Use open-ended questions to explore emotions",
+                "Avoid making assumptions about user state",
+                "Monitor emotional state closely",
+                "Be prepared for rapid emotional changes",
+                "Use flexible, adaptive responses"
+            ]
+        }
+    }
+]

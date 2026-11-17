@@ -1,0 +1,346 @@
+import logging
+import os
+import warnings
+from celery.schedules import crontab
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+from chatbot.redis_utils import build_redis_url
+from chatbot.sentry_setup import init_sentry
+
+warnings.filterwarnings(
+    "ignore",
+    message="StreamingHttpResponse must consume synchronous iterators",
+    module="django.core.handlers.asgi"
+)
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+warnings.filterwarnings("ignore", category=ResourceWarning)
+import os
+from dotenv import load_dotenv
+from chatbot.redis_utils import build_redis_url
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+# OpenTelemetry is initialised in chatbot/wsgi.py, chatbot/asgi.py and
+# manage.py via chatbot.otel.init_telemetry() — BEFORE Django is imported
+# so auto-instrumentation can patch Django, psycopg2, requests, etc.
+OTEL_ENABLED = os.environ.get("OTEL_ENABLED", "").lower() in ("true", "1", "yes")
+
+
+
+AZURE_OPENAI_KEY = os.getenv("AZURE_OPENAI_KEY")
+
+MIN_HOURS_FOR_EVALUATION = float(os.getenv("MIN_HOURS_FOR_EVALUATION", 0.04))
+EVALUATION_SCORING_ANSWERS = int(os.getenv("EVALUATION_SCORING_ANSWERS", 5))
+OTHER_SESSION = int(os.getenv("OTHER_SESSION", 5))
+FIRST_SESSION = int(os.getenv("FIRST_SESSION", 20))
+ENABLE_TOOLS = os.getenv("ENABLE_TOOLS", "False") == "True"
+
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+VECTOR_STORE_ID = os.getenv("VECTOR_STORE_ID")
+HF_TOKEN = os.getenv("HF_TOKEN")
+
+POSTGRES_DB = os.getenv("POSTGRES_DB")
+POSTGRES_USER = os.getenv("POSTGRES_USER")
+POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD")
+POSTGRES_HOST = os.getenv("POSTGRES_HOST")
+POSTGRES_PORT = int(os.getenv("POSTGRES_PORT", 5432))
+
+logging.getLogger("langchain").setLevel(logging.ERROR)
+logging.getLogger("httpx").setLevel(logging.ERROR)
+logging.getLogger("openai").setLevel(logging.ERROR)
+logging.getLogger("httpcore").setLevel(logging.ERROR)
+logging.getLogger("opentelemetry").setLevel(logging.ERROR)
+
+# Build paths inside the project like this: BASE_DIR / 'subdir'.
+BASE_DIR = Path(__file__).resolve().parent.parent
+CONN_MAX_AGE = 60
+WSGI_APPLICATION = 'chatbot.wsgi.application'
+ASGI_APPLICATION = 'chatbot.asgi.application'
+# Quick-start development settings - unsuitable for production
+# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = 'django-insecure-#)$bfczjpp3&)z36i99)lkuq-!*xk$f)trgy0vc!by5v$9ufgv'
+
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = True
+
+ALLOWED_HOSTS = ["*"]
+# Application definition
+
+INSTALLED_APPS = [
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'rest_framework',
+    'django.contrib.admin',
+    'django_crontab',
+    'rest_framework.authtoken',
+    "channels", 
+    'aiflow.apps.AiflowConfig',
+    'django_celery_beat'
+]
+
+# CRONJOBS = [
+#     ('59 23 * * *', 'aiflow.crons.analysis.generate_analysis_for_sessions'),
+#     ('59 23 * * *', 'aiflow.crons.daily_summary.daily_summary_job'),
+#     ('59 23 * * *', 'aiflow.crons.deactive_idle.deactivate_sessions_cron'),
+# ]
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+ 
+
+LOG_DIR = os.path.join(BASE_DIR, "logs")
+os.makedirs(LOG_DIR, exist_ok=True)
+LOG_FILE = os.path.join(LOG_DIR, "app.log")
+APP_LOG_LEVEL = os.getenv("APP_LOG_LEVEL", "INFO").upper()
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+        },
+        "simple": {
+            "format": "[%(levelname)s] %(name)s: %(message)s"
+        },
+    },
+    "filters": {
+        "drop_telemetry_noise": {
+            "()": "chatbot.logging_filters.DropTelemetryNoiseFilter",
+        },
+    },
+
+    "handlers": {
+        "file": {
+            "level": APP_LOG_LEVEL,
+            "class": "logging.FileHandler",
+            "filename": LOG_FILE,
+            "formatter": "verbose",
+            "encoding": "utf-8",
+        },
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "simple",
+        },
+        "null": {
+            "class": "logging.NullHandler",
+        },
+        "azure": {
+            "class": "opentelemetry.sdk._logs.LoggingHandler",
+            "level": APP_LOG_LEVEL,
+            "filters": ["drop_telemetry_noise"],
+        },
+    },
+
+    "root": {
+        "handlers": ["file", "console", "azure"],
+        "level": APP_LOG_LEVEL,
+    },
+
+    "loggers": {
+        "azure.core.pipeline.policies.http_logging_policy": {
+            "level": "CRITICAL",
+            "handlers": ["null"],
+            "propagate": False,
+        },
+        "azure.monitor.opentelemetry.exporter": {
+            "level": "CRITICAL",
+            "handlers": ["null"],
+            "propagate": False,
+        },
+        "django": {
+            "handlers": ["console", "azure"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["azure"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "django.db.backends": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "opentelemetry.context": {
+            "handlers": ["null"],
+            "level": "CRITICAL",
+            "propagate": False,
+        },
+        "urllib3": {
+            "handlers": ["console", "azure"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "httpx": {
+            "handlers": ["console", "azure"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "httpcore": {
+            "handlers": ["console", "azure"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "openai": {
+            "handlers": ["console", "azure"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "websockets": {
+            "handlers": ["console", "azure"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "numba": {
+            "handlers": ["console", "azure"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}
+
+
+ROOT_URLCONF = 'chatbot.urls'
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [BASE_DIR / 'static'],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]
+WSGI_APPLICATION = 'chatbot.wsgi.application'
+
+import os
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('POSTGRES_DB', 'database'),
+        'USER': os.getenv('POSTGRES_USER', 'CHATBOT'),
+        'PASSWORD': os.getenv('POSTGRES_PASSWORD', 'chatbot'),
+        'HOST': os.getenv('POSTGRES_HOST', 'db'),
+        'PORT': os.getenv('POSTGRES_PORT', '5434'),
+        "OPTIONS": {
+            "pool": True,
+        },
+    }
+}
+# Password validation
+# https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
+
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+    },
+]
+
+
+# Internationalization
+# https://docs.djangoproject.com/en/5.2/topics/i18n/
+
+LANGUAGE_CODE = 'en-us'
+
+TIME_ZONE = 'UTC'
+
+USE_I18N = True
+
+USE_TZ = True
+
+
+STATIC_URL = '/static/'
+
+STATICFILES_DIRS = [
+    BASE_DIR / "static"
+]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+# Default primary key field type
+# https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ]
+}
+
+REDIS_URL = build_redis_url()
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [REDIS_URL],
+            "capacity": int(os.getenv("CHANNEL_LAYER_CAPACITY", "1000")),
+            "expiry": int(os.getenv("CHANNEL_LAYER_EXPIRY", "60")),
+        },
+    },
+}
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+
+CELERY_TIMEZONE = 'UTC'
+
+CELERY_BEAT_SCHEDULE = {
+    # Nightly daily analysis (source=daily) over all the day's sessions. Sessions
+    # are also analysed at close (source=session) by generate_analysis_for_session.
+    'generate-analysis-for-sessions': {
+        'task': 'aiflow.tasks.analysis.generate_analysis_for_sessions',
+        'schedule': crontab(hour=23, minute=59),
+    },
+
+    'daily-summary-job': {
+        'task': 'aiflow.tasks.daily_summary.daily_summary_job',
+        'schedule': crontab(hour=23, minute=59),
+    },
+
+    'deactivate-sessions-cron': {
+        'task': 'aiflow.tasks.deactive_idle.deactivate_sessions_cron',
+        'schedule': crontab(hour=23, minute=59),
+    },
+    'select-trait-focus-for-users': {
+        'task': 'aiflow.tasks.trait_focus.select_trait_focus_for_users',
+        'schedule': crontab(hour=23, minute=59),
+    },
+    'expire-smart-events-daily': {
+    'task': 'aiflow.tasks.expired_event.expire_events',
+    'schedule': crontab(hour=23, minute=59),
+    },
+}
+# Sentry — DSN-gated, no-op when SENTRY_DSN is not set. Local dev opts in
+# by setting SENTRY_DSN in .env, otherwise this call is a silent no-op.
+# init_sentry()

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChatBot with PDF Upload</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #f5f7fa;
+      --card-color: #ffffff;
+      --text-color: #222222;
+      --accent-color: #4f46e5;
+      --user-msg-bg: #e0e7ff;
+      --bot-msg-bg: #dcfce7;
+      --action-navigate: #3b82f6;
+      --action-search: #10b981;
+      --action-error: #9ca3af;
+      --action-default: #8b5cf6;
+      --upload-bg: #eef2ff;
+      --upload-border: #4f46e5;
+    }
+
+    * { 
+      box-sizing: border-box; 
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      background-color: var(--accent-color);
+      padding: 16px 24px;
+      font-size: 1.6em;
+      font-weight: 600;
+      color: white;
+      box-shadow: 0 4px 8px rgba(79, 70, 229, 0.4);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    #header-title {
+      margin-right: auto;
+    }
+
+    #action-display {
+      font-size: 0.7em;
+      padding: 6px 14px;
+      border-radius: 18px;
+      background-color: var(--action-default);
+      color: white;
+      font-weight: 500;
+      transition: background-color 0.3s ease;
+    }
+
+    #upload-container {
+      margin-left: 20px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #pdf-file {
+      display: none;
+    }
+
+    #upload-btn {
+      background-color: white;
+      color: var(--accent-color);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.2s;
+    }
+
+    #upload-btn:hover {
+      background-color: #ddd;
+      transform: scale(1.03);
+    }
+
+    #upload-status {
+      font-size: 0.75em;
+      color: white;
+    }
+
+    #chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 20px 30px;
+      max-width: 700px;
+      margin: 0 auto 40px;
+      width: 100%;
+    }
+
+    #chat-box {
+      background-color: var(--card-color);
+      border-radius: 16px;
+      padding: 18px;
+      height: 550px;
+      overflow-y: auto;
+      margin-bottom: 18px;
+      border: 1px solid #36414c;
+      box-shadow: 0 4px 12px rgba(25, 118, 210, 0.4);
+      animation: fadeIn 0.5s ease-in-out;
+    }
+
+    .message {
+      margin: 10px 0;
+      padding: 12px 20px;
+      border-radius: 20px;
+      max-width: 70%;
+      font-size: 0.95em;
+      line-height: 1.5;
+      word-wrap: break-word;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .user {
+      background-color: var(--user-msg-bg);
+      color: #3730a3;
+      align-self: flex-end;
+      border-bottom-right-radius: 5px;
+    }
+
+    .bot {
+      background-color: var(--bot-msg-bg);
+      color: #15803d;
+      align-self: flex-start;
+      border-bottom-left-radius: 5px;
+    }
+
+    #loader {
+      display: none;
+      text-align: center;
+      font-style: italic;
+      color: #666;
+      font-size: 1em;
+      margin-bottom: 12px;
+    }
+
+    #input-area {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    #question {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.95em;
+      outline: none;
+      min-width: 0;
+    }
+
+    .btn {
+      background-color: var(--accent-color);
+      color: white;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95em;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.2s;
+      flex-shrink: 0;
+    }
+
+    .btn:hover {
+      background-color: #4338ca;
+      transform: scale(1.03);
+    }
+
+    @media (max-width: 600px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+
+      #chat-box { height: 400px; }
+
+      #input-area {
+        flex-direction: column;
+      }
+
+      .btn {
+        width: 100%;
+      }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div id="header-title">ChatBot</div>
+    <div id="action-display" style="display: none;">Action</div>
+    <div id="upload-container">
+      <input type="file" id="pdf-file" accept="application/pdf" />
+      <button id="upload-btn">📄 Upload File</button>
+      <span id="upload-status"></span>
+    </div>
+  </header>
+
+  <div id="chat-container">
+    <div id="chat-box"></div>
+    <div id="loader">⏳ Thinking...</div>
+    <div id="input-area">
+      <input type="text" id="question" placeholder="Type your message here..." />
+      <button class="btn" id="send">Send</button>
+      <button class="btn" id="reset">New Chat</button>
+    </div>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chat-box");
+    const questionInput = document.getElementById("question");
+    const sendBtn = document.getElementById("send");
+    const resetBtn = document.getElementById("reset");
+    const loader = document.getElementById("loader");
+    const actionDisplay = document.getElementById("action-display");
+
+    const pdfFileInput = document.getElementById("pdf-file");
+    const uploadBtn = document.getElementById("upload-btn");
+    const uploadStatus = document.getElementById("upload-status");
+
+    const sessionData = [
+        {
+          "source": "Audio",
+          "emotions": [
+            {"emotion": "Happy", "confidence": 0.00},
+            {"emotion": "Sad", "confidence": 0.32},
+            {"emotion": "Angry", "confidence": 0.31},
+            {"emotion": "Fear", "confidence": 0.32},
+            {"emotion": "Disgust", "confidence": 0.04},
+            {"emotion": "Surprise", "confidence": 0.12},
+            {"emotion": "Neutral", "confidence": 0.05}
+          ],
+          "created_at": "2025-09-13T12:00:00"
+        },
+        {
+          "source": "Image",
+          "emotions": [
+            {"emotion": "Happy", "confidence": 0.28},
+            {"emotion": "Angry", "confidence": 0.20},
+            {"emotion": "Fear", "confidence": 0.08},
+            {"emotion": "Disgust", "confidence": 0.04},
+            {"emotion": "Surprise", "confidence": 0.16},
+            {"emotion": "Neutral", "confidence": 0.12},
+            {"emotion": "Sad", "confidence": 0.24}
+          ],
+          "created_at": "2025-09-13T12:00:00"
+        }
+      ];
+
+      
+    const sessionDataBasic = [
+        {
+          "source": "Audio",
+          "emotion": "Sad", 
+          "confidence": 0.8,
+          "created_at": "2025-09-13T12:00:00"
+        },
+        {
+          "source": "Image",
+          "emotion": "Sad", 
+          "confidence": 0.90,
+          "created_at": "2025-09-13T12:00:00"
+
+        },
+      ];
+
+      // session stored in memory (will reset on full page refresh)
+      let newSession = true;
+      let sessionId = localStorage.getItem("session_id") || "";
+      let userId = "26"
+
+      async function sendMessage() {
+        const question = questionInput.value.trim();
+        if (!question) return;
+
+        appendMessage("user", question);
+        questionInput.value = "";
+        loader.style.display = "block";
+
+        try {
+          const payload = {
+            user_id: userId,
+            question,
+            new_session: newSession,
+            emotion_session:sessionDataBasic
+          };
+
+        const storedSessionId = localStorage.getItem("session_id");
+        if (storedSessionId) {
+            payload.session_id = storedSessionId;
+        }
+
+        const response = await fetch("/aiflow/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await response.json();
+        if (data.session_id) {
+          sessionId = data.session_id;
+          localStorage.setItem("session_id", sessionId);
+        }
+        if (data.response) {
+          appendMessage("bot", data.response);
+        } else {
+          appendMessage("bot", "ERROR");
+        }
+        updateActionDisplay(data.action);
+        if (data.session_id) {
+          sessionId = data.session_id;
+        }
+        newSession = false;
+      } catch (err) {
+        console.error(err);
+        appendMessage("bot", "❌ ERROR");
+        actionDisplay.style.display = "none";
+      } finally {
+        loader.style.display = "none";
+      }
+    }
+
+    async function sendInitialMessage() {
+      loader.style.display = "block";
+      try {
+        const response = await fetch("/aiflow/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            user_id: userId,
+            question: "start",
+            new_session: true,
+            emotion_session:sessionData
+          }),
+        });
+
+        const data = await response.json();
+        if (data.response) appendMessage("bot", data.response);
+        updateActionDisplay(data.action);
+        if (data.session_id) {
+          sessionId = data.session_id;
+          localStorage.setItem("session_id", sessionId);
+        }
+        newSession = false;
+      } catch (err) {
+        console.error(err);
+        appendMessage("bot", "❌ ERROR");
+      } finally {
+        loader.style.display = "none";
+      }
+    }
+
+    function updateActionDisplay(action) {
+      if (!action) {
+        actionDisplay.style.display = "none";
+        return;
+      }
+      actionDisplay.style.display = "inline-block";
+      actionDisplay.textContent = `🔧 ${action}`;
+      let color;
+      switch (action.toLowerCase()) {
+        case "navigate": color = "var(--action-navigate)"; break;
+        case "search": color = "var(--action-search)"; break;
+        case "error":
+        case "none": color = "var(--action-error)"; break;
+        default: color = "var(--action-default)";
+      }
+      actionDisplay.style.backgroundColor = color;
+    }
+
+    sendBtn.onclick = sendMessage;
+    questionInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    resetBtn.onclick = () => {
+      chatBox.innerHTML = "";
+      newSession = true;
+      sessionId = null;
+      actionDisplay.style.display = "none";
+      sendInitialMessage();
+    };
+
+    function appendMessage(sender, message) {
+      const msgDiv = document.createElement("div");
+      msgDiv.classList.add("message", sender);
+      msgDiv.textContent = message;
+      chatBox.appendChild(msgDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    uploadBtn.onclick = () => {
+      pdfFileInput.click();
+    };
+
+    pdfFileInput.onchange = async () => {
+      const file = pdfFileInput.files[0];
+      if (!file) return;
+
+      uploadStatus.style.color = "white";
+      uploadStatus.textContent = "⏳ Uploading ...";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const response = await fetch("/aiflow/upload_pdf", {
+          method: "POST",
+          body: formData,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          uploadStatus.style.color = "lightgreen";
+          uploadStatus.textContent = data.message || "✅ Uploaded Successfully";
+          pdfFileInput.value = "";
+        } else {
+          const errorData = await response.json();
+          uploadStatus.style.color = "red";
+          uploadStatus.textContent = errorData.error || "❌ Error";
+        }
+      } catch (error) {
+        console.error(error);
+        uploadStatus.style.color = "red";
+        uploadStatus.textContent = "⚠️ Error";
+      }
+    };
+
+    
+    window.onload = async () => {
+      const existingSessionId = localStorage.getItem("session_id");
+
+      if (existingSessionId) {
+        try {
+          await fetch("/aiflow/end_session", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ session_id: existingSessionId }),
+          });
+          console.log("✅ Sucess");
+        } catch (error) {
+          console.error("Error", error);
+        }
+      }
+
+      localStorage.removeItem("session_id");
+      sessionId = null;
+      newSession = true;
+
+      sendInitialMessage();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Topic classifier bench</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #f4f1ea; color: #1c1915; }
+    header { padding: 20px 28px 8px; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    p.note { margin: 0; max-width: 70ch; color: #4a453c; }
+    main { display: grid; grid-template-columns: 280px 1fr 1fr; gap: 16px; padding: 16px 28px 32px; }
+    section { background: #fff; border: 1px solid #e2dcd0; border-radius: 10px; padding: 14px; }
+    h2 { font-size: 14px; margin: 0 0 10px; letter-spacing: 0.02em; text-transform: uppercase; color: #6b6458; }
+    button, textarea { font: inherit; }
+    .examples { display: flex; flex-direction: column; gap: 8px; }
+    .examples button { text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid #d9d1c3; background: #faf8f4; cursor: pointer; }
+    .examples button.active { border-color: #1c1915; background: #fff; }
+    label { display: block; font-size: 12px; color: #6b6458; margin: 8px 0 4px; }
+    textarea { width: 100%; min-height: 280px; box-sizing: border-box; border: 1px solid #d9d1c3; border-radius: 8px; padding: 10px; resize: vertical; }
+    .run { margin-top: 10px; padding: 8px 14px; border: 0; border-radius: 8px; background: #1c1915; color: #fff; cursor: pointer; }
+    .run:disabled { opacity: 0.5; }
+    pre { white-space: pre-wrap; word-break: break-word; background: #f7f5f1; border-radius: 8px; padding: 10px; min-height: 80px; }
+    .topic { font-size: 18px; margin: 0 0 8px; }
+    .err { color: #8a2b2b; }
+    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Topic classifier bench</h1>
+    <p class="note">One classification for the whole chat, the same call a closed session makes. The opening row is not sent. Eight turns after that are sent together. Nothing is saved.</p>
+  </header>
+  <main>
+    <section>
+      <h2>Examples</h2>
+      <div class="examples" id="examples"></div>
+    </section>
+    <section>
+      <h2>Chat</h2>
+      <label for="chat">Full chat. One User line and one Assistant line per turn.</label>
+      <textarea id="chat"></textarea>
+      <button class="run" id="run" type="button">Run live</button>
+      <p id="status"></p>
+    </section>
+    <section>
+      <h2>Stored topic</h2>
+      <p class="topic" id="topic">—</p>
+      <h2>session_analyze</h2>
+      <pre id="validated"></pre>
+      <h2>Text sent</h2>
+      <pre id="sent"></pre>
+    </section>
+  </main>
+  <script>
+    const opening = "User:\nAssistant: Hi, good to see you.\n";
+    const examples = [
+      {
+        name: "Easy — morning routine (8 turns)",
+        expect: "Lifestyle & daily living",
+        chat: opening +
+          "User: Mornings are dishes, the school run, and traffic.\nAssistant: Which part wears you down?\n" +
+          "User: The traffic. The kitchen is still a mess when I get home.\nAssistant: Is that most days?\n" +
+          "User: Almost every weekday. I leave the dishes because we're already late.\nAssistant: What happens to them later?\n" +
+          "User: They sit until night, then I do them while the kids are in bed.\nAssistant: How does that land?\n" +
+          "User: I'm tired of starting the next morning already behind.\nAssistant: What would a better morning look like?\n" +
+          "User: Dishes done the night before, and leaving ten minutes earlier for the school run.\nAssistant: What gets in the way of that?\n" +
+          "User: I tell myself I'll do it and then I sit down instead.\nAssistant: When would you actually start them?\n" +
+          "User: Right after dinner, before I sit down. I'll try that this week.\nAssistant: What will you notice if it works?"
+      },
+      {
+        name: "Complex — deadline, sleep, a KAION aside (8 turns)",
+        expect: "Work goals, then health",
+        chat: opening +
+          "User: The Friday launch is slipping and my manager wants a new plan by tomorrow.\nAssistant: What slipped?\n" +
+          "User: Two features aren't ready and I keep rewriting the same status note.\nAssistant: What does the manager want in that plan?\n" +
+          "User: A cut list and a date I will actually keep. I skipped the KAION walking route this morning because of it.\nAssistant: What are you deciding to cut?\n" +
+          "User: The extra dashboard. It isn't needed for launch and it's what blew the week.\nAssistant: How are you holding up while you decide that?\n" +
+          "User: I haven't slept properly in four nights. I wake up rehearsing the status note.\nAssistant: Is the sleep the thing you want to work on, or the launch?\n" +
+          "User: The launch. The sleep is because I won't stop checking the ticket list.\nAssistant: What will you tell your manager tomorrow?\n" +
+          "User: That the dashboard moves to next month and Friday stays for the two features we can finish.\nAssistant: And the nights between now and Friday?\n" +
+          "User: I'll stop opening the tickets after ten. If I don't sleep I won't make Friday either.\nAssistant: So the plan and the cutoff are both set?"
+      }
+    ];
+
+    const list = document.getElementById("examples");
+    const chat = document.getElementById("chat");
+    const run = document.getElementById("run");
+    let selected = 0;
+
+    function renderExamples() {
+      list.innerHTML = "";
+      examples.forEach((example, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = example.name + " — expect " + example.expect;
+        if (index === selected) button.className = "active";
+        button.addEventListener("click", () => {
+          selected = index;
+          chat.value = example.chat;
+          renderExamples();
+        });
+        list.appendChild(button);
+      });
+    }
+
+    function parseChat(text) {
+      const messages = [];
+      const lines = text.trim().split("\n");
+      let user = null;
+      let assistant = null;
+      function push() {
+        if (user === null && assistant === null) return;
+        messages.push({ user_text: user || "", assistant_text: assistant || "", is_harmful: false });
+        user = null;
+        assistant = null;
+      }
+      for (const line of lines) {
+        if (line.startsWith("User:")) {
+          if (user !== null || assistant !== null) push();
+          user = line.slice(5).trim();
+        } else if (line.startsWith("Assistant:")) {
+          assistant = line.slice(10).trim();
+        }
+      }
+      push();
+      return messages;
+    }
+
+    renderExamples();
+    chat.value = examples[0].chat;
+
+    run.addEventListener("click", async () => {
+      const messages = parseChat(chat.value);
+      document.getElementById("status").textContent = "Running…";
+      document.getElementById("topic").textContent = "—";
+      run.disabled = true;
+      try {
+        const response = await fetch(window.location.pathname, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ messages })
+        });
+        const data = await response.json();
+        const stored = data.session_analyze || {};
+        const failed = !stored || Object.keys(stored).length === 0;
+        document.getElementById("status").textContent = data.error || (failed ? "Classifier returned nothing, same as a failed close." : "Done");
+        document.getElementById("status").className = data.error || failed ? "err" : "";
+        document.getElementById("topic").textContent = stored.topic || "—";
+        document.getElementById("validated").textContent = JSON.stringify(stored, null, 2);
+        document.getElementById("sent").textContent = data.conversation_text || "";
+      } catch (error) {
+        document.getElementById("status").textContent = String(error);
+        document.getElementById("status").className = "err";
+      } finally {
+        run.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

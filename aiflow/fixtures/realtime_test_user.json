@@ -1,0 +1,131 @@
+{
+  "session_key": "fixture_user_302_realtime",
+  "user_id": 302,
+  "new_user": false,
+  "new_session": true,
+  "last_summary": "The user has been exploring ways to create a calmer and more consistent evening routine.",
+  "user_entities": {
+    "professional": {
+      "job": "Product designer",
+      "skills": "prototyping, facilitation"
+    },
+    "personal": {
+      "interests": "walking, cooking, learning languages"
+    },
+    "speaking": {
+      "tone": "warm and direct",
+      "verbosity": "concise"
+    }
+  },
+  "other_summaries": [
+    "The user discussed balancing focused work with regular breaks.",
+    "The user mentioned enjoying weekend walks and trying new recipes."
+  ],
+  "user_full_name": "Alex Morgan",
+  "trait_focus_data": {
+    "trait_focus": [
+      "consistency",
+      "self_reflection"
+    ],
+    "full_trait_map": {
+      "consistency": "selected",
+      "self_reflection": "selected"
+    },
+    "ready_for_prompt": true
+  },
+  "smart_events": [
+    {
+      "event_type": "TASK",
+      "status": "pending",
+      "execute_at": "2026-10-09T18:00:00+00:00",
+      "priority": 3,
+      "payload": {
+        "raw": "Review the evening routine and choose one small improvement."
+      },
+      "outcome": null,
+      "recurrence_key": "evening_routine_review"
+    },
+    {
+      "event_type": "EVENT",
+      "status": "pending",
+      "execute_at": "2026-10-10T09:00:00+00:00",
+      "priority": 5,
+      "payload": {
+        "raw": "Take a relaxed weekend walk."
+      },
+      "outcome": null,
+      "recurrence_key": "weekend_walk"
+    }
+  ],
+  "welcome_history": [
+    "Welcome back. What would be useful to focus on today?",
+    "We were discussing ways to make your evenings feel less rushed.",
+    "You mentioned enjoying walks as a way to reset."
+  ],
+  "current_session_history": [
+    {
+      "user_text": "I've been getting distracted at the end of the workday.",
+      "assistant_text": "What usually helps you make a clear transition out of work?",
+      "agent_name": "GeneralAgent"
+    },
+    {
+      "user_text": "A short walk helps, but I don't do it consistently.",
+      "assistant_text": "Maybe we can make the first step small enough to fit even on a busy day.",
+      "agent_name": "GeneralAgent"
+    }
+  ],
+  "user_kpi": "Synthetic test-only KPI snapshot: developing overall; balanced bilateral functioning, rational-dominant integrative reasoning, grounded mindset, and low self-awareness.",
+  "kpi_result": {
+    "neuroplasticity_score": {
+      "status": "developing",
+      "score": 55
+    },
+    "bilateral_brain_functioning": {
+      "status": "bilateral_functioning",
+      "inDesiredRange": true
+    },
+    "integrative_reasoning": {
+      "status": "rational_dominant",
+      "inDesiredRange": false
+    },
+    "grounded_mindset": {
+      "status": "grounded",
+      "inDesiredRange": true
+    },
+    "evolving_awareness": {
+      "status": "low_self_awareness",
+      "inDesiredRange": false
+    }
+  },
+  "previous_session_analysis": [
+    {
+      "topic_id": "work_goals_challenges",
+      "label": "Work goals & challenges",
+      "count": 3,
+      "feeling": "mixed",
+      "last_outcome": "The user tried a short planning block and found it useful."
+    },
+    {
+      "topic_id": "meaning_fulfillment",
+      "label": "Meaning & fulfillment",
+      "count": 2,
+      "feeling": "positive",
+      "last_outcome": "The user identified cooking as a relaxing activity."
+    },
+    {
+      "topic_id": "personal_relationships",
+      "label": "Personal relationships",
+      "count": 1,
+      "feeling": "neutral",
+      "last_outcome": "No follow-up outcome recorded."
+    }
+  ],
+  "guardrail_taxonomy": "Fixture placeholder only; shared taxonomy is loaded from the Guardrail table.",
+  "user_timezone": "America/Los_Angeles",
+  "created_at": "2026-10-08T12:00:00+00:00",
+  "conversation_time": 900,
+  "mind_state": {
+    "user_mind_state": "pragmatic",
+    "user_mind_evidence": "Synthetic test-only evidence: the user described concrete steps and compared options."
+  }
+}

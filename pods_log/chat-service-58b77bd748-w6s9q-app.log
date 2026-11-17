@@ -1,0 +1,87 @@
+2026-07-14 23:07:50,850 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=1
+2026-07-14 23:07:51,158 [INFO] aiflow.core.managers.session: Session data retrieved (Azure): session_key=session_jnz3yiqur user_id=302 new_session=True
+2026-07-14 23:09:29,648 [INFO] aiflow.core.database.activity: [finish_user_assessment] Starting for user_id=302
+2026-07-14 23:09:29,662 [INFO] aiflow.core.database.activity: [finish_user_assessment] Completed for user_id=302, deactivated_activities=1
+2026-07-14 23:15:28,939 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_jnz3yiqur user_id=302 close_code=1001 close_type=client_normal session_active=True duration_s=458.1
+2026-07-14 23:15:30,661 [INFO] aiflow.consumers.websoket: WebSocket connection accepted: user_id=1
+2026-07-14 23:15:30,901 [INFO] aiflow.core.managers.session: Session data retrieved (Azure): session_key=session_apbqd60kr user_id=302 new_session=True
+2026-07-14 23:15:31,912 [INFO] aiflow.workflow.agents.base.analyze: --- start analyze_history
+2026-07-14 23:15:33,557 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== START CONVERSATION ANALYSIS ==========
+2026-07-14 23:15:33,558 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: User: 302
+2026-07-14 23:15:33,558 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Conversation length: 1092 characters
+2026-07-14 23:15:33,559 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1: Starting facet coverage analysis
+2026-07-14 23:15:37,203 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1 DONE: Found 4 facets
+2026-07-14 23:15:37,204 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2: Fetching unanswered questions
+2026-07-14 23:15:37,205 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Prudence because status=need_more_evidence
+2026-07-14 23:15:37,205 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Unconventionality because status=need_more_evidence
+2026-07-14 23:15:37,215 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Found 1 unanswered questions
+2026-07-14 23:15:37,223 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Adding question ID=632
+2026-07-14 23:15:37,223 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Organization because status=need_more_evidence
+2026-07-14 23:15:37,224 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2 DONE: Total questions = 1
+2026-07-14 23:15:37,224 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 3: Starting batch scoring
+2026-07-14 23:15:38,539 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Main questions scored: 1
+2026-07-14 23:15:38,540 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+            Main Question ID:
+            632
+
+            User Answer:
+            Okay, go ahead
+            
+2026-07-14 23:15:38,547 [INFO] aiflow.core.managers.evalute: Created new Answer record for question 632
+2026-07-14 23:15:38,629 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                632
+
+                Value:
+                0
+                
+2026-07-14 23:15:38,629 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                633
+
+                Value:
+                3
+                
+2026-07-14 23:15:38,630 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                634
+
+                Value:
+                0
+                
+2026-07-14 23:15:38,630 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: 
+                Sub Question ID:
+                635
+
+                Value:
+                0
+                
+2026-07-14 23:15:38,631 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 3 DONE: Batch scoring completed
+2026-07-14 23:15:38,631 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== END CONVERSATION ANALYSIS ==========
+2026-07-14 23:15:38,632 [INFO] aiflow.core.managers.session: Summary and analysis generated for session_key=session_jnz3yiqur
+2026-07-14 23:16:19,567 [INFO] aiflow.workflow.agents.base.scoring:  -- option for SCORING --
+2026-07-14 23:16:21,199 [INFO] aiflow.workflow.agents.base.scoring: ---- scoring result ---
+2026-07-14 23:16:21,200 [INFO] aiflow.workflow.agents.base.scoring: {'answers': [{'questionId': '925', 'answerValue': 5}, {'questionId': '926', 'answerValue': 3}]}
+2026-07-14 23:16:21,278 [INFO] aiflow.core.external.backend: Start /evaluate API
+2026-07-14 23:16:21,914 [INFO] aiflow.core.managers.evalute: Background processing completed for answer_id=262
+2026-07-14 23:16:50,067 [INFO] aiflow.workflow.agents.base.scoring:  -- option for SCORING --
+2026-07-14 23:16:52,124 [INFO] aiflow.workflow.agents.base.scoring: ---- scoring result ---
+2026-07-14 23:16:52,125 [INFO] aiflow.workflow.agents.base.scoring: {'answers': [{'questionId': '636', 'answerValue': 2}, {'questionId': '637', 'answerValue': 2}, {'questionId': '638', 'answerValue': 5}, {'questionId': '639', 'answerValue': 5}]}
+2026-07-14 23:16:52,181 [INFO] aiflow.core.external.backend: Start /evaluate API
+2026-07-14 23:16:52,739 [INFO] aiflow.core.managers.evalute: Background processing completed for answer_id=263
+2026-07-14 23:16:54,788 [INFO] aiflow.core.database.activity: [finish_user_assessment] Starting for user_id=302
+2026-07-14 23:16:54,797 [INFO] aiflow.core.database.activity: [finish_user_assessment] Completed for user_id=302, deactivated_activities=1
+2026-07-14 23:17:01,362 [INFO] aiflow.consumers.websoket: WebSocket disconnecting: session_key=session_apbqd60kr user_id=302 close_code=1005 close_type=unknown session_active=True duration_s=90.7
+2026-07-14 23:17:04,380 [INFO] aiflow.workflow.agents.base.analyze: --- start analyze_history
+2026-07-14 23:17:05,961 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: ========== START CONVERSATION ANALYSIS ==========
+2026-07-14 23:17:05,961 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: User: 302
+2026-07-14 23:17:05,962 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Conversation length: 303 characters
+2026-07-14 23:17:05,962 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1: Starting facet coverage analysis
+2026-07-14 23:17:08,609 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 1 DONE: Found 3 facets
+2026-07-14 23:17:08,609 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2: Fetching unanswered questions
+2026-07-14 23:17:08,610 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Dependence because status=need_more_evidence
+2026-07-14 23:17:08,610 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Greed Avoidance because status=cannot_evaluate
+2026-07-14 23:17:08,610 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: Skipping facet Modesty because status=cannot_evaluate
+2026-07-14 23:17:08,611 [INFO] aiflow.workflow.agents.base.scoring_conv.flow: STEP 2 DONE: Total questions = 0
+2026-07-14 23:17:08,611 [WARNING] aiflow.workflow.agents.base.scoring_conv.flow: No unanswered questions found
+2026-07-14 23:17:08,612 [INFO] aiflow.core.managers.session: Summary and analysis generated for session_key=session_apbqd60kr
