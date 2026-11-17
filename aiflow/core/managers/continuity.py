@@ -35,12 +35,18 @@ STATUS_CONFIDENCE = {
     "rejected": 0.0,
 }
 MIN_EVIDENCE = 0.2
+# Flow strategy L5.2: a conclusion from memory that is less than 60% likely is
+# not assumed. It never leads the opening, and in the conversation KAION asks
+# the user what they want instead of building on it.
+ASSUMPTION_CERTAINTY_MIN = 0.60
 
 # Open-loop strength by kind (proposal §5).
 OPEN_LOOP_STRENGTH = {
     "event": 1.0,        # explicit future event with an expected outcome
     "commitment": 0.8,   # the user committed to trying something
     "experiment": 0.8,   # the user is testing a behavioral change
+    "habit": 0.8,        # a habit the user recently started or changed (L2)
+    "routine": 0.3,      # a recurring habit or routine, as a light check-in (L2)
     "unresolved": 0.6,   # important unresolved problem or decision
     "goal": 0.3,         # meaningful goal, no explicit continuation
     "theme": 0.3,
@@ -53,6 +59,7 @@ DEFAULT_HALF_LIFE_DAYS = {
     "event": 3,
     "commitment": 7,
     "experiment": 10,
+    "habit": 10,
     "unresolved": 14,
     "theme": 30,
     "goal": 90,
@@ -109,11 +116,17 @@ def _clamp(value, low=0.0, high=1.0):
     return max(low, min(high, value))
 
 
-def evidence_confidence(candidate):
-    base = STATUS_CONFIDENCE.get(candidate.status, STATUS_CONFIDENCE["unknown"])
-    if candidate.confidence is None:
+def certainty(status, confidence=None):
+    """How likely a remembered item is to be true, 0-1: its evidence status,
+    scaled by its own confidence when it has one."""
+    base = STATUS_CONFIDENCE.get(status, STATUS_CONFIDENCE["unknown"])
+    if confidence is None:
         return base
-    return base * _clamp(candidate.confidence)
+    return base * _clamp(confidence)
+
+
+def evidence_confidence(candidate):
+    return certainty(candidate.status, candidate.confidence)
 
 
 def validation(candidate):
@@ -143,7 +156,7 @@ def temporal_relevance(candidate, now):
     if candidate.created_at is None:
         return 0.5
     age = now - candidate.created_at
-    if candidate.kind in ("commitment", "experiment") and age < timedelta(hours=MIN_HOURS_BEFORE_FOLLOW_UP):
+    if candidate.kind in ("commitment", "experiment", "habit") and age < timedelta(hours=MIN_HOURS_BEFORE_FOLLOW_UP):
         return 0.2
     return _decay(age.total_seconds() / 86400, half_life)
 
@@ -203,6 +216,8 @@ def naturalness_gate(candidate, now):
         return "sensitive"
     if candidate.already_surfaced:
         return "already_followed_up"
+    if evidence_confidence(candidate) < ASSUMPTION_CERTAINTY_MIN:
+        return "below_60_percent"
     if candidate.factors.get("T", temporal_relevance(candidate, now)) < 0.5:
         return "not_timely"
     if candidate.kind in ("goal", "theme"):

@@ -73,6 +73,14 @@ def build_welcome(
         - Let the local time guide the tone, but do not state the
           time unless it is naturally relevant.
         - Be different every time.
+
+        For the rest of this first conversation:
+        - Share at most one to three observations, each about something new the
+          user said today; never present back what they already told you as an insight.
+        - Give no advice, tips or action steps unless the user asks for them.
+        - Listen for what works for the user (strengths, past successes, people who
+          support them, what helped before) and ask about it when it fits naturally.
+          This is learning about them, not an observation to share.
         """
 
         if current_datetime:

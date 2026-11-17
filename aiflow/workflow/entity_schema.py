@@ -72,6 +72,13 @@ SCHEMA: dict[str, dict[str, Field]] = {
         "long_term_successes": Field(STATIC),
         "long_term_failures": Field(STATIC),
     },
+    # What works for the user (Orchestration: first-session discovery,
+    # strengths and resources). Used with barriers in developmental logic.
+    "resources": {
+        "strengths": Field(STATIC, "what the user says they are good at, or a quality they rely on"),
+        "support": Field(STATIC, "people or groups the user can lean on"),
+        "what_helps": Field(STATIC, "what helped them through difficulties or worked before"),
+    },
     "education": {
         "degree": Field(FIXED, "add to it, never replace (e.g. BSc, then MSc)"),
         "field_of_study": Field(FIXED),

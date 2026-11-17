@@ -728,6 +728,40 @@ class UserDataVersion(models.Model):
         return f"{self.user_data_id} v{self.version} ({self.change_type})"
 
 
+class EvidenceStance(models.TextChoices):
+    SUPPORTS = "supports", "Supports"
+    CONTRADICTS = "contradicts", "Contradicts"
+
+
+class UserDataEvidence(models.Model):
+    """The user's own words behind a conclusion (an observation, hypothesis or
+    goal): a verbatim quote and the turn it was said in. Accumulates across
+    sessions, so it shows when a pattern first appeared and how often."""
+
+    user_data = models.ForeignKey(UserData, on_delete=models.CASCADE, related_name="evidence")
+    history = models.ForeignKey(
+        History, on_delete=models.SET_NULL, null=True, blank=True, related_name="user_data_evidence",
+    )
+    session = models.ForeignKey(
+        UserSession, on_delete=models.SET_NULL, null=True, blank=True, related_name="user_data_evidence",
+    )
+    quote = models.TextField(help_text="The user's words, verbatim, as found in the turn.")
+    stance = models.CharField(max_length=12, choices=EvidenceStance.choices, default=EvidenceStance.SUPPORTS)
+    # Taxonomy topic the pattern showed up in this time (aiflow/taxonomy).
+    topic_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    subtopic_id = models.CharField(max_length=64, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user_data", "-created_at"], name="user_data_evidence_idx"),
+        ]
+
+    def __str__(self):
+        return f"evidence for {self.user_data_id}: {self.quote[:40]}"
+
+
 class UserDataFeedbackType(models.TextChoices):
     AGREE = "agree", "Agree"
     PARTIALLY_AGREE = "partially_agree", "Partially agree"

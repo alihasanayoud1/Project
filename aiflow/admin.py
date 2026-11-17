@@ -611,7 +611,13 @@ def _synthesis_view(session):
         "closed_open_loops": refs("closed_open_loops", "outcome"),
         "validations": refs("validations", "comment"),
         "rejections": refs("rejections", "comment"),
-        "objective_signal_links": [str(link) for link in _as_list(synthesis.get("objective_signal_links"))],
+        "objective_signal_links": [
+            (
+                f"{link.get('statement') or link.get('key') or '—'}"
+                + (f" (measured: {'; '.join(map(str, link.get('signals') or []))})" if link.get("signals") else "")
+            ) if isinstance(link, dict) else str(link)
+            for link in _as_list(synthesis.get("objective_signal_links"))
+        ],
     }
     view["has_items"] = any(view[key] for key in (
         "new_facts", "observations", "hypotheses", "goal_changes", "progress", "open_loops",
@@ -2027,6 +2033,7 @@ from aiflow.models import (
     UserDataActor,
     UserDataChangeType,
     UserDataFeedback,
+    UserDataEvidence,
     UserDataFeedbackStatus,
     UserDataType,
     UserDataVersion,
@@ -2377,6 +2384,45 @@ class UserDataFeedbackInline(admin.TabularInline):
         return False
 
 
+class PatternTopicFilter(admin.SimpleListFilter):
+    """Patterns, hypotheses and goals by the taxonomy topic they were linked to."""
+    title = "taxonomy topic"
+    parameter_name = "topic"
+
+    def lookups(self, request, model_admin):
+        from aiflow.taxonomy import get_taxonomy
+        try:
+            return tuple((topic.id, topic.label) for topic in get_taxonomy().topics)
+        except Exception:
+            return ()
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(value__topic_id=self.value())
+        return queryset
+
+
+class UserDataEvidenceInline(admin.TabularInline):
+    """The user's own words behind this item, with a link to the turn."""
+    model = UserDataEvidence
+    fk_name = "user_data"
+    extra = 0
+    can_delete = False
+    verbose_name_plural = "Evidence: the user's own words"
+    fields = ("created_at", "stance", "topic_id", "quote", "turn_link")
+    readonly_fields = fields
+
+    @admin.display(description="Turn")
+    def turn_link(self, obj):
+        if not obj.session_id:
+            return f"turn {obj.history_id}" if obj.history_id else "—"
+        url = reverse("admin:view_session_history", args=[obj.session_id])
+        return format_html('<a href="{}">session history</a> (turn {})', url, obj.history_id or "deleted")
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(UserData)
 class UserDataAdmin(admin.ModelAdmin):
     list_display = (
@@ -2385,6 +2431,7 @@ class UserDataAdmin(admin.ModelAdmin):
         "item",
         "current_value",
         "evidence_badge",
+        "topic",
         "last_change",
         "user_edits",
         "feedback_count",
@@ -2392,16 +2439,25 @@ class UserDataAdmin(admin.ModelAdmin):
     )
     list_display_links = ("item",)
     list_filter = (
-        "data_type", "evidence_status", "layer", UserEditedFilter, HasFeedbackFilter,
+        "data_type", "evidence_status", "layer", PatternTopicFilter, UserEditedFilter, HasFeedbackFilter,
         "is_active", "updated_at", "source",
     )
+
+    @admin.display(description="Topic")
+    def topic(self, obj):
+        value = obj.value if isinstance(obj.value, dict) else {}
+        topic_id = value.get("topic_id")
+        if not topic_id:
+            return "—"
+        pattern = value.get("pattern_type")
+        return f"{topic_id}" + (f" · {pattern.replace('_', ' ')}" if pattern else "")
     search_fields = ("user__username", "user__email", "key")
     search_help_text = "Search by username, email or item key (e.g. professional.job)"
     list_select_related = ("user",)
     list_per_page = 50
     ordering = ("-updated_at",)
     actions = ("resync_users",)
-    inlines = (UserDataFeedbackInline,)
+    inlines = (UserDataEvidenceInline, UserDataFeedbackInline)
 
     readonly_fields = (
         "summary", "history_table", "source", "source_ref", "session", "created_at", "value_pretty",

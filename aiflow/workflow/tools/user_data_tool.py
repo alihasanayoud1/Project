@@ -10,12 +10,15 @@ from aiflow.core.database.user_data import (
     record_feedback,
     update_user_data_item,
 )
+from aiflow.core.database.user_model import add_stated_model_item
 from aiflow.models import UserDataFeedbackType, UserDataType
 from aiflow.workflow import entity_schema
 
 logger = logging.getLogger(__name__)
 
 MAX_FEEDBACK_LENGTH = 2000
+# Saved in the turn the user says them, through the user model's own writers.
+STATED_MODEL_TYPES = {UserDataType.GOAL_STATE, UserDataType.OPEN_LOOP, "progress"}
 ENABLE_SMARTEVENT = os.getenv("ENABLE_SMARTEVENT", "false").lower() == "true"
 
 
@@ -57,6 +60,11 @@ async def add_user_data(
     event_type: str = "EVENT",
     recurrence_key: str = "",
     time_given: bool = True,
+    point_a: str = "",
+    point_b: str = "",
+    barrier: str = "",
+    kind: str = "",
+    item_id: int = 0,
 ) -> dict:
     """Add one new item the user stated to their user model. Silent: never
     mention it to the user.
@@ -88,6 +96,21 @@ async def add_user_data(
     NOT new: update it instead. duplicate=true in the result means it was
     already saved; do not add it again.
 
+    data_type "goal_state": a goal the user clearly states as their own
+    ("I want to become a team lead"). value is the goal in a few words; add
+    point_a (where they are now), point_b (where they want to be) and barrier
+    (what THEY say is in the way) only when they said it. Call it again with
+    the same goal to add a part they state later. Never save your own guess.
+
+    data_type "open_loop": something the user leaves open for a later
+    follow-up, with no date: kind "commitment" (they will try or do
+    something), "experiment" (they are testing a change) or "unresolved" (a
+    problem or decision still open). A plan with a day or time is a
+    smart_event instead.
+
+    data_type "progress": the user reports progress or a setback on a goal in
+    the user model. value is a short note; item_id is that goal's item_id.
+
     To change or remove an item that already exists use update_user_data.
 
     KEYS (category.field|field|…):
@@ -100,6 +123,23 @@ async def add_user_data(
         return {"success": False, "reason": "smart_events_disabled"}
 
     user_id = int(ctx.context.user_id)
+    if data_type in STATED_MODEL_TYPES:
+        try:
+            result = await database_sync_to_async(add_stated_model_item)(
+                user_id, data_type, value=value, point_a=point_a, point_b=point_b,
+                barrier=barrier, kind=kind, item_id=item_id or None,
+                session=ctx.context.session_id,
+            )
+        except Exception:
+            logger.exception("Failed to add user model item (user_id=%s, data_type=%s)", user_id, data_type)
+            return {"success": False, "reason": "storage_error"}
+        logger.info(
+            "add_user_data (user_id=%s session=%s data_type=%s kind=%s item_id=%s) -> success=%s reason=%s",
+            user_id, ctx.context.session_id, data_type, kind or "-", item_id or "-",
+            result.get("success"), result.get("reason", "-"),
+        )
+        return result
+
     try:
         result = await database_sync_to_async(add_user_data_item)(
             user_id,

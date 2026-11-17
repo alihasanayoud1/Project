@@ -7,7 +7,7 @@ welcome prompt receives a decision instead of every memory it might use.
 
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.utils import timezone
 
@@ -18,7 +18,13 @@ from aiflow.core.database.user_model import (
     stale_entity_paths,
 )
 from aiflow.core.database.sessions import recent_opening_decisions
-from aiflow.core.managers.continuity import Candidate, decide_opening, follow_up_phase
+from aiflow.core.managers.continuity import (
+    DEFAULT_HALF_LIFE_DAYS,
+    Candidate,
+    decide_opening,
+    follow_up_phase,
+)
+from aiflow.models import EvidenceStatus, UserData, UserDataType
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +147,123 @@ def _model_candidates(model):
     return candidates
 
 
+# Entity facts that describe a habit or routine (L2: habits as topic starters).
+HABIT_KEYS = (
+    "lifestyle.habits", "lifestyle.routines", "lifestyle.physical_activity",
+    "lifestyle.sleep", "lifestyle.diet", "interests.recent",
+)
+# A habit set or changed within this many half-lives is followed up as a
+# change ("habit"); after that, or once followed up, it is a recurring
+# "routine" check-in.
+HABIT_MAX_AGE_HALF_LIVES = 2
+# Flow strategy L2.3: a habit or routine addressed in the last 48 hours (the
+# user mentioned or changed it, or a session opened with it) is not raised.
+HABIT_REST_HOURS = 48
+# Flow strategy L5.1: when the last 48 hours of memory span several topic
+# starter layers, the last summary does not open the session.
+RECENT_MEMORY_HOURS = 48
+RECENT_LAYERS_FOR_NEUTRAL = 2
+
+
+def _value_text(value):
+    if isinstance(value, dict):
+        return ", ".join(_value_text(v) for v in value.values() if v not in (None, "", [], {}))
+    if isinstance(value, (list, tuple)):
+        return ", ".join(_value_text(v) for v in value if v not in (None, "", [], {}))
+    return " ".join(str(value or "").split())
+
+
+def _habit_openings(decisions):
+    """item_id → (latest time a session opened with that habit, opened
+    version keys), from earlier opening decisions."""
+    opened = {}
+    for decision in decisions or []:
+        if not isinstance(decision, dict) or decision.get("strategy") != "continuity":
+            continue
+        thread = decision.get("thread") or {}
+        key = str(thread.get("key") or "")
+        if not key.startswith(("habit:", "routine:")):
+            continue
+        try:
+            item_id = int(key.split(":")[1])
+        except (IndexError, ValueError):
+            continue
+        decided_at = _parse_dt(decision.get("decided_at"))
+        latest, keys = opened.get(item_id, (None, set()))
+        if decided_at and (latest is None or decided_at > latest):
+            latest = decided_at
+        keys.add(key)
+        opened[item_id] = (latest, keys)
+    return opened
+
+
+def _habit_candidates(user_id, now, decisions=None):
+    """Habits and routines the user told KAION about (Flow strategy L2).
+
+    A habit started or changed recently, not yet followed up for that change,
+    is a "habit" candidate (how is it going?). Any other one is a recurring
+    "routine" check-in. Either is skipped while it was addressed in the last
+    HABIT_REST_HOURS: mentioned or changed by the user, or opened with."""
+    change_window = timedelta(days=DEFAULT_HALF_LIFE_DAYS["habit"] * HABIT_MAX_AGE_HALF_LIVES)
+    rest = timedelta(hours=HABIT_REST_HOURS)
+    opened = _habit_openings(decisions)
+    rows = UserData.objects.filter(
+        user_id=user_id,
+        data_type=UserDataType.ENTITY_MEMORY,
+        key__in=HABIT_KEYS,
+        is_active=True,
+    ).exclude(evidence_status=EvidenceStatus.REJECTED)
+    candidates = []
+    for row in rows:
+        text = _value_text(row.value)[:200]
+        if not text:
+            continue
+        last_opened, opened_keys = opened.get(row.pk, (None, set()))
+        addressed_at = max(t for t in (row.updated_at, last_opened) if t is not None) \
+            if (row.updated_at or last_opened) else None
+        if addressed_at is not None and now - addressed_at < rest:
+            continue
+        label = row.key.split(".", 1)[-1].replace("_", " ")
+        change_key = f"habit:{row.pk}:v{row.version}"
+        recent_change = row.updated_at is not None and now - row.updated_at <= change_window
+        if recent_change and change_key not in opened_keys:
+            candidates.append(Candidate(
+                key=change_key, kind="habit", text=f"{label}: {text}",
+                status=row.evidence_status or "confirmed", confidence=row.confidence,
+                salience=0.5, created_at=row.updated_at, item_id=row.pk, source="habit",
+            ))
+        else:
+            # No created_at: a check-in does not fade with the fact's age.
+            candidates.append(Candidate(
+                key=f"routine:{row.pk}", kind="routine", text=f"{label}: {text}",
+                status=row.evidence_status or "confirmed", confidence=row.confidence,
+                salience=0.4, item_id=row.pk, source="habit",
+            ))
+    return candidates
+
+
+# Topic starter layer of an item updated recently (Flow strategy, Fig. 1).
+def _item_layer(data_type, key):
+    if data_type in (UserDataType.OBSERVATION, UserDataType.HYPOTHESIS, UserDataType.GOAL_CHALLENGE):
+        return "L1"
+    if data_type in (UserDataType.SMART_EVENT, UserDataType.OPEN_LOOP):
+        return "L2"
+    if data_type == UserDataType.ENTITY_MEMORY and key in HABIT_KEYS:
+        return "L2"
+    if data_type == UserDataType.KPI_RESULT:
+        return "L3"
+    return "L5"
+
+
+def recent_memory_layers(user_id, now):
+    """The topic starter layers the last RECENT_MEMORY_HOURS of memory touch."""
+    since = now - timedelta(hours=RECENT_MEMORY_HOURS)
+    rows = UserData.objects.filter(
+        user_id=user_id, is_active=True, updated_at__gte=since,
+    ).exclude(evidence_status=EvidenceStatus.REJECTED).values_list("data_type", "key")
+    return {_item_layer(data_type, key) for data_type, key in rows}
+
+
 def _followed_up(decisions):
     """(key, phase) of every thread an earlier session opened with."""
     asked = set()
@@ -160,7 +283,7 @@ def _mark_followed_up(candidates, model, asked, now):
     Smart events keep their own before/after tracking."""
     asked_items = set()
     for candidate in candidates:
-        if candidate.source == "smart_event":
+        if candidate.source == "smart_event" or candidate.kind == "routine":
             continue
         if (candidate.key, follow_up_phase(candidate.due_at, now)) in asked:
             candidate.already_surfaced = True
@@ -191,14 +314,15 @@ def build_session_context(user_id, *, smart_events=None, last_summary="", previo
     Never raises: a failure falls back to a neutral opening."""
     now = now or timezone.now()
     context = {
-        "model": {"validated": [], "provisional": [], "open_loops": [], "rejected": [], "unknown": []},
+        "model": {"validated": [], "provisional": [], "open_loops": [], "rejected": [], "unknown": [],
+                  "stale": []},
         "opening": {"strategy": "neutral", "thread": None, "gate_reason": "", "ranked": []},
         "rejected_entity_paths": [],
         "stale_entity_paths": [],
         "offer_initial_synthesis": False,
     }
     try:
-        model = load_user_model(user_id)
+        model = load_user_model(user_id, now=now)
         context["model"] = model
         context["rejected_entity_paths"] = rejected_entity_paths(user_id)
         context["stale_entity_paths"] = stale_entity_paths(user_id, now=now)
@@ -208,13 +332,25 @@ def build_session_context(user_id, *, smart_events=None, last_summary="", previo
             # First conversation: no history to follow up (§4).
             return context
 
+        # This session's own decision is left out, so a reconnect keeps it.
+        decisions = recent_opening_decisions(user_id, exclude_session_key=session_key)
+        summary_candidates = _summary_candidates(last_summary, previous_session_at)
+        layers = recent_memory_layers(user_id, now)
+        if summary_candidates and len(layers) >= RECENT_LAYERS_FOR_NEUTRAL:
+            # L5.1: recent memory spans several layers, so the last summary
+            # does not pick the opening; the other layers still can.
+            logger.info(
+                "Last summary left out of the opening: last %sh touch layers %s (user_id=%s)",
+                RECENT_MEMORY_HOURS, sorted(layers), user_id,
+            )
+            summary_candidates = []
         candidates = (
             _model_candidates(model)
             + _smart_event_candidates(smart_events)
-            + _summary_candidates(last_summary, previous_session_at)
+            + summary_candidates
+            + _habit_candidates(user_id, now, decisions)
         )
-        # This session's own decision is left out, so a reconnect keeps it.
-        asked = _followed_up(recent_opening_decisions(user_id, exclude_session_key=session_key))
+        asked = _followed_up(decisions)
         _mark_followed_up(candidates, model, asked, now)
         decision = decide_opening(candidates, now)
         context["opening"] = {

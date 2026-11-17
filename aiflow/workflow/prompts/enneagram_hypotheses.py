@@ -22,6 +22,8 @@ INSTINCT_FOCUS = {
 }
 
 RULES = """These come from the personality analysis and are NOT confirmed by the user.
+The weight shows how strongly each is supported compared with the first (1.0): lean on
+them in that proportion, and read them together with what the user shares.
 Treat them like PROVISIONAL items: use them only to choose a question or to test
 a tentative idea when it fits what the user is talking about. Never name a type,
 number, instinct, the Enneagram or any test, and never state them as fact. When
@@ -38,7 +40,9 @@ def render_enneagram_hypotheses(data) -> str:
     for label, item in zip(labels, types):
         motivation = CORE_MOTIVATIONS.get(item.get("core_type"), "")
         instinct = INSTINCT_FOCUS.get(item.get("instinct"), "")
-        lines.append(f"- {label}: type {item.get('core_type')} ({motivation}), {instinct}")
+        weight = item.get("weight")
+        weight_text = f", weight {weight:.1f}" if isinstance(weight, (int, float)) else ""
+        lines.append(f"- {label}: type {item.get('core_type')} ({motivation}), {instinct}{weight_text}")
     certainty = (
         "The analysis considers this fairly settled."
         if data.get("conclusive")

@@ -28,6 +28,20 @@ def _close_out_overdue_suspended_sessions():
         logger.info("Closed out %s overdue suspended sessions", len(keys))
 
 
+def _archive_expired_open_loops():
+    """Open loops that faded away (a past interview, an old commitment) are
+    archived, so they stop filling the user model."""
+    from aiflow.core.database.user_model import archive_expired_open_loops
+
+    try:
+        count = archive_expired_open_loops()
+    except Exception:
+        logger.exception("Could not archive expired open loops")
+        return
+    if count:
+        logger.info("Archived %s expired open loops", count)
+
+
 @shared_task
 def deactivate_sessions_cron():
     """Cron entry point. The `finally` clause releases the pool slot
@@ -38,6 +52,7 @@ def deactivate_sessions_cron():
     """
     try:
         _close_out_overdue_suspended_sessions()
+        _archive_expired_open_loops()
         session_keys = deactivate_inactive_sessions(threshold_minutes=DEFAULT_THRESHOLD_MINUTES)
         count = len(session_keys)
         logger.info(

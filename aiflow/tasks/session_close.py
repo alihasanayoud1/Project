@@ -111,6 +111,13 @@ def finalize_session_analysis(session_key: str):
 
         if classification is not None:
             save_session_topics_sync(session_key, classification)
+            # Patterns from this session the synthesis left without a topic
+            # take the session's primary one.
+            try:
+                from aiflow.core.database.user_model import backfill_pattern_topics
+                backfill_pattern_topics(session)
+            except Exception:
+                logger.exception("Pattern topic backfill failed (session_key=%s)", session_key)
 
         logger.info("Session analysis finished (session_key=%s)", session_key)
 
@@ -231,15 +238,20 @@ def extract_missed_smart_events(session, turns):
 def synthesize_session(session, turns):
     """Session-end user-model update (Orchestration §13). Failures are
     logged; the rest of the analysis is already saved."""
+    # Each turn carries its History id, so evidence can point back to it.
     conversation = "".join(
-        f"User: {msg.get('user_text') or ''}\nKAION: {msg.get('assistant_text') or ''}\n\n"
+        f"[turn {msg.get('id')}] User: {msg.get('user_text') or ''}\nKAION: {msg.get('assistant_text') or ''}\n\n"
         for msg in turns
     )
     try:
+        from aiflow.core.database.objective_signals import objective_summary
+        from aiflow.core.database.user_model import taxonomy_for_synthesis
         synthesis = SessionSynthesis().synthesize(
             conversation,
             synthesis_context(session.user_id),
             timezone.now().date().isoformat(),
+            objective_data=objective_summary(session.user_id, session),
+            taxonomy=taxonomy_for_synthesis(),
         )
     except Exception:
         logger.exception("Session synthesis failed (session_key=%s)", session.session_key)
@@ -248,7 +260,7 @@ def synthesize_session(session, turns):
         return
 
     try:
-        counts = apply_session_synthesis(session.user_id, synthesis, session=session)
+        counts = apply_session_synthesis(session.user_id, synthesis, session=session, turns=turns)
     except Exception:
         logger.exception("Applying session synthesis failed (session_key=%s)", session.session_key)
         counts = None

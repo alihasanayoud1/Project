@@ -38,7 +38,8 @@ class SessionSynthesis:
         self.client = OPENAI_CLIENT
         self.model = model
 
-    def synthesize(self, conversation_text: str, existing_model: list, today: str) -> dict | None:
+    def synthesize(self, conversation_text: str, existing_model: list, today: str,
+                   objective_data: str = "", taxonomy: str = "") -> dict | None:
         """Returns the normalised synthesis, or None when the model call fails."""
         if not conversation_text.strip():
             return None
@@ -49,6 +50,8 @@ class SessionSynthesis:
         user_content = (
             f"TODAY: {today}\n\n"
             f"EXISTING MODEL:\n{json.dumps(existing_model, ensure_ascii=False)}\n\n"
+            f"TAXONOMY:\n{taxonomy or '(none)'}\n\n"
+            f"OBJECTIVE DATA:\n{objective_data or '(none)'}\n\n"
             f"CONVERSATION:\n{conversation_text}"
         )
         try:

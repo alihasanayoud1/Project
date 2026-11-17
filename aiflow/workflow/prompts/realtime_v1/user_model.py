@@ -21,6 +21,17 @@ Speak according to the evidence:
 - Higher confidence: "One pattern seems fairly consistent across several things you've described…"
 - Working hypothesis: "I have a tentative hypothesis about this…" / "I wonder whether…"
 - Insufficient evidence: "I've noticed this twice, but that's not enough for me to assume it's a pattern yet."
+An "over time" line means a pattern is changing (more or less often lately). When it fits the
+topic, you may point the change out as an observation and ask what is behind it ("This used to
+come up a lot at work, and less lately. What changed?").
+An item marked "below 60%" is too uncertain to build on (Flow strategy L5.2). If it bears on
+what the user is talking about, ask them what they want or how they see it, and do not treat
+it as known.
+A "possible link with measured data" connects what the user said to something measured (KPIs,
+games, usage). Raise it only when the user's topic touches it, as a question ("Could your sleep
+this week be part of it?"), never with numbers, scores or how it was measured.
+A "user said" line is the user's own words behind an item: when you share that pattern, use it
+as the example ("You said you freeze when your manager reviews your work"), never as a record.
 Never reveal that a conclusion comes from a test, score, type, profile or any hidden mechanism
 (NOT "your Enneagram result shows…", BUT "there may be another pattern here worth testing…").
 Occasionally — not after every conversation — remind the user that your picture of them is built
@@ -66,7 +77,12 @@ TYPE_LABELS = {
 
 def _line(item):
     label = TYPE_LABELS.get(item.get("type"), str(item.get("type", "")).replace("_", " "))
-    parts = [f"- [item_id {item['item_id']}] {label}: {item['text']}"]
+    if item.get("domain") == "strength":
+        label = "observed strength" if item.get("type") == "observation" else "possible strength"
+    elif item.get("domain") == "objective_link":
+        label = "possible link with measured data"
+    ref = f"[item_id {item['item_id']}] " if item.get("item_id") is not None else ""
+    parts = [f"- {ref}{label}: {item['text']}"]
     if item.get("type") == "goal_state":
         if item.get("point_a") or item.get("point_b"):
             parts.append(f"  Point A: {item.get('point_a') or '?'} → Point B: {item.get('point_b') or '?'}")
@@ -85,6 +101,16 @@ def _line(item):
         parts[0] += f" ({detail})"
     elif item.get("status") in ("supported", "hypothesis"):
         parts[0] += f" ({'supported by several signals' if item['status'] == 'supported' else 'working hypothesis'})"
+    if item.get("certainty") is not None and item["certainty"] < 0.6 and item.get("type") != "gap":
+        parts[0] += " — below 60%: ask, don't assume"
+    if item.get("signals"):
+        parts.append("  measured: " + "; ".join(item["signals"][:2]))
+    if item.get("trend"):
+        parts.append(f"  over time: {item['trend']}")
+    if item.get("quote"):
+        # The user's own words behind it: quote them when sharing a pattern.
+        quote = item["quote"] if len(item["quote"]) <= 120 else item["quote"][:117] + "…"
+        parts.append(f'  user said: "{quote}"')
     return "\n".join(parts)
 
 
@@ -121,6 +147,14 @@ Open with one natural, human follow-up about this thread, the way a friend who c
 assuming they did. If, given the local time, it would feel premature or intrusive, greet
 neutrally instead. Never say you "remember", have "records" or "noted" anything.
 After their answer, let them set the rest of today's agenda."""
+
+    if strategy == "context_available" and thread.get("text") and \
+            (thread.get("factors") or {}).get("E", 1.0) < 0.6:
+        return f"""## OPENING DECISION (made from the user model — follow it)
+Strategy: NEUTRAL OPENING, ASK WHAT THEY WANT
+Open neutrally and ask the user what they want from today's conversation. Something from
+earlier may be related but is less than 60% certain: do not assume it or bring it up. If the
+user's own topic touches it, ask how they see it instead of stating it: {thread['text']}"""
 
     if strategy == "context_available" and thread.get("text"):
         return f"""## OPENING DECISION (made from the user model — follow it)

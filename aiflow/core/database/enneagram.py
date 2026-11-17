@@ -34,7 +34,8 @@ def _candidate(subtype, score):
 
 def top_enneagram_candidates(response, limit=2) -> list:
     """The best `limit` subtypes from an accumulated result: its ranked
-    topCandidates, or its scores when it has no ranking yet."""
+    topCandidates, or its scores when it has no ranking yet. Each carries a
+    weight relative to the strongest (Flow strategy: "1sp = 1.0, 3sp = 0.7")."""
     if not isinstance(response, dict):
         return []
     found = []
@@ -46,7 +47,12 @@ def top_enneagram_candidates(response, limit=2) -> list:
     if not found and isinstance(response.get("scores"), dict):
         found = [c for c in (_candidate(k, v) for k, v in response["scores"].items()) if c]
     found.sort(key=lambda c: c["score"], reverse=True)
-    return found[:limit]
+    top = found[:limit]
+    if top:
+        strongest = top[0]["score"]
+        for candidate in top:
+            candidate["weight"] = round(candidate["score"] / strongest, 2)
+    return top
 
 
 def latest_enneagram_hypotheses(user_id, limit=2) -> dict | None:

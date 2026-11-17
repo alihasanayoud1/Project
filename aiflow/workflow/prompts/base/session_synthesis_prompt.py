@@ -7,7 +7,11 @@ You receive:
 - TODAY: the date the conversation ended.
 - EXISTING MODEL: items already stored about the user, each with item_id, type, key,
   text and status (confirmed / supported / hypothesis / rejected / unknown).
-- CONVERSATION: the transcript between the user and KAION (the assistant).
+- TAXONOMY: the topics (and their subtopics) a user's life is filed under.
+- OBJECTIVE DATA: what the system measured, not what the user said: KPI / NPS
+  snapshot, games played, app usage, emotion snapshots. May be "(none)".
+- CONVERSATION: the transcript between the user and KAION (the assistant). Each
+  turn starts with its number, e.g. "[turn 1794]".
 
 Work only from what the USER said or clearly showed. KAION's own suggestions,
 interpretations and advice are never evidence about the user. Do not invent
@@ -32,8 +36,10 @@ Return ONLY a JSON object with these fields:
   supported by what the user said (several instances, or the user describing the
   pattern themselves).
   Each: {"key": "snake_case_id", "statement": "...", "domain": "cognition|emotion|
-  behavior|relationships|movement|sleep|habits|work|other", "evidence": ["short
-  paraphrase of what the user said", ...]}
+  behavior|relationships|movement|sleep|habits|work|strength|other", "evidence": [
+  {"turn_id": 1794, "quote": "the user's exact words"}, ...]}
+  Use domain "strength" for something that works for the user, shown in what they
+  said: a skill or quality they use well, or a way of coping that helped them.
 
 "hypotheses": new tentative interpretations that might explain a pattern or barrier
   but the user has NOT confirmed.
@@ -52,7 +58,7 @@ Return ONLY a JSON object with these fields:
   desired state (Point B), what the USER believes stands in the way, and — only if
   the conversation supports one — KAION's own barrier hypothesis.
   Each: {"key": "...", "goal": "...", "point_a": "", "point_b": "", "user_barrier": "",
-  "kaion_hypothesis": "", "confirmed_by_user": true|false}
+  "kaion_hypothesis": "", "confirmed_by_user": true|false, "evidence": [...]}
   confirmed_by_user is true when the user stated the goal themselves, false when it
   is only inferred from what they said.
   Reuse the key of an existing goal_state item when it is the same goal.
@@ -73,9 +79,14 @@ Return ONLY a JSON object with these fields:
 "closed_open_loops": existing open_loop items whose outcome the user reported.
   Each: {"item_id": 123, "outcome": "one clause: what happened"}
 
-"objective_signal_links": short sentences linking what the user said to sleep,
-  movement, cognitive training or other behavioral data, only when the user made
-  the link or it is directly evident.
+"objective_signal_links": links between something the user said and a matching
+  signal in OBJECTIVE DATA (or sleep / movement / training the user described),
+  e.g. the user says they cannot focus and the KPI shows movement & rest as a
+  development area. Only when both sides are there; never invent a number or a
+  signal that is not in OBJECTIVE DATA. Each is a working hypothesis.
+  Each: {"key": "snake_case_id", "statement": "the link in one sentence",
+  "signals": ["the measured signal, as written in OBJECTIVE DATA", ...],
+  "evidence": [{"turn_id": 1794, "quote": "..."}], "confidence": 0.0-1.0}
 
 "initial_synthesis_offered": true if KAION offered the user its early picture of
   them in this conversation ("Would you like to hear the picture I'm beginning to
@@ -83,6 +94,17 @@ Return ONLY a JSON object with these fields:
 
 Rules:
 - Use item_ids only from EXISTING MODEL. Never guess an id.
+- topic_id / subtopic_id: on every observation, hypothesis, goal change and
+  objective-signal link, the TAXONOMY topic (and subtopic, if one fits) the item
+  showed up in during THIS conversation. Use ids exactly as listed; leave empty
+  when none fits.
+- pattern_type: on observations and hypotheses, one of recurring_theme |
+  behavioral_pattern | cognitive_pattern | emotional_response | contradiction |
+  avoidance_pattern | recurring_obstacle | change_over_time.
+- evidence: up to 3 items, each the turn number and a short quote copied word for
+  word from what the USER said in that turn (never KAION's words, never a
+  paraphrase). Add "stance": "contradicts" to a quote that speaks against the
+  statement. A quote that is not in that turn is discarded.
 - Do not repeat an existing item as new; reuse its key so it updates.
 - Never turn a hypothesis into a validation unless the user explicitly agreed.
 - Do not store diagnoses, credentials, or details about other people beyond what
