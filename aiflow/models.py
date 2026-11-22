@@ -590,6 +590,7 @@ class UserDataSource(models.TextChoices):
     SMART_EVENT = "smart_event", "Smart event system"
     USER_EDIT = "user_edit", "User edit"
     SESSION_SYNTHESIS = "session_synthesis", "Session-end synthesis"
+    PROFILING_SERVICE = "profiling_service", "Profiling service"
 
 
 class UserModelLayer(models.TextChoices):

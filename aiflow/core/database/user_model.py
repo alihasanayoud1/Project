@@ -239,7 +239,7 @@ def load_user_model(user_id, now=None):
     Order stays newest update first."""
     now = now or timezone.now()
     model = {"validated": [], "provisional": [], "open_loops": [], "rejected": [], "unknown": [],
-             "stale": []}
+             "stale": [], "closed": [], "profile": []}
     goal_rows = []
 
     rows = UserData.objects.filter(
@@ -283,6 +283,7 @@ def load_user_model(user_id, now=None):
             "signals": value.get("signals") or [],
             "weight": round(item_weight(row, now), 3),
             "certainty": round(certainty(row.evidence_status, row.confidence), 3),
+            "topic_id": value.get("topic_id") or "",
         }
         stale = (
             row.evidence_status != EvidenceStatus.REJECTED
@@ -295,8 +296,9 @@ def load_user_model(user_id, now=None):
                 "user_barrier": _text(value.get("user_barrier")),
                 "kaion_hypothesis": _text(value.get("kaion_hypothesis")),
                 "last_progress": _text((value.get("progress") or [{}])[-1].get("note")),
+                "goal_status": goal_status(value),
             })
-            if not stale:
+            if not stale and entry["goal_status"] == "active":
                 goal_rows.append(entry)
         if row.data_type == UserDataType.OPEN_LOOP:
             entry.update({
@@ -309,16 +311,33 @@ def load_user_model(user_id, now=None):
 
         if row.evidence_status == EvidenceStatus.REJECTED:
             model["rejected"].append(entry)
+        elif entry.get("goal_status") == "abandoned":
+            # Dropped by the user: kept, never followed up or shown.
+            model["closed"].append(entry)
         elif stale:
             model["stale"].append(entry)
         elif row.data_type == UserDataType.OPEN_LOOP:
             model["open_loops"].append(entry)
+        elif entry["domain"] == "profile_trait" and row.evidence_status != EvidenceStatus.CONFIRMED:
+            # From profiling, not yet confirmed by the user: its own section.
+            model["profile"].append(entry)
         elif row.evidence_status == EvidenceStatus.CONFIRMED:
             model["validated"].append(entry)
         elif row.evidence_status == EvidenceStatus.UNKNOWN:
             model["unknown"].append(entry)
         else:
             model["provisional"].append(entry)
+
+    # Open loops of a goal the user reached or dropped are not followed up.
+    closed_goal_keys = {
+        item.get("key") for bucket in ("validated", "provisional", "closed") for item in model[bucket]
+        if item.get("type") == UserDataType.GOAL_STATE and item.get("goal_status") in CLOSED_GOAL_STATUSES
+    }
+    if closed_goal_keys:
+        still_open = []
+        for item in model["open_loops"]:
+            (model["closed"] if item.get("goal_key") in closed_goal_keys else still_open).append(item)
+        model["open_loops"] = still_open
 
     # The user's own words behind each conclusion (newest supporting quote).
     concluded = [
@@ -392,6 +411,7 @@ def synthesis_context(user_id):
             "key": row.key,
             "text": _text(_statement(row), 200),
             "status": row.evidence_status,
+            **({"goal_status": goal_status(row.value)} if row.data_type == UserDataType.GOAL_STATE else {}),
         }
         for row in rows
     ]
@@ -687,6 +707,32 @@ def latest_quotes(item_ids):
     return quotes
 
 
+# A goal the user reached or dropped leaves goal follow-ups and the opening
+# (retrieval hard filter). A reached goal stays in the model as a success.
+GOAL_STATUSES = ("active", "achieved", "abandoned")
+CLOSED_GOAL_STATUSES = ("achieved", "abandoned")
+
+
+def _apply_goal_status(value, status):
+    """Set value["status"] (and when it closed) from a stated status; anything
+    else leaves the stored status as it is."""
+    status = str(status or "").strip().lower()
+    if status not in GOAL_STATUSES:
+        return value
+    if status in CLOSED_GOAL_STATUSES:
+        if value.get("status") != status:
+            value["closed_at"] = timezone.now().date().isoformat()
+    else:
+        value.pop("closed_at", None)
+    value["status"] = status
+    return value
+
+
+def goal_status(value):
+    status = (value or {}).get("status") if isinstance(value, dict) else None
+    return status if status in GOAL_STATUSES else "active"
+
+
 def write_goal_state(user_id, item, *, source, session=None, evidence_status=EvidenceStatus.SUPPORTED):
     """Create or update a goal_state from {key?, goal, point_a, point_b,
     user_barrier, kaion_hypothesis}. Empty fields keep their stored value.
@@ -706,6 +752,7 @@ def write_goal_state(user_id, item, *, source, session=None, evidence_status=Evi
             value[field_name] = _text(item[field_name])
     value.update(topic_fields(item, with_pattern=False))
     value.setdefault("progress", [])
+    _apply_goal_status(value, item.get("status"))
     return record_value(
         user_id, UserDataType.GOAL_STATE, key, value,
         source=source, session=session, evidence_status=evidence_status,
@@ -713,12 +760,14 @@ def write_goal_state(user_id, item, *, source, session=None, evidence_status=Evi
     )
 
 
-def append_goal_progress(user_id, row, note, *, source, session=None):
-    """Add a dated progress note to an existing goal_state row."""
+def append_goal_progress(user_id, row, note, *, source, session=None, status=None):
+    """Add a dated progress note to an existing goal_state row; status
+    achieved / abandoned closes the goal, active reopens it."""
     value = dict(row.value) if isinstance(row.value, dict) else {}
     progress = list(value.get("progress") or [])
     progress.append({"date": timezone.now().date().isoformat(), "note": _text(note)})
     value["progress"] = progress[-MAX_PROGRESS_NOTES:]
+    _apply_goal_status(value, status)
     return record_value(
         user_id, UserDataType.GOAL_STATE, row.key, value, source=source, session=session,
     )
@@ -741,6 +790,7 @@ def write_open_loop(user_id, item, *, source, session=None, evidence_status=None
             "due_date": _parse_due(item.get("due_date")),
             "salience": _confidence(item.get("salience"), 0.5),
             "goal_key": _slug(item.get("goal_key")),
+            **topic_fields(item, with_pattern=False),
         },
         source=source, session=session, evidence_status=evidence_status,
         half_life_days=OPEN_LOOP_HALF_LIFE[kind],
@@ -877,6 +927,7 @@ def apply_session_synthesis(user_id, synthesis, session=None, turns=None):
                 continue
             _, changed = append_goal_progress(
                 user_id, row, item["note"], source=UserDataSource.SESSION_SYNTHESIS, session=session,
+                status=item.get("status"),
             )
             counts["progress"] += int(changed)
 
@@ -938,7 +989,8 @@ def add_stated_model_item(user_id, data_type, *, value, point_a="", point_b="", 
     goal_state  value = the goal; point_a / point_b / barrier when stated.
                 A goal the user states is confirmed.
     open_loop   value = what is open; kind = commitment | experiment | unresolved.
-    progress    value = the note; item_id = the goal it belongs to.
+    progress    value = the note; item_id = the goal it belongs to; kind
+                achieved | abandoned when the user reached or dropped the goal.
     """
     value = _text(value)
     if not value:
@@ -967,8 +1019,10 @@ def add_stated_model_item(user_id, data_type, *, value, point_a="", point_b="", 
             goal = _owned_row(user_id, item_id)
             if goal is None or goal.data_type != UserDataType.GOAL_STATE or not goal.is_active:
                 return {"success": False, "reason": "goal_not_found"}
+            status = (kind or "").strip().lower()
             row, changed = append_goal_progress(
                 user_id, goal, value, source=UserDataSource.MEMORY_EXTRACTOR, session=session,
+                status=status if status in GOAL_STATUSES else None,
             )
         else:
             return {"success": False, "reason": "unsupported_data_type"}
@@ -980,6 +1034,104 @@ def add_stated_model_item(user_id, data_type, *, value, point_a="", point_b="", 
         "type": row.data_type, "key": row.key, "version": row.version,
     }
 
+
+
+# Patterns KAION notices in the turn (Master decision loop: the model is
+# updated during the session, not only at its end). They stay provisional
+# until the user confirms them, and at most this many are added per session.
+IN_SESSION_PATTERN_TYPES = (UserDataType.OBSERVATION, UserDataType.HYPOTHESIS)
+MAX_IN_SESSION_PATTERNS = 5
+PATTERN_DOMAINS = {
+    "cognition", "emotion", "behavior", "relationships", "movement", "sleep",
+    "habits", "work", "strength", "other",
+}
+
+
+def add_in_session_pattern(user_id, data_type, *, value, quote, domain="", session=None):
+    """An observation or hypothesis KAION noticed in this conversation, with the
+    user's own words behind it. The quote is kept now and tied to its turn when
+    the session ends (bind_pending_evidence); a quote that is not found in the
+    user's words is dropped then."""
+    if data_type not in IN_SESSION_PATTERN_TYPES:
+        return {"success": False, "reason": "unsupported_data_type"}
+    value = _text(value)
+    if not value:
+        return {"success": False, "reason": "invalid_value"}
+    quote = " ".join(str(quote or "").split())[:QUOTE_MAX]
+    if len(_norm_quote(quote)) < 3:
+        return {"success": False, "reason": "quote_required"}
+    key = _slug(value)
+    if not key:
+        return {"success": False, "reason": "invalid_value"}
+    session = _session_obj(user_id, session)
+
+    existing = UserData.objects.filter(user_id=user_id, data_type=data_type, key=key).first()
+    if existing is not None and existing.evidence_status == EvidenceStatus.REJECTED:
+        return {"success": False, "reason": "rejected_by_user"}
+    if session is not None and existing is None:
+        added = UserData.objects.filter(
+            user_id=user_id, data_type__in=IN_SESSION_PATTERN_TYPES, session=session,
+            source=UserDataSource.MEMORY_EXTRACTOR,
+        ).count()
+        if added >= MAX_IN_SESSION_PATTERNS:
+            return {"success": False, "reason": "session_limit_reached"}
+
+    domain = str(domain or "").strip().lower()
+    domain = domain if domain in PATTERN_DOMAINS else "other"
+    value_blob = {"statement": value, "domain": domain, "evidence": [quote]}
+    if existing is not None and isinstance(existing.value, dict):
+        value_blob = {**existing.value, "statement": value, "domain": domain,
+                      "evidence": (list(existing.value.get("evidence") or []) + [quote])[-5:]}
+    extra = {}
+    if data_type == UserDataType.HYPOTHESIS:
+        value_blob.setdefault("basis", "conversation")
+        extra = {"layer": BASIS_LAYERS["conversation"], "confidence": 0.5}
+    with user_data_change(
+        source=UserDataSource.MEMORY_EXTRACTOR, changed_by=UserDataActor.SYSTEM, session=session,
+    ), transaction.atomic():
+        row, changed = record_value(
+            user_id, data_type, key, value_blob,
+            source=UserDataSource.MEMORY_EXTRACTOR, session=session,
+            evidence_status=(EvidenceStatus.SUPPORTED if data_type == UserDataType.OBSERVATION
+                             else EvidenceStatus.HYPOTHESIS),
+            half_life_days=HYPOTHESIS_HALF_LIFE_DAYS, **extra,
+        )
+        if row is not None and not UserDataEvidence.objects.filter(
+            user_data=row, session=session, quote=quote,
+        ).exists():
+            UserDataEvidence.objects.create(
+                user_data=row, history=None, session=session, quote=quote,
+                stance=EvidenceStance.SUPPORTS,
+            )
+    if row is None:
+        return {"success": False, "reason": "invalid_value"}
+    return {
+        "success": True, "changed": bool(changed), "item_id": row.pk,
+        "type": row.data_type, "key": row.key, "version": row.version,
+    }
+
+
+def bind_pending_evidence(session, turns):
+    """At session end: each quote saved during the conversation gets the turn
+    it was said in, or is removed when it is not in the user's words.
+    Returns (bound, dropped)."""
+    if not isinstance(session, UserSession):
+        return 0, 0
+    turns_by_id = sorted(_turn_map(turns).items())
+    bound = dropped = 0
+    for evidence in UserDataEvidence.objects.filter(session=session, history__isnull=True):
+        needle = _norm_quote(evidence.quote)
+        match = next((turn_id for turn_id, text in turns_by_id if needle and needle in _norm_quote(text)), None)
+        if match is None:
+            evidence.delete()
+            dropped += 1
+        else:
+            evidence.history_id = match
+            evidence.save(update_fields=["history"])
+            bound += 1
+    if bound or dropped:
+        logger.info("In-session quotes: %s bound, %s dropped (session_key=%s)", bound, dropped, session.session_key)
+    return bound, dropped
 
 
 def archive_expired_open_loops(now=None):

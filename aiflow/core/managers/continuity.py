@@ -48,6 +48,9 @@ OPEN_LOOP_STRENGTH = {
     "habit": 0.8,        # a habit the user recently started or changed (L2)
     "routine": 0.3,      # a recurring habit or routine, as a light check-in (L2)
     "unresolved": 0.6,   # important unresolved problem or decision
+    "activity": 0.6,     # something the user did in the app since last time (L2)
+    "nps": 0.6,          # new NPS results since the last conversation (L3)
+    "body_signal": 0.6,  # sleep or movement away from the user's baseline (L4)
     "goal": 0.3,         # meaningful goal, no explicit continuation
     "theme": 0.3,
     "closed": 0.0,
@@ -61,6 +64,9 @@ DEFAULT_HALF_LIFE_DAYS = {
     "experiment": 10,
     "habit": 10,
     "unresolved": 14,
+    "activity": 2,
+    "nps": 5,
+    "body_signal": 3,
     "theme": 30,
     "goal": 90,
 }
@@ -88,6 +94,7 @@ class Candidate:
     sensitive: bool = False        # e.g. grief: context only, never an opener
     already_surfaced: bool = False # already followed up in an earlier opening
     source: str = ""
+    topics: tuple = ()             # taxonomy topic ids, for the avoid-topics filter
     factors: dict = field(default_factory=dict)
     score: float = 0.0
 
@@ -161,12 +168,16 @@ def temporal_relevance(candidate, now):
     return _decay(age.total_seconds() / 86400, half_life)
 
 
-def hard_filter(candidates, now):
+def hard_filter(candidates, now, avoid_topics=()):
     """Drop what must never reach ranking: rejected, closed, too uncertain,
-    or too stale to matter (proposal §2)."""
+    too stale to matter (proposal §2), or about a topic the user asked KAION
+    not to raise."""
+    avoid = set(avoid_topics or ())
     kept = []
     for candidate in candidates:
         if candidate.status == "rejected" or candidate.kind == "closed":
+            continue
+        if avoid and avoid.intersection(candidate.topics or ()):
             continue
         if evidence_confidence(candidate) < MIN_EVIDENCE:
             continue
@@ -182,14 +193,49 @@ def _dedupe_key(text):
     return re.sub(r"[^a-z0-9 ]", "", (text or "").lower()).strip()[:80]
 
 
+_STOPWORDS = {
+    "the", "and", "for", "with", "about", "from", "that", "this", "their", "they", "them",
+    "his", "her", "was", "were", "will", "would", "has", "have", "had", "user", "since",
+    "last", "next", "into", "onto", "over", "after", "before", "some", "more", "less",
+}
+# The same thread reached through two sources (an open loop and the smart
+# event for it, or the last summary): Jaccard overlap of their content words.
+SAME_THREAD_OVERLAP = 0.5
+SAME_THREAD_MIN_SHARED = 2
+SOURCE_PRIORITY = {"smart_event": 4, "open_loop": 3, "habit": 2, "goal_state": 2, "last_summary": 1}
+
+
+def _content_words(text):
+    return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(w) > 2 and w not in _STOPWORDS}
+
+
+def _same_thread(a, b):
+    words_a, words_b = _content_words(a.text), _content_words(b.text)
+    shared = len(words_a & words_b)
+    if shared < SAME_THREAD_MIN_SHARED:
+        return False
+    return shared / len(words_a | words_b) >= SAME_THREAD_OVERLAP
+
+
+def _strength(candidate):
+    return (OPEN_LOOP_STRENGTH.get(candidate.kind, 0), SOURCE_PRIORITY.get(candidate.source, 0))
+
+
 def deduplicate(candidates):
+    """One candidate per thread: the same text, or the same thread from
+    another source; the stronger kind (then source) is kept."""
     best = {}
     for candidate in candidates:
         key = _dedupe_key(candidate.text)
         current = best.get(key)
         if current is None or OPEN_LOOP_STRENGTH.get(candidate.kind, 0) > OPEN_LOOP_STRENGTH.get(current.kind, 0):
             best[key] = candidate
-    return list(best.values())
+    kept = []
+    for candidate in sorted(best.values(), key=_strength, reverse=True):
+        if any(other.source != candidate.source and _same_thread(other, candidate) for other in kept):
+            continue
+        kept.append(candidate)
+    return kept
 
 
 def score(candidate, now):
@@ -226,8 +272,8 @@ def naturalness_gate(candidate, now):
     return ""
 
 
-def decide_opening(candidates, now):
-    ranked = deduplicate(hard_filter(candidates, now))
+def decide_opening(candidates, now, avoid_topics=()):
+    ranked = deduplicate(hard_filter(candidates, now, avoid_topics))
     for candidate in ranked:
         score(candidate, now)
     ranked.sort(key=lambda c: c.score, reverse=True)

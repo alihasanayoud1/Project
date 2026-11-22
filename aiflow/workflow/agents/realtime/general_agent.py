@@ -23,6 +23,7 @@ from aiflow.workflow.prompts.version import PROMPT_PACKAGES, PROMPT_VERSION, pro
 from types import SimpleNamespace
 
 from aiflow.workflow.prompts.enneagram_hypotheses import render_enneagram_hypotheses
+from aiflow.workflow.prompts.measured_profile import render_insight_guidance, render_measured_profile
 
 # Name in this module → (prompt module, name in it). A missing name loads as
 # None (v1 has no plan formatter: it keeps the full records it was written for).
@@ -451,7 +452,12 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         "user_model": "\n\n".join(
             block for block in (
                 P.render_user_model(session_context.get("model")),
+                render_measured_profile(session_context.get("profile")),
                 render_enneagram_hypotheses(session_context.get("enneagram")),
+                render_insight_guidance(
+                    session_context.get("insight"),
+                    offer_pending=bool(session_context.get("offer_initial_synthesis")),
+                ),
             ) if block
         ),
         "user_entities": user_entities,

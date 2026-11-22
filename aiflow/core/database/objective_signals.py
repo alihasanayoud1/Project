@@ -3,8 +3,10 @@
 
 Only what the system measures itself, never what the user said: the latest
 KPI / NPS snapshot, games played, app usage and this session's emotion
-snapshots. Sleep and movement come in through the KPI movement_rest axis when
-a wearable is connected; there is no raw sleep or step data yet.
+snapshots, plus the profile snapshot from the profiling service and the
+backend (core/external/profile_snapshot.py): questionnaire facets, wearable
+sleep and steps against the user's baseline (with consent), app events,
+behaviour variables and agent trends.
 """
 
 import logging
@@ -15,6 +17,7 @@ from django.db.models import Avg
 from django.utils import timezone
 
 from aiflow.core.database.kpi import format_kpi_nps
+from aiflow.core.managers.measured_profile import objective_lines
 from aiflow.models import Emotion, KpiResult, Log, UserSession
 
 logger = logging.getLogger(__name__)
@@ -73,7 +76,7 @@ def _emotion_line(session):
     return f"Emotion snapshots during this session: {parts}."
 
 
-def objective_summary(user_id, session=None, now=None) -> str:
+def objective_summary(user_id, session=None, now=None, snapshot=None) -> str:
     """A short text block of measured data for the synthesis, or "" when there
     is none. Never raises."""
     now = now or timezone.now()
@@ -84,6 +87,7 @@ def objective_summary(user_id, session=None, now=None) -> str:
         lambda: [_games_line(user_id, since)],
         lambda: [_usage_line(user_id, since, exclude_session=session)],
         lambda: [_emotion_line(session)],
+        lambda: objective_lines(snapshot),
     ):
         try:
             lines.extend(line for line in part() if line)

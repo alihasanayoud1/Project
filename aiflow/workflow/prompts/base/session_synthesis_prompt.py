@@ -9,7 +9,9 @@ You receive:
   text and status (confirmed / supported / hypothesis / rejected / unknown).
 - TAXONOMY: the topics (and their subtopics) a user's life is filed under.
 - OBJECTIVE DATA: what the system measured, not what the user said: KPI / NPS
-  snapshot, games played, app usage, emotion snapshots. May be "(none)".
+  snapshot, games played, app usage and events, emotion snapshots, questionnaire
+  facets scored low or high, wearable sleep and steps against the user's own
+  baseline, behaviour variables and changes over time. May be "(none)".
 - CONVERSATION: the transcript between the user and KAION (the assistant). Each
   turn starts with its number, e.g. "[turn 1794]".
 
@@ -58,13 +60,16 @@ Return ONLY a JSON object with these fields:
   desired state (Point B), what the USER believes stands in the way, and — only if
   the conversation supports one — KAION's own barrier hypothesis.
   Each: {"key": "...", "goal": "...", "point_a": "", "point_b": "", "user_barrier": "",
-  "kaion_hypothesis": "", "confirmed_by_user": true|false, "evidence": [...]}
+  "kaion_hypothesis": "", "confirmed_by_user": true|false, "status": "active|achieved|abandoned",
+  "evidence": [...]}
   confirmed_by_user is true when the user stated the goal themselves, false when it
-  is only inferred from what they said.
+  is only inferred from what they said. status: achieved when the user says they
+  reached it, abandoned when they say they dropped it or no longer want it; else active.
   Reuse the key of an existing goal_state item when it is the same goal.
 
 "progress": what changed relative to earlier sessions for an existing goal.
-  Each: {"goal_key": "existing goal_state key", "note": "..."}
+  Each: {"goal_key": "existing goal_state key", "note": "...", "status": "active|achieved|abandoned"}
+  (status only when the user reached or dropped the goal, or took up a dropped one again).
 
 "open_loops": anything that may justify a later follow-up.
   Each: {"key": "...", "description": "short, human (e.g. 'job interview at the
@@ -94,7 +99,7 @@ Return ONLY a JSON object with these fields:
 
 Rules:
 - Use item_ids only from EXISTING MODEL. Never guess an id.
-- topic_id / subtopic_id: on every observation, hypothesis, goal change and
+- topic_id / subtopic_id: on every observation, hypothesis, goal change, open loop and
   objective-signal link, the TAXONOMY topic (and subtopic, if one fits) the item
   showed up in during THIS conversation. Use ids exactly as listed; leave empty
   when none fits.

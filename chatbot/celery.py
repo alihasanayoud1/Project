@@ -18,6 +18,7 @@ app = Celery(
         "aiflow.tasks.daily_summary",
         "aiflow.tasks.deactive_idle",
         "aiflow.tasks.trait_focus",
+        "aiflow.tasks.profile_snapshot",
     ],
 )
 app.config_from_object('django.conf:settings', namespace='CELERY')

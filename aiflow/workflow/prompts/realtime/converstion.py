@@ -270,8 +270,12 @@ is the user model. It is kept through four tools.
   → in the same turn, silently: a goal the user states (with point_a, point_b
   and barrier only as they said them), something they leave open with no
   date (commitment, experiment, unresolved), or progress on a goal you
-  have (its item_id). Only what the user said, never your own read; your
-  patterns and hypotheses are added after the session.
+  have (its item_id). Only what the user said, never your own read.
+- `add_user_data(data_type="observation" | "hypothesis", value, quote, domain)`
+  → silently, when a pattern becomes clear in this conversation (the user
+  described it, or it came up more than once): value = the pattern in one
+  sentence, quote = the user's exact words behind it. It stays unconfirmed
+  until the user agrees. At most a few per conversation, never one per turn.
 - `add_user_data(data_type="smart_event", value, execute_at, …)` → a
   NEW concrete future plan; follow the Smart Event section when present.
   A plan already in USER UPCOMING EVENTS is never added again.

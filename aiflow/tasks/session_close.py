@@ -106,6 +106,14 @@ def finalize_session_analysis(session_key: str):
                 trigger_kpi_calculation_task.delay(session.user.id, session_key)
             except Exception:
                 logger.exception("Failed to queue KPI trigger (session_key=%s)", session_key)
+            # Pick up the recalculated KPIs once the backend is done.
+            try:
+                from aiflow.tasks.profile_snapshot import AFTER_SESSION_DELAY_SECONDS, refresh_profile_snapshot
+                refresh_profile_snapshot.apply_async(
+                    (session.user.id, session_key), countdown=AFTER_SESSION_DELAY_SECONDS,
+                )
+            except Exception:
+                logger.exception("Failed to queue profile snapshot refresh (session_key=%s)", session_key)
 
         save_session_analysis_sync(session_key, analysis_result)
 
@@ -238,6 +246,12 @@ def extract_missed_smart_events(session, turns):
 def synthesize_session(session, turns):
     """Session-end user-model update (Orchestration §13). Failures are
     logged; the rest of the analysis is already saved."""
+    # Quotes KAION saved during the conversation get their turn (or go).
+    try:
+        from aiflow.core.database.user_model import bind_pending_evidence
+        bind_pending_evidence(session, turns)
+    except Exception:
+        logger.exception("Binding in-session quotes failed (session_key=%s)", session.session_key)
     # Each turn carries its History id, so evidence can point back to it.
     conversation = "".join(
         f"[turn {msg.get('id')}] User: {msg.get('user_text') or ''}\nKAION: {msg.get('assistant_text') or ''}\n\n"
@@ -246,11 +260,14 @@ def synthesize_session(session, turns):
     try:
         from aiflow.core.database.objective_signals import objective_summary
         from aiflow.core.database.user_model import taxonomy_for_synthesis
+        from aiflow.core.external.profile_snapshot import refresh_snapshot
+        # Fresh measured data for the links (this also refreshes the cache).
+        snapshot = refresh_snapshot(session.user_id, session.session_key)
         synthesis = SessionSynthesis().synthesize(
             conversation,
             synthesis_context(session.user_id),
             timezone.now().date().isoformat(),
-            objective_data=objective_summary(session.user_id, session),
+            objective_data=objective_summary(session.user_id, session, snapshot=snapshot),
             taxonomy=taxonomy_for_synthesis(),
         )
     except Exception:

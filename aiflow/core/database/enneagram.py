@@ -55,9 +55,56 @@ def top_enneagram_candidates(response, limit=2) -> list:
     return top
 
 
-def latest_enneagram_hypotheses(user_id, limit=2) -> dict | None:
+# The analysis may call a result conclusive while its own type confidence is
+# still low; KAION treats it as settled only above this.
+SETTLED_MIN_CONFIDENCE = 0.6
+
+
+def _ratio(value):
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return value / 100 if value > 1 else value
+
+
+def is_settled(result) -> bool:
+    """Conclusive, and (when the analysis reports one) a type confidence of at
+    least SETTLED_MIN_CONFIDENCE."""
+    if not isinstance(result, dict) or not result.get("conclusive"):
+        return False
+    confidence = _ratio(result.get("typeConfidence"))
+    return confidence is None or confidence >= SETTLED_MIN_CONFIDENCE
+
+
+def _from_snapshot(snapshot, limit):
+    """Fallback when there is no local analysis: the profiling service's
+    conversation result, then its test result (core types only)."""
+    enneagram = (snapshot or {}).get("enneagram") or {}
+    conversation = enneagram.get("conversation") or {}
+    if conversation.get("top"):
+        confidence = conversation.get("type_confidence")
+        return {
+            "types": conversation["top"][:limit],
+            "conclusive": is_settled({"conclusive": conversation.get("conclusive"), "typeConfidence": confidence}),
+            "screening_required": bool(conversation.get("screening_required")),
+            "source": "profiling_conversation",
+        }
+    test = enneagram.get("test") or {}
+    if test.get("top"):
+        return {
+            "types": test["top"][:limit],
+            "conclusive": False,
+            "screening_required": False,
+            "source": "profiling_test",
+        }
+    return None
+
+
+def latest_enneagram_hypotheses(user_id, limit=2, snapshot=None) -> dict | None:
     """The top `limit` Enneagram subtypes from the user's newest analysis, or
-    None when there is none with a positive score. Never raises."""
+    from the profiling snapshot when there is none. None when neither has a
+    positive score. Never raises."""
     try:
         row = (
             Analysis.objects.filter(user_id=user_id, name=ENNEAGRAM_ANALYSIS_NAME)
@@ -66,15 +113,15 @@ def latest_enneagram_hypotheses(user_id, limit=2) -> dict | None:
             .only("id", "source", "response", "created_at")
             .first()
         )
-        if row is None:
-            return None
-        types = top_enneagram_candidates(row.response, limit)
+        types = top_enneagram_candidates(row.response, limit) if row is not None else []
         if not types:
-            return None
+            return _from_snapshot(snapshot, limit)
         result = row.response.get("result") if isinstance(row.response.get("result"), dict) else {}
+        separation = row.response.get("coreSeparation") if isinstance(row.response.get("coreSeparation"), dict) else {}
         return {
             "types": types,
-            "conclusive": bool(result.get("conclusive")),
+            "conclusive": is_settled(result),
+            "screening_required": bool(separation.get("additionalScreeningRequired")),
             "source": row.source,
             "analysis_id": row.pk,
             "analysed_at": row.created_at.isoformat() if row.created_at else None,

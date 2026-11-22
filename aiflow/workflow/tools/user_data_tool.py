@@ -10,7 +10,11 @@ from aiflow.core.database.user_data import (
     record_feedback,
     update_user_data_item,
 )
-from aiflow.core.database.user_model import add_stated_model_item
+from aiflow.core.database.user_model import (
+    IN_SESSION_PATTERN_TYPES,
+    add_in_session_pattern,
+    add_stated_model_item,
+)
 from aiflow.models import UserDataFeedbackType, UserDataType
 from aiflow.workflow import entity_schema
 
@@ -65,6 +69,8 @@ async def add_user_data(
     barrier: str = "",
     kind: str = "",
     item_id: int = 0,
+    quote: str = "",
+    domain: str = "",
 ) -> dict:
     """Add one new item the user stated to their user model. Silent: never
     mention it to the user.
@@ -109,7 +115,19 @@ async def add_user_data(
     smart_event instead.
 
     data_type "progress": the user reports progress or a setback on a goal in
-    the user model. value is a short note; item_id is that goal's item_id.
+    the user model. value is a short note; item_id is that goal's item_id. Add
+    kind "achieved" when they say they reached the goal, "abandoned" when they
+    dropped it, "active" when they take a dropped goal up again.
+
+    data_type "observation" | "hypothesis": a pattern you notice in THIS
+    conversation, only when the user described it themselves or it came up
+    more than once (observation), or a tentative explanation that fits what
+    they said (hypothesis). value is the pattern in one short sentence; quote
+    is the user's own words that show it, exactly as they said them
+    (required); domain one of cognition|emotion|behavior|relationships|
+    movement|sleep|habits|work|strength|other. It stays unconfirmed until the
+    user agrees (record_user_data_feedback). At most 5 per conversation; never
+    one per turn, never a guess with nothing the user said behind it.
 
     To change or remove an item that already exists use update_user_data.
 
@@ -123,6 +141,21 @@ async def add_user_data(
         return {"success": False, "reason": "smart_events_disabled"}
 
     user_id = int(ctx.context.user_id)
+    if data_type in IN_SESSION_PATTERN_TYPES:
+        try:
+            result = await database_sync_to_async(add_in_session_pattern)(
+                user_id, data_type, value=value, quote=quote, domain=domain,
+                session=ctx.context.session_id,
+            )
+        except Exception:
+            logger.exception("Failed to add a pattern (user_id=%s, data_type=%s)", user_id, data_type)
+            return {"success": False, "reason": "storage_error"}
+        logger.info(
+            "add_user_data (user_id=%s session=%s data_type=%s) -> success=%s reason=%s",
+            user_id, ctx.context.session_id, data_type, result.get("success"), result.get("reason", "-"),
+        )
+        return result
+
     if data_type in STATED_MODEL_TYPES:
         try:
             result = await database_sync_to_async(add_stated_model_item)(

@@ -21,6 +21,8 @@ from aiflow.core.managers.smart_event import get_pending_smart_events
 from aiflow.core.managers.session_context import build_session_context
 from aiflow.core.database.user_model import drop_entity_paths
 from aiflow.core.database.enneagram import latest_enneagram_hypotheses
+from aiflow.core.external.profile_snapshot import load_snapshot
+from aiflow.core.managers.measured_profile import apply_profile
 from aiflow.core.database.sessions import (
     record_session_detail,
     record_opening_decision,
@@ -168,6 +170,16 @@ class SessionManager:
         smart_event_today = await get_pending_smart_events(user_obj, mark_surfaced=mark_surfaced)
         user_kpi = await get_kpi_nps_block(user_id)
 
+        # Measured data (profiling service + backend), cached in Redis by a
+        # Celery task: reading it never waits on those APIs.
+        profile_snapshot = await database_sync_to_async(load_snapshot)(user_id)
+        if profile_snapshot is None and mark_surfaced:
+            try:
+                from aiflow.tasks.profile_snapshot import refresh_profile_snapshot
+                await database_sync_to_async(refresh_profile_snapshot.delay)(user_id, session_key)
+            except Exception:
+                logger.exception("Could not queue a profile snapshot refresh (user_id=%s)", user_id)
+
         # User model + opening decision (Orchestration §7 / §8).
         session_context = await database_sync_to_async(build_session_context)(
             user_id,
@@ -176,10 +188,15 @@ class SessionManager:
             previous_session_at=session_data.get("previous_session_at"),
             new_user=bool(new_user),
             session_key=session_key,
+            profile_snapshot=profile_snapshot,
         )
         # The top two Enneagram types from the personality analysis, given to
         # KAION as tentative hypotheses inside the user model block.
-        session_context["enneagram"] = await database_sync_to_async(latest_enneagram_hypotheses)(user_id)
+        session_context["enneagram"] = await database_sync_to_async(latest_enneagram_hypotheses)(
+            user_id, snapshot=profile_snapshot,
+        )
+        # Measured profile, and whether the user is insight-ready (Scenario D / E).
+        apply_profile(session_context, profile_snapshot)
         # A reconnect is not a new opening, so it records nothing.
         if mark_surfaced:
             await database_sync_to_async(record_opening_decision)(
@@ -188,6 +205,15 @@ class SessionManager:
             if session_context["enneagram"]:
                 await database_sync_to_async(record_session_detail)(
                     session_key, "enneagram_hypotheses", session_context["enneagram"],
+                )
+            if profile_snapshot:
+                await database_sync_to_async(record_session_detail)(
+                    session_key, "profile_snapshot", {
+                        "fetched_at": profile_snapshot.get("fetched_at"),
+                        "sources": profile_snapshot.get("sources"),
+                        "insight_ready": (session_context.get("insight") or {}).get("ready"),
+                        "facets": len(profile_snapshot.get("facets") or []),
+                    },
                 )
         # Facts the user rejected stop shaping the conversation (§15), and
         # stale dynamic facts (old health notes, past vacation plans) stay in
