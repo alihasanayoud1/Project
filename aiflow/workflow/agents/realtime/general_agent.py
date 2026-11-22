@@ -24,6 +24,16 @@ from types import SimpleNamespace
 
 from aiflow.workflow.prompts.enneagram_hypotheses import render_enneagram_hypotheses
 from aiflow.workflow.prompts.measured_profile import render_insight_guidance, render_measured_profile
+from aiflow.workflow.prompts.realtime.user_model import MAX_LINES_PER_SECTION
+from aiflow.core.managers.prompt_priority import (
+    PROTECTED_PRIORITY,
+    PriorityRules,
+    annotate_priorities,
+    entities_without,
+    model_without,
+    pinned_item_ids,
+    prompt_units,
+)
 
 # Name in this module → (prompt module, name in it). A missing name loads as
 # None (v1 has no plan formatter: it keeps the full records it was written for).
@@ -433,6 +443,38 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
     previous_session_local, previous_session_gap = _format_previous_session(
         previous_session_at, user_tz
     )
+
+    # Every user-model item, entity fact and profile block has a priority
+    # (prompt_priority); over the token limit the lowest ones go first.
+    user_model_data = session_context.get("model")
+    pinned = pinned_item_ids(session_context.get("opening"))
+    rules = PriorityRules(session_context.get("priority_rules"))
+    annotate_priorities(user_model_data, pinned, rules)
+    rendered_blocks = {
+        "measured_profile": render_measured_profile(session_context.get("profile")),
+        "enneagram": render_enneagram_hypotheses(session_context.get("enneagram")),
+        "insight_guidance": render_insight_guidance(
+            session_context.get("insight"),
+            offer_pending=bool(session_context.get("offer_initial_synthesis")),
+        ),
+    }
+
+    def render_user_model_text(dropped) -> str:
+        return "\n\n".join(
+            block for block in (
+                P.render_user_model(model_without(user_model_data, dropped)),
+                *(text for name, text in rendered_blocks.items() if f"block:{name}" not in dropped),
+            ) if block
+        )
+
+    priority_units = prompt_units(
+        user_model_data,
+        split_entities(user_entities)[0] if isinstance(user_entities, dict) else {},
+        rules=rules,
+        pinned=pinned,
+        blocks=[name for name, text in rendered_blocks.items() if text],
+        max_per_bucket=MAX_LINES_PER_SECTION,
+    )
     current_time_block = (
         f"LOCAL DATETIME: {current_datetime}\n"
         f"TIMEZONE: {current_timezone}\n"
@@ -449,17 +491,7 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         "trait_focus_data": trait_focus_data,
         "smart_events": smart_events,
         "user_kpi": user_kpi,
-        "user_model": "\n\n".join(
-            block for block in (
-                P.render_user_model(session_context.get("model")),
-                render_measured_profile(session_context.get("profile")),
-                render_enneagram_hypotheses(session_context.get("enneagram")),
-                render_insight_guidance(
-                    session_context.get("insight"),
-                    offer_pending=bool(session_context.get("offer_initial_synthesis")),
-                ),
-            ) if block
-        ),
+        "user_model": render_user_model_text(frozenset()),
         "user_entities": user_entities,
         "initial_synthesis": P.INITIAL_SYNTHESIS if session_context.get("offer_initial_synthesis") else "",
         # The rules describe tools that are only registered behind this flag.
@@ -602,6 +634,72 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         )
         return prompt_tokens <= token_limit
 
+    dropped_units = set()
+
+    def trim_by_priority(candidates, reason: str) -> bool:
+        """Drops the fewest of `candidates` (lowest priority first) that makes
+        the prompt fit, or all of them. User model and entities are cut
+        together, in one priority order."""
+        nonlocal prompt, prompt_tokens
+        candidates = [unit for unit in candidates if unit.id not in dropped_units]
+        if not candidates:
+            return prompt_tokens <= token_limit
+        tokens_before = prompt_tokens
+
+        def render_without(count):
+            dropped = frozenset(dropped_units | {unit.id for unit in candidates[:count]})
+            prompt_data["user_model"] = render_user_model_text(dropped)
+            prompt_data["user_entities"] = entities_without(user_entities, dropped)
+            text = render_prompt()
+            return text, _count_tokens(text)
+
+        # Fewer dropped never means fewer tokens, so the smallest count that
+        # fits is found by bisection (a few renders, not one per item).
+        text, tokens = render_without(len(candidates))
+        count = len(candidates)
+        if tokens <= token_limit:
+            low, high = 1, len(candidates)
+            while low < high:
+                middle = (low + high) // 2
+                if render_without(middle)[1] <= token_limit:
+                    high = middle
+                else:
+                    low = middle + 1
+            count = low
+            text, tokens = render_without(count)
+        removed = candidates[:count]
+        dropped_units.update(unit.id for unit in removed)
+        prompt, prompt_tokens = text, tokens
+
+        report["steps"].append({
+            "reason": reason,
+            "data": "user_model",
+            "tokens_before": tokens_before,
+            "tokens_after": prompt_tokens,
+            "removed_tokens": tokens_before - prompt_tokens,
+            "items_before": len(candidates),
+            "items_after": len(candidates) - count,
+            "max_removed_priority": max(unit.priority for unit in removed),
+            "removed": [
+                {"unit": unit.id, "label": unit.label, "priority": unit.priority}
+                for unit in removed[:50]
+            ],
+        })
+        for field, kind in (("user_model", ("item", "block")), ("user_entities", ("entity",))):
+            if any(unit.kind in kind for unit in removed) and field not in report["removed_data"]:
+                report["removed_data"].append(field)
+        report.update(
+            reduced=True,
+            final_tokens=prompt_tokens,
+            removed_tokens=initial_tokens - prompt_tokens,
+        )
+        logger.warning(
+            "GeneralAgent prompt reduced (session_id=%s reason=%s units=%s/%s max_priority=%s tokens=%s limit=%s)",
+            session_id, reason, count, len(candidates),
+            max(unit.priority for unit in removed), prompt_tokens, token_limit,
+        )
+        return prompt_tokens <= token_limit
+
     # What a typical session needs least goes first; the user's own data
     # (plans, user model, facts) goes last. Guardrails, the conversation flow,
     # persona and tone are never dropped.
@@ -637,7 +735,12 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
     elif events and apply_reduction("smart_events", [], "drop_smart_events"):
         return prompt
 
-    if apply_reduction("user_model", "", "drop_user_model"):
+    # User model items, entity facts and profile blocks below
+    # PROTECTED_PRIORITY, the lowest first and only as many as needed.
+    if trim_by_priority(
+        [unit for unit in priority_units if unit.priority < PROTECTED_PRIORITY],
+        f"trim_by_priority_below_{PROTECTED_PRIORITY}",
+    ):
         return prompt
 
     history = prompt_data["current_session_history"]
@@ -653,11 +756,14 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
     last_resort_reductions = (
         ("smart_event_rules", False, "drop_smart_event_rules"),
         ("last_summary", "", "drop_last_summary"),
-        ("user_entities", {}, "drop_user_entities"),
     )
     for field, value, reason in last_resort_reductions:
         if apply_reduction(field, value, reason):
             return prompt
+
+    # Last resort: the protected units too (goals, the opening thread, fixed facts).
+    if trim_by_priority(priority_units, "trim_by_priority_all"):
+        return prompt
 
     final_tokens = prompt_tokens
     report["failed"] = True

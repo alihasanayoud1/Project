@@ -1,0 +1,349 @@
+from django.contrib.auth.models import User
+from aiflow.models import UserProfile
+from rest_framework.authtoken.models import Token
+from aiflow.models import UserEntityMemory
+from channels.db import database_sync_to_async
+import logging
+from zoneinfo import ZoneInfo, available_timezones  
+from django.db import IntegrityError, transaction
+from collections import defaultdict
+from aiflow.models import UserSession, SessionStatus
+from aiflow.consumers.utils.ws_auth import get_user_from_redis
+from channels.db import database_sync_to_async
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.utils.crypto import get_random_string
+
+User = get_user_model()
+
+@database_sync_to_async
+def fetch_history(session_key: str):
+    from aiflow.models import History, UserSession
+    try:
+        session_obj = UserSession.objects.get(session_key=session_key)
+    except UserSession.DoesNotExist:
+        return None, []
+    
+    mesaages_text = ""
+    histories = History.objects.filter(session=session_obj,is_harmful=False).order_by("created_at")
+    
+    messages_list = [
+        {
+            "user_text": h.user_text,
+            "assistant_text": h.assistant_text,
+            "agent_name": h.agent_name,
+            "user_audio_length": h.user_audio_length,
+            "created_at": h.created_at.isoformat() if h.created_at else None
+        }
+        for h in histories
+    ]
+
+    
+    for msg in messages_list[1:]:
+        mesaages_text += f"User: {msg['user_text']}\nAssistant: {msg['assistant_text']}\n\n"
+
+
+    return mesaages_text, messages_list  
+
+logger = logging.getLogger(__name__)
+def build_conversation(messages):
+    conversation = []
+    
+    for msg in messages:
+        if isinstance(msg, dict):
+            user_text = msg.get("user_text", "")
+            assistant_text = msg.get("assistant_text", "")
+            user_audio_length = msg.get("user_audio_length", 0)
+
+        elif isinstance(msg, (list, tuple)):
+            user_text = msg[0] if len(msg) > 0 else ""
+            assistant_text = msg[1] if len(msg) > 1 else ""
+            user_audio_length = msg[2] if len(msg) > 2 else 0
+        else:
+            continue
+
+        conversation.append(f"User: {user_text}")
+        conversation.append(f"Assistant: {assistant_text}")
+        conversation.append(f"User Audio Length: {user_audio_length}")
+
+    return conversation
+
+
+@database_sync_to_async
+def get_or_create_user(user_id: int, token: str = None):
+    redis_data = get_user_from_redis(token) if token else None
+
+    print("=========== Redis Data =======")
+    print(redis_data)
+    print("==============================")
+
+    defaults = {
+        "username": f"user_{user_id}",
+        "email": "",
+        "first_name": "",
+        "last_name": ""
+    }
+
+    full_name = None
+    user_timezone = None
+
+    if redis_data:
+        defaults["username"] = redis_data.get("user_name") or redis_data.get("email") or defaults["username"]
+        defaults["email"] = redis_data.get("email") or ""
+        full_name = redis_data.get("full_name")
+
+        raw_tz = redis_data.get("timezone")
+        if raw_tz and raw_tz in available_timezones():
+            user_timezone = raw_tz
+
+
+        if full_name:
+            parts = full_name.strip().split()
+            defaults["first_name"] = parts[0] if len(parts) > 0 else ""
+            defaults["last_name"] = " ".join(parts[1:]) if len(parts) > 1 else ""
+
+    def anonymize_user(user):
+        unique_suffix = str(user.id or get_random_string(6))
+
+        user.username = f"deleted_{unique_suffix}"
+        user.email = f"deleted_{unique_suffix}@deleted.local"
+        user.first_name = ""
+        user.last_name = ""
+        user.is_active = False
+
+        random_password = get_random_string(32)
+        user.set_password(random_password)
+
+        user.save()
+
+    def create_or_get_by_id():
+        try:
+            with transaction.atomic():
+                return User.objects.create(id=user_id, **defaults), True
+        except IntegrityError:
+            return User.objects.get(id=user_id), False
+
+    with transaction.atomic():
+        user_by_id = User.objects.filter(id=user_id).first()
+        user_by_username = User.objects.filter(username=defaults["username"]).first()
+
+        user_obj = None
+        created = False
+
+        if user_by_username and user_by_username.id != user_id:
+            anonymize_user(user_by_username)
+
+            user_obj, just_created = create_or_get_by_id()
+            if just_created:
+                password_to_set = f"{user_obj.username}@12345"
+                user_obj.set_password(password_to_set)
+                user_obj.save()
+            created = True
+
+        elif user_by_id:
+            user_obj = user_by_id
+
+        else:
+            user_obj, just_created = create_or_get_by_id()
+            if just_created:
+                password_to_set = f"{user_obj.username}@12345"
+                user_obj.set_password(password_to_set)
+                user_obj.save()
+            created = True
+
+        updated = False
+        if redis_data:
+            for field, value in {
+                "username": defaults["username"],
+                "email": defaults["email"],
+                "first_name": defaults["first_name"],
+                "last_name": defaults["last_name"],
+            }.items():
+                if value and getattr(user_obj, field) != value:
+                    setattr(user_obj, field, value)
+                    updated = True
+
+            if updated:
+                user_obj.save()
+
+        if user_timezone:
+            profile, profile_created = UserProfile.objects.get_or_create(
+                user=user_obj,
+                defaults={"timezone": user_timezone}
+            )
+            if not profile_created and profile.timezone != user_timezone:
+                profile.timezone = user_timezone
+                profile.save(update_fields=["timezone"])
+
+        has_sessions = UserSession.objects.filter(user=user_obj).exists()
+        if not has_sessions:
+            created = True
+
+        return created, user_obj
+
+def get_sessions_grouped_by_user():
+    from aiflow.models import History
+
+    user_data = defaultdict(lambda: {"sessions": [], "conversations": []})
+    sessions = list(
+        UserSession.objects
+        .filter(
+            is_analyses=False,
+            is_ready_for_analysis=True,
+            status__in=[SessionStatus.FINISHED, SessionStatus.INACTIVE],
+            user__isnull=False,
+        )
+        .select_related("user")
+    )
+    if not sessions:
+        return user_data
+
+    histories = (
+        History.objects
+        .filter(session_id__in=[session.id for session in sessions], is_harmful=False)
+        .order_by("session_id", "created_at")
+    )
+
+    messages_by_session = defaultdict(list)
+    for h in histories:
+        messages_by_session[h.session_id].append({
+            "user_text": h.user_text,
+            "assistant_text": h.assistant_text,
+            "agent_name": h.agent_name,
+            "user_audio_length": h.user_audio_length,
+            "created_at": h.created_at.isoformat() if h.created_at else None,
+        })
+
+    for session in sessions:
+        try:
+            messages = messages_by_session.get(session.id, [])[1:]
+            if not messages:
+                continue
+
+            conversation = build_conversation(messages)
+            if conversation:
+                user_data[session.user]["sessions"].append(session)
+                user_data[session.user]["conversations"].extend(conversation)
+
+        except Exception:
+            logger.warning(f"History fetch failed for session {session.session_key}")
+
+    return user_data
+
+
+def delete_user(data):
+    user = User.objects.filter(id=data["user_id"]).first()
+
+    if not user:
+        return {
+            "status": "error",
+            "message": "User not found",
+            "data": None
+        }
+
+    if user.is_staff or user.is_superuser:
+        return {
+            "status": "error",
+            "message": "Cannot delete admin user",
+            "data": None
+        }
+
+    user_id = user.id
+    user.delete()
+
+    return {
+        "status": "deleted",
+        "message": "User deleted successfully",
+        "data": {
+            "user_id": user_id
+        }
+    }
+
+
+def update_user(data):
+    user = User.objects.filter(id=data["user_id"]).first()
+
+    if not user:
+        return {
+            "status": "error",
+            "message": "User not found",
+            "data": None
+        }
+
+    if "username" in data:
+        if User.objects.exclude(id=user.id).filter(username=data["username"]).exists():
+            return {
+                "status": "error",
+                "message": "Username already exists",
+                "data": None
+            }
+        user.username = data["username"]
+
+    if "email" in data:
+        user.email = data["email"]
+
+    if "password" in data:
+        user.set_password(data["password"])
+
+    user.save()
+
+    return {
+        "status": "updated",
+        "message": "User updated successfully",
+        "data": {
+            "user_id": user.id
+        }
+    }
+
+
+def create_user(data):
+    user = User.objects.filter(
+        id=data["user_id"]
+    ).first() or User.objects.filter(
+        username=data["username"]
+    ).first()
+
+    if user:
+        return {
+            "status": "exists",
+            "message": "User already exists",
+            "data": {
+                "user_id": user.id
+            }
+        }
+
+    user = User(
+        id=data["user_id"],
+        username=data["username"],
+        email=data.get("email", "")
+    )
+
+    user.set_password(data["password"])
+    user.save()
+
+    Token.objects.filter(user=user).delete()
+    token_value = data.get("token")
+
+    if token_value:
+        Token.objects.create(
+            user=user,
+            key=token_value
+        )
+
+    return {
+        "status": "created",
+        "message": "User created successfully",
+        "data": {
+            "user_id": user.id,
+            "token": token_value
+        }
+    }
+
+def get_user_by_identifier(user_id_str: int):
+    
+    try:
+        return User.objects.get(id=user_id_str)
+    except User.DoesNotExist:
+        logger.error("User not found: %s", user_id_str)
+        return None

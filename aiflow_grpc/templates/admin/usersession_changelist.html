@@ -1,0 +1,27 @@
+{% extends "admin/change_list.html" %}
+
+{% block object-tools %}
+<style>
+  .eg-toolbar { display:flex; flex-wrap:wrap; gap:8px; margin: 0 0 14px; }
+  .eg-toolbar .btn {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 4px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--button-fg);
+    background: var(--button-bg);
+    border: 1px solid transparent;
+    transition: background 0.15s;
+  }
+  .eg-toolbar .btn:hover { background: var(--button-hover-bg); color: var(--button-fg); }
+  .eg-toolbar .btn.secondary { background: var(--default-button-bg); }
+  .eg-toolbar .btn.secondary:hover { background: var(--default-button-hover-bg); }
+</style>
+<div class="eg-toolbar">
+  <a href="{% url 'admin:view_session_analysis' %}" class="btn">View Analysis</a>
+  <a href="{% url 'admin:view_user_engagement' %}" class="btn secondary">User Engagement</a>
+</div>
+{{ block.super }}
+{% endblock %}

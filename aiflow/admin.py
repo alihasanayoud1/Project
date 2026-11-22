@@ -23,6 +23,7 @@ from aiflow.models import (
     Analysis,
     Answer,
     AppConfigVariable,
+    UserDataDefinition,
     DailySummary,
     History,
     Log,
@@ -2421,6 +2422,45 @@ class UserDataEvidenceInline(admin.TabularInline):
 
     def has_add_permission(self, request, obj=None):
         return False
+
+
+@admin.register(UserDataDefinition)
+class UserDataDefinitionAdmin(admin.ModelAdmin):
+    """Every kind of user data with its description, metadata and prompt
+    priority, the same for every user. Over the token limit the realtime
+    prompt leaves out the lowest priorities first. Changes apply from the
+    next session start."""
+
+    list_display = ("kind", "section", "match", "priority", "short_description", "sensitive", "is_active")
+    list_display_links = ("match",)
+    list_editable = ("priority", "is_active")
+    list_filter = ("kind", "section", "is_active")
+    search_fields = ("match", "description")
+    ordering = ("kind", "section", "match")
+    readonly_fields = ("metadata_pretty", "updated_at")
+    fields = ("kind", "section", "match", "description", "priority", "is_active", "metadata", "metadata_pretty",
+              "updated_at")
+    actions = ("sync_from_schema",)
+
+    @admin.display(description="Description")
+    def short_description(self, obj):
+        return _truncate(obj.description or "—", 90)
+
+    @admin.display(description="Sensitive", boolean=True)
+    def sensitive(self, obj):
+        return bool((obj.metadata or {}).get("sensitive"))
+
+    @admin.display(description="Metadata")
+    def metadata_pretty(self, obj):
+        return format_html("<pre style='margin:0'>{}</pre>",
+                           json.dumps(obj.metadata or {}, indent=2, ensure_ascii=False))
+
+    @admin.action(description="Add missing definitions and refresh metadata (from the schema)")
+    def sync_from_schema(self, request, queryset):
+        from aiflow.core.database.user_data_definitions import sync_user_data_definitions
+
+        counts = sync_user_data_definitions()
+        self.message_user(request, f"Created {counts['created']}, updated {counts['updated']}.")
 
 
 @admin.register(UserData)

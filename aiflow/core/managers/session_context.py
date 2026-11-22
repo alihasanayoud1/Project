@@ -18,6 +18,7 @@ from aiflow.core.database.user_model import (
     stale_entity_paths,
 )
 from aiflow.core.database.sessions import recent_opening_decisions
+from aiflow.core.database.user_data_definitions import user_data_definitions
 from aiflow.core.managers.continuity import (
     DEFAULT_HALF_LIFE_DAYS,
     Candidate,
@@ -458,6 +459,7 @@ def build_session_context(user_id, *, smart_events=None, last_summary="", previo
         "opening": {"strategy": "neutral", "thread": None, "gate_reason": "", "ranked": []},
         "rejected_entity_paths": [],
         "stale_entity_paths": [],
+        "priority_rules": [],
         "offer_initial_synthesis": False,
     }
     try:
@@ -465,6 +467,7 @@ def build_session_context(user_id, *, smart_events=None, last_summary="", previo
         context["model"] = model
         context["rejected_entity_paths"] = rejected_entity_paths(user_id)
         context["stale_entity_paths"] = stale_entity_paths(user_id, now=now)
+        context["priority_rules"] = user_data_definitions()
         context["offer_initial_synthesis"] = initial_synthesis_pending(user_id)
 
         if new_user:

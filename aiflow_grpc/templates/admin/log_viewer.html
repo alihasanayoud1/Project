@@ -1,0 +1,102 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+
+<h1>📄 Log Viewer</h1>
+
+<style>
+body {
+    background: #f6f8fb;
+}
+
+.card {
+    background: white;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid #e6e8ef;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+}
+
+.row {
+    margin-bottom: 12px;
+}
+
+.label {
+    font-weight: 600;
+    color: #555;
+}
+
+.value {
+    margin-top: 4px;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 6px;
+    color: white;
+    font-size: 11px;
+}
+
+.tool { background: #16a34a; }
+.error { background: #dc2626; }
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+</style>
+
+<div class="card">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div>
+            <h2>{{ log.name }}</h2>
+            <small>{{ log.created_at }}</small>
+        </div>
+
+        <div>
+            {% if log.log_type|lower == "tool" %}
+                <span class="badge tool">Tool</span>
+            {% else %}
+                <span class="badge error">{{ log.log_type }}</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- SESSION -->
+    {% if log.session %}
+    <div class="row">
+        <div class="label">Session</div>
+        <div>{{ log.session }}</div>
+    </div>
+    {% endif %}
+
+    <!-- INPUT DATA -->
+    {% if log.input_data %}
+    <div class="row">
+        <div class="label">Input Data</div>
+        <div class="value">{{ log.input_data }}</div>
+    </div>
+    {% endif %}
+
+    <!-- VALUE -->
+    {% if log.value %}
+    <div class="row">
+        <div class="label">Value</div>
+        <div class="value">{{ log.value }}</div>
+    </div>
+    {% endif %}
+
+</div>
+
+{% endblock %}

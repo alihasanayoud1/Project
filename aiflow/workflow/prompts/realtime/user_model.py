@@ -128,8 +128,12 @@ def render_user_model(model) -> str:
         return ""
     sections = []
     for bucket, title in SECTION_LABELS:
-        # Goals first: the line limit must not push out a goal stated long ago.
-        items = sorted(model.get(bucket) or [], key=lambda item: item.get("type") != "goal_state")
+        # Highest prompt priority first (prompt_priority.annotate_priorities), then
+        # goals: the line limit must not push out a goal stated long ago.
+        items = sorted(
+            model.get(bucket) or [],
+            key=lambda item: (-(item.get("prompt_priority") or 0), item.get("type") != "goal_state"),
+        )
         if not items:
             continue
         lines = "\n".join(_line(item) for item in items[:MAX_LINES_PER_SECTION])

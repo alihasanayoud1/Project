@@ -290,12 +290,13 @@ def flatten_entities(entities, prefix=""):
     return flattened
 
 
-def sync_entity_memory(user_id, entities=None):
+def sync_entity_memory(user_id, entities=None, updated_at=None):
     from aiflow.core.database.entitys import clean_entities
 
     if entities is None:
         memory = UserEntityMemory.objects.filter(user_id=user_id).first()
         entities = memory.entities if memory else {}
+        updated_at = memory.updated_at if memory else None
 
     facts = flatten_entities(clean_entities(entities))
     for path, value in facts.items():
@@ -307,6 +308,12 @@ def sync_entity_memory(user_id, entities=None):
             half_life_days=entity_schema.half_life_days(path),
         )
     archive_missing(user_id, UserDataType.ENTITY_MEMORY, facts.keys(), source=UserDataSource.MEMORY_EXTRACTOR)
+    if updated_at is not None:
+        # When the memory itself was last saved, for the entity-memory API
+        # (kept on every fact row, archived ones too). Not versioned.
+        UserData.objects.filter(user_id=user_id, data_type=UserDataType.ENTITY_MEMORY).update(
+            source_meta={"memory_updated_at": updated_at.isoformat()},
+        )
 
 
 def _kpi_value(kpi):
@@ -362,12 +369,36 @@ def _smart_event_value(event):
     }
 
 
+def _iso(value):
+    return value.isoformat() if value else None
+
+
+def _smart_event_meta(event):
+    """What the smart events API returns besides the versioned value. It
+    changes on every delivery tick, so it is stored without a version."""
+    return {
+        # The event's own session; UserData.session is the session of the last change.
+        "session_id": event.session.session_key if event.session_id else None,
+        "priority": event.priority,
+        "metadata": event.metadata or {},
+        "retry_count": event.retry_count,
+        "last_error": event.last_error,
+        "created_at": _iso(event.created_at),
+        "updated_at": _iso(event.updated_at),
+    }
+
+
 def sync_smart_event(event):
-    record_value(
+    row, _ = record_value(
         event.user_id, UserDataType.SMART_EVENT, str(event.pk), _smart_event_value(event),
         source=UserDataSource.SMART_EVENT, source_ref=f"SmartEvent:{event.pk}",
         session=event.session if event.session_id else None,
     )
+    meta = _smart_event_meta(event)
+    if row.source_meta != meta:
+        # update(): no version, and updated_at keeps meaning "the value changed".
+        UserData.objects.filter(pk=row.pk).update(source_meta=meta)
+        row.source_meta = meta
 
 
 def archive_item(user_id, data_type, key, *, source):
@@ -411,6 +442,100 @@ def sync_user(user_id):
         user_id, UserDataType.SMART_EVENT, [str(event.pk) for event in events],
         source=UserDataSource.SMART_EVENT,
     )
+
+
+# --------------------------------------------------------------------------
+# Read (API views): the shapes the source tables used to give
+# --------------------------------------------------------------------------
+
+def unflatten_entities(facts):
+    """{"professional.job": "nurse"} -> {"professional": {"job": "nurse"}}."""
+    nested = {}
+    for path in sorted(facts):
+        parts = path.split(".")
+        node = nested
+        for part in parts[:-1]:
+            child = node.get(part)
+            if not isinstance(child, dict):
+                child = node[part] = {}
+            node = child
+        node[parts[-1]] = facts[path]
+    return nested
+
+
+def entity_memory_view(user_id):
+    """(entities, updated_at) as the entity-memory API returned them from
+    UserEntityMemory: every active fact (rejected ones too, as before),
+    nested, cleaned. updated_at is when the memory was last saved (kept by
+    sync_entity_memory), else the last change to any fact; None with no facts
+    yet."""
+    from django.db.models import Max
+
+    from aiflow.core.database.entitys import clean_entities
+
+    rows = UserData.objects.filter(user_id=user_id, data_type=UserDataType.ENTITY_MEMORY)
+    facts = dict(rows.filter(is_active=True).values_list("key", "value"))
+    saved = [_parse_iso((meta or {}).get("memory_updated_at")) for meta in rows.values_list("source_meta", flat=True)]
+    saved = [value for value in saved if value]
+    updated_at = max(saved) if saved else rows.aggregate(last=Max("updated_at"))["last"]
+    return clean_entities(unflatten_entities(facts)), updated_at
+
+
+def smart_event_rows(user_id, *, session_id=None, status=None, event_type=None, date_from=None, date_to=None):
+    """The user's smart events from UserData, newest first by the event's own
+    created_at, with the smart events API's filters."""
+    from datetime import timedelta
+
+    from django.db.models import F
+    from django.db.models.fields.json import KeyTextTransform
+
+    rows = (
+        UserData.objects.filter(user_id=user_id, data_type=UserDataType.SMART_EVENT, is_active=True)
+        .select_related("session")
+        .annotate(event_created_at=KeyTextTransform("created_at", "source_meta"))
+    )
+    if session_id:
+        rows = rows.filter(source_meta__session_id=session_id)
+    if status:
+        rows = rows.filter(value__status=status)
+    if event_type:
+        rows = rows.filter(value__event_type=event_type)
+    # ISO strings in UTC sort like the datetimes they hold.
+    if date_from:
+        rows = rows.filter(event_created_at__gte=date_from.isoformat())
+    if date_to:
+        rows = rows.filter(event_created_at__lt=(date_to + timedelta(days=1)).isoformat())
+    return rows.order_by(F("event_created_at").desc(nulls_last=True), "-created_at")
+
+
+def _parse_iso(value):
+    from django.utils.dateparse import parse_datetime
+
+    return parse_datetime(value) if isinstance(value, str) and value else None
+
+
+def smart_event_view(row):
+    """One smart event in the shape of SmartEventSerializer."""
+    value = row.value if isinstance(row.value, dict) else {}
+    meta = row.source_meta if isinstance(row.source_meta, dict) else {}
+    return {
+        "id": row.key,
+        "event_type": value.get("event_type"),
+        "status": value.get("status"),
+        "session_id": (
+            meta["session_id"] if "session_id" in meta
+            else (row.session.session_key if row.session_id else None)
+        ),
+        "execute_at": _parse_iso(value.get("execute_at")),
+        "priority": meta.get("priority"),
+        "payload": value.get("payload") or {},
+        "metadata": meta.get("metadata") or {},
+        "retry_count": meta.get("retry_count"),
+        "last_error": meta.get("last_error"),
+        # Before the first sync with source_meta: the row's own times.
+        "created_at": _parse_iso(meta.get("created_at")) or row.created_at,
+        "updated_at": _parse_iso(meta.get("updated_at")) or row.updated_at,
+    }
 
 
 # --------------------------------------------------------------------------

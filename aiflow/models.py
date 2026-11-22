@@ -1,5 +1,6 @@
 from django.contrib.auth.models import User
 from django.db import models
+from django.core.validators import MaxValueValidator
 from django.utils.timezone import now
 from pgvector.django import VectorField, IvfflatIndex
 import uuid
@@ -675,6 +676,11 @@ class UserData(models.Model):
         help_text="Evidence status per part of a list value, e.g. one goal title inside goals.explicitGoals.",
     )
     status_changed_at = models.DateTimeField(null=True, blank=True)
+    source_meta = models.JSONField(
+        default=dict, blank=True,
+        help_text="Bookkeeping copied from the source row (a smart event's priority, retries, last error, "
+                  "metadata and own timestamps), so the APIs can answer from UserData. Not versioned.",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -695,6 +701,70 @@ class UserData(models.Model):
 
     def __str__(self):
         return f"{self.data_type}:{self.key} (user {self.user_id}, v{self.version})"
+
+
+class PromptPriorityKind(models.TextChoices):
+    ENTITY = "entity", "Entity fact"
+    ITEM = "item", "User model item"
+    BLOCK = "block", "Profile block"
+
+
+class PromptPrioritySection(models.TextChoices):
+    ANY = "", "Any section"
+    VALIDATED = "validated", "Validated"
+    PROVISIONAL = "provisional", "Provisional"
+    PROFILE = "profile", "Profile tendencies"
+    OPEN_LOOPS = "open_loops", "Open loops"
+    UNKNOWN = "unknown", "Unknown (gaps)"
+
+
+class UserDataDefinition(models.Model):
+    """What one kind of user data is, the same for every user: a
+    description, metadata (tier, decay, layer, sensitivity…) and its prompt
+    priority. When the realtime prompt is over its token limit, the lowest
+    priorities are left out first (core/managers/prompt_priority.py).
+
+    Filled from the entity schema and the user-model types by
+    `manage.py sync_user_data_definitions` (also run by migration 0120); a
+    sync adds what is missing and refreshes metadata, never the description
+    or the priority someone edited."""
+
+    kind = models.CharField(max_length=10, choices=PromptPriorityKind.choices)
+    section = models.CharField(
+        max_length=20, choices=PromptPrioritySection.choices, blank=True, default="",
+        help_text="User model items only: the section the definition applies to (empty: any).",
+    )
+    match = models.CharField(
+        max_length=120,
+        help_text="Entity: a path or its category (professional.job, current, health.*). "
+                  "Item: a type (goal_state, observation, hypothesis, open_loop, goal_challenge, gap), "
+                  "a domain (strength, objective_link, profile_trait) or a key (profile_*). "
+                  "Block: measured_profile, enneagram or insight_guidance. "
+                  "A trailing * matches any continuation; the most specific definition wins.",
+    )
+    description = models.TextField(blank=True, default="", help_text="What this data is and how KAION uses it.")
+    metadata = models.JSONField(
+        default=dict, blank=True,
+        help_text="Tier, half-life, layer, sensitivity, where it comes from. Refreshed by the sync.",
+    )
+    priority = models.PositiveSmallIntegerField(
+        validators=[MaxValueValidator(100)],
+        help_text="0–100, higher stays longer in the prompt. Entities and blocks use it as is; a user "
+                  "model item uses it as its base, ±5 for certainty and up to −10 as it ages.",
+    )
+    is_active = models.BooleanField(default=True, help_text="Off: the code default applies.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "User data definition"
+        ordering = ["kind", "section", "match"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "section", "match"], name="user_data_definition_unique"),
+        ]
+
+    def __str__(self):
+        where = f"{self.section}/" if self.section else ""
+        return f"{self.kind}:{where}{self.match} → {self.priority}"
 
 
 class UserDataVersion(models.Model):

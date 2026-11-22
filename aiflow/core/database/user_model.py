@@ -257,6 +257,8 @@ def load_user_model(user_id, now=None):
                     "status": item["status"],
                     "aspect": item["title"],
                     "certainty": round(certainty(item["status"], item.get("confidence")), 3),
+                    "key": row.key,
+                    "updated_at": row.updated_at.isoformat() if row.updated_at else None,
                 }
                 # A whole category the user rejected passes its status down
                 # to items without their own, so they stay out of the prompt.
