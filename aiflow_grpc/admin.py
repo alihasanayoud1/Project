@@ -23,6 +23,7 @@ from aiflow.models import (
     Analysis,
     Answer,
     AppConfigVariable,
+    UserDataDefinition,
     DailySummary,
     History,
     Log,
@@ -420,6 +421,276 @@ class AnalysisFilterForm(forms.Form):
         widget=forms.DateInput(attrs={'type': 'date'}),
         initial=date.today() 
     )
+# Readable names for the prompt data the token-limit reduction can cut
+# (the prompt_data keys in general_agent._build_prompt).
+PROMPT_REDUCTION_DATA_LABELS = {
+    "other_summaries": "Older session summaries",
+    "welcome_history": "Previous welcome messages",
+    "previous_session_analysis": "Recurring themes",
+    "trait_focus_data": "Trait focus",
+    "user_model": "User model",
+    "smart_events": "Smart events",
+    "current_session_history": "Current session messages",
+    "user_kpi": "KPI context",
+    "initial_synthesis": "Initial synthesis",
+    "smart_event_rules": "Smart event rules",
+    "activity_phase": "Activity phase",
+    "last_summary": "Last session summary",
+    "user_entities": "User entities",
+}
+
+
+def _reduction_label(field):
+    return PROMPT_REDUCTION_DATA_LABELS.get(field, field)
+
+
+# ---------------------------------------------------------------------------
+# Session analysis shown on the conversation page: how the session opened,
+# what it changed in the user model, and what its prompt lost to the limit.
+# ---------------------------------------------------------------------------
+
+OPENING_STRATEGY_LABELS = {
+    "continuity": ("Opened with a follow-up", "ok"),
+    "context_available": ("Thread kept ready, opened neutrally", "warn"),
+    "neutral": ("Neutral opening", "muted"),
+}
+OPENING_GATE_LABELS = {
+    "": "",
+    "sensitive": "Sensitive topic",
+    "already_followed_up": "Already followed up recently",
+    "not_timely": "Not timely now",
+    "no_open_question": "Goal or theme with nothing new to ask",
+    "below_threshold": "Score below the follow-up threshold",
+    "nothing_salient": "Nothing salient to follow up",
+}
+OPENING_FACTOR_LABELS = (
+    ("G", "Goal relevance"),
+    ("O", "Open-loop strength"),
+    ("S", "Salience"),
+    ("C", "Current relevance"),
+    ("T", "Timeliness"),
+    ("E", "Evidence"),
+    ("V", "Validation"),
+)
+SYNTHESIS_APPLIED_LABELS = (
+    ("facts", "Facts"),
+    ("observations", "Observations"),
+    ("hypotheses", "Hypotheses"),
+    ("validations", "Validations"),
+    ("rejections", "Rejections"),
+    ("goals", "Goals"),
+    ("progress", "Progress"),
+    ("open_loops", "Open loops"),
+    ("closed_loops", "Closed loops"),
+)
+
+
+def _as_list(value):
+    return [item for item in value if item not in (None, "", {}, [])] if isinstance(value, list) else []
+
+
+def _pct(value):
+    """0..1 as a 0..100 integer; anything not a number is 0."""
+    try:
+        return max(0, min(100, round(float(value) * 100)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _short_dt(value):
+    return str(value or "")[:16].replace("T", " ")
+
+
+def _opening_thread(thread):
+    if not isinstance(thread, dict):
+        return None
+    factors = thread.get("factors") if isinstance(thread.get("factors"), dict) else {}
+    return {
+        "text": thread.get("text") or thread.get("key") or "—",
+        "kind": thread.get("kind") or "",
+        "source": thread.get("source") or "",
+        "item_id": thread.get("item_id"),
+        "score": thread.get("score"),
+        "score_pct": _pct(thread.get("score")),
+        "due_at": _short_dt(thread.get("due_at")),
+        "factors": [
+            {"code": code, "label": label, "value": factors[code], "pct": _pct(factors[code])}
+            for code, label in OPENING_FACTOR_LABELS
+            if isinstance(factors.get(code), (int, float))
+        ],
+    }
+
+
+def _opening_view(session):
+    metadata = session.session_metadata if isinstance(session.session_metadata, dict) else {}
+    opening = metadata.get("opening_decision")
+    if not isinstance(opening, dict):
+        return None
+    strategy = opening.get("strategy") or "neutral"
+    label, tone = OPENING_STRATEGY_LABELS.get(strategy, (strategy, "muted"))
+    gate = opening.get("gate_reason") or ""
+    return {
+        "strategy": strategy,
+        "label": label,
+        "tone": tone,
+        "gate": OPENING_GATE_LABELS.get(gate, gate),
+        "new_user": bool(opening.get("new_user")),
+        "decided_at": _short_dt(opening.get("decided_at")),
+        "thread": _opening_thread(opening.get("thread")),
+        "ranked": [t for t in (_opening_thread(c) for c in _as_list(opening.get("ranked"))) if t],
+    }
+
+
+def _item_names(session, synthesis):
+    """item_id → "type · key" for the existing items the synthesis refers to."""
+    ids = set()
+    for field in ("validations", "rejections", "closed_open_loops"):
+        for item in _as_list(synthesis.get(field)):
+            if isinstance(item, dict) and str(item.get("item_id", "")).isdigit():
+                ids.add(int(item["item_id"]))
+    if not ids:
+        return {}
+    rows = UserData.objects.filter(user_id=session.user_id, pk__in=ids).values_list("pk", "data_type", "key")
+    return {pk: f"{data_type} · {key}" for pk, data_type, key in rows}
+
+
+def _synthesis_view(session):
+    synthesis = session.session_synthesis if isinstance(session.session_synthesis, dict) else {}
+    if not synthesis:
+        return None
+    applied = synthesis.get("applied") if isinstance(synthesis.get("applied"), dict) else {}
+    names = _item_names(session, synthesis)
+
+    def refs(field, text_key):
+        rows = []
+        for item in _as_list(synthesis.get(field)):
+            if not isinstance(item, dict):
+                continue
+            item_id = item.get("item_id")
+            rows.append({
+                "item": names.get(int(item_id)) if str(item_id).isdigit() and int(item_id) in names else f"#{item_id}",
+                "text": item.get(text_key) or "",
+                "aspect": item.get("aspect") or "",
+            })
+        return rows
+
+    def dicts(field):
+        rows = []
+        for item in _as_list(synthesis.get(field)):
+            if not isinstance(item, dict):
+                continue
+            evidence = item.get("evidence")
+            if "evidence" in item:
+                # A single string would be joined letter by letter.
+                item = {**item, "evidence": [evidence] if isinstance(evidence, str) else _as_list(evidence)}
+            rows.append(item)
+        return rows
+
+    view = {
+        "meaningful": bool(synthesis.get("meaningful")),
+        "initial_synthesis_offered": bool(synthesis.get("initial_synthesis_offered")),
+        "applied": [
+            {"label": label, "count": int(applied.get(key) or 0)}
+            for key, label in SYNTHESIS_APPLIED_LABELS
+        ] if applied else [],
+        "applied_failed": "applied" in synthesis and synthesis["applied"] is None,
+        "new_facts": dicts("new_facts"),
+        "observations": dicts("observations"),
+        "hypotheses": [
+            {**item, "confidence_pct": _pct(item.get("confidence"))}
+            for item in dicts("hypotheses")
+        ],
+        "goal_changes": [
+            {**item, "title": item.get("goal") or item.get("key") or "—"} for item in dicts("goal_changes")
+        ],
+        "progress": dicts("progress"),
+        "open_loops": [
+            {**item, "salience_pct": _pct(item.get("salience")),
+             "title": item.get("description") or item.get("key") or "—"}
+            for item in dicts("open_loops")
+        ],
+        "closed_open_loops": refs("closed_open_loops", "outcome"),
+        "validations": refs("validations", "comment"),
+        "rejections": refs("rejections", "comment"),
+        "objective_signal_links": [
+            (
+                f"{link.get('statement') or link.get('key') or '—'}"
+                + (f" (measured: {'; '.join(map(str, link.get('signals') or []))})" if link.get("signals") else "")
+            ) if isinstance(link, dict) else str(link)
+            for link in _as_list(synthesis.get("objective_signal_links"))
+        ],
+    }
+    view["has_items"] = any(view[key] for key in (
+        "new_facts", "observations", "hypotheses", "goal_changes", "progress", "open_loops",
+        "closed_open_loops", "validations", "rejections", "objective_signal_links",
+    ))
+    return view
+
+
+def _reduction_view(session):
+    data = session.prompt_reduction if isinstance(session.prompt_reduction, dict) else {}
+    if not data.get("reduced"):
+        return None
+    steps = []
+    for build in reversed(_as_list(data.get("builds"))):
+        for step in _as_list(build.get("steps")):
+            steps.append({
+                "built_at": _short_dt(build.get("built_at")),
+                "event": build.get("event") or "",
+                "mode": build.get("mode") or "",
+                "data": _reduction_label(step.get("data")),
+                "reason": step.get("reason") or "",
+                "tokens_before": step.get("tokens_before"),
+                "tokens_after": step.get("tokens_after"),
+                "removed_tokens": step.get("removed_tokens"),
+                "items": (
+                    f"{step['items_before']} → {step['items_after']}" if "items_before" in step else ""
+                ),
+            })
+    return {
+        "failed": bool(data.get("failed")),
+        "token_limit": data.get("token_limit"),
+        "max_initial_tokens": data.get("max_initial_tokens"),
+        "max_removed_tokens": data.get("max_removed_tokens"),
+        "reduced_builds": data.get("reduced_builds"),
+        "last_reduced_at": _short_dt(data.get("last_reduced_at")),
+        "removed_data": [_reduction_label(field) for field in _as_list(data.get("removed_data"))],
+        "steps": steps,
+    }
+
+
+def session_analysis_context(session):
+    """Everything the conversation page's analysis section shows."""
+    return {
+        "opening": _opening_view(session),
+        "synthesis": _synthesis_view(session),
+        "reduction": _reduction_view(session),
+        "summary": session.session_summary or "",
+    }
+
+
+class PromptReducedFilter(admin.SimpleListFilter):
+    title = "prompt trimmed"
+    parameter_name = "prompt_trimmed"
+
+    def lookups(self, request, model_admin):
+        return (
+            ("yes", "Trimmed to fit the token limit"),
+            ("failed", "Did not fit even after trimming"),
+            ("no", "Not trimmed"),
+        )
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.filter(prompt_reduction__reduced=True)
+        if self.value() == "failed":
+            return queryset.filter(prompt_reduction__failed=True)
+        if self.value() == "no":
+            return queryset.exclude(prompt_reduction__reduced=True)
+        return queryset
+
+
+
 @admin.register(UserSession)
 class UserSessionAdmin(UserIdMixin, admin.ModelAdmin):
     list_display = (
@@ -431,17 +702,83 @@ class UserSessionAdmin(UserIdMixin, admin.ModelAdmin):
         "last_interaction",
         "is_ready_for_analysis",
         "idle_session",
+        "prompt_trimmed",
         "created_at",
         "disactivate_at",
         "expired_at",
         "view_static_link",
         "view_history_link",
     )
+    list_filter = (PromptReducedFilter,)
+
     show_full_result_count = False
-    readonly_fields = ("created_at",)
+    readonly_fields = (
+        "created_at", "session_metadata", "prompt_reduction_report", "prompt_reduction",
+    )
+
     search_fields = ("user__username", "user__id", "session_key")
 
     change_list_template = "admin/usersession_changelist.html"
+
+    @admin.display(description="Prompt trimmed")
+    def prompt_trimmed(self, obj):
+        data = obj.prompt_reduction if isinstance(obj.prompt_reduction, dict) else {}
+        if not data.get("reduced"):
+            return "—"
+        color = "#c0392b" if data.get("failed") else "#d35400"
+        return format_html(
+            '<span style="color:{};font-weight:600" title="{}">✂ −{} tokens</span>',
+            color,
+            ", ".join(_reduction_label(field) for field in data.get("removed_data") or []),
+            f"{int(data.get('max_removed_tokens') or 0):,}",
+        )
+
+    @admin.display(description="Prompt trimming")
+    def prompt_reduction_report(self, obj):
+        data = obj.prompt_reduction if isinstance(obj.prompt_reduction, dict) else {}
+        if not data.get("reduced"):
+            return "Not trimmed: the prompt fit the token limit."
+
+        summary = format_html(
+            "<p><b>Status:</b> {} &nbsp; <b>Token limit:</b> {} &nbsp; "
+            "<b>Largest prompt:</b> {} tokens &nbsp; <b>Most removed:</b> {} tokens &nbsp; "
+            "<b>Trimmed builds:</b> {} &nbsp; <b>Last trimmed:</b> {}</p>"
+            "<p><b>Data types cut:</b> {}</p>",
+            "Did not fit even after trimming" if data.get("failed") else "Trimmed to fit",
+            f"{int(data.get('token_limit') or 0):,}",
+            f"{int(data.get('max_initial_tokens') or 0):,}",
+            f"{int(data.get('max_removed_tokens') or 0):,}",
+            data.get("reduced_builds") or 0,
+            data.get("last_reduced_at") or "—",
+            ", ".join(_reduction_label(field) for field in data.get("removed_data") or []) or "—",
+        )
+
+        rows = []
+        for build in reversed(data.get("builds") or []):
+            for step in build.get("steps") or []:
+                items = (
+                    f"{step['items_before']} → {step['items_after']}"
+                    if "items_before" in step else ""
+                )
+                rows.append(format_html(
+                    "<tr><td>{}</td><td>{} / {}</td><td>{}</td><td>{}</td>"
+                    "<td>{} → {}</td><td>{}</td></tr>",
+                    build.get("built_at", "")[:19].replace("T", " "),
+                    build.get("event") or "—",
+                    build.get("mode") or "—",
+                    _reduction_label(step.get("data")),
+                    step.get("reason") or "",
+                    f"{int(step.get('tokens_before') or 0):,}",
+                    f"{int(step.get('tokens_after') or 0):,}",
+                    f"−{int(step.get('removed_tokens') or 0):,}" + (f" ({items} items)" if items else ""),
+                ))
+        table = format_html(
+            '<table style="margin-top:8px"><thead><tr><th>Built at</th><th>Event / mode</th>'
+            "<th>Data</th><th>Step</th><th>Tokens</th><th>Removed</th></tr></thead><tbody>{}</tbody></table>",
+            mark_safe("".join(rows)),
+        )
+        return format_html("{}{}", summary, table)
+
 
     def view_history_link(self, obj):
         url = reverse("admin:view_session_history", args=[obj.id])
@@ -544,6 +881,7 @@ class UserSessionAdmin(UserIdMixin, admin.ModelAdmin):
             gettoknowyou_stats=gettoknowyou_stats,
             messages_timeline=messages,
             message_counts=message_counts,
+            analysis=session_analysis_context(session),
         )
 
         return render(request, "admin/session_history.html", context)
@@ -1117,11 +1455,13 @@ def render_json_tree(data):
 class AnalysisAdmin(UserIdMixin, admin.ModelAdmin):
     list_display = (
         "name",
+        "source",
         "user_id_display",
         "response2_tree",
         "created_at",
         "linked_sessions",
     )
+    list_filter = ("source",)
     search_fields = (
         "sessions__session_key",
     )
@@ -1533,6 +1873,7 @@ from aiflow.models import (
     UserDataActor,
     UserDataChangeType,
     UserDataFeedback,
+    UserDataEvidence,
     UserDataFeedbackStatus,
     UserDataType,
     UserDataVersion,
@@ -1883,6 +2224,84 @@ class UserDataFeedbackInline(admin.TabularInline):
         return False
 
 
+class PatternTopicFilter(admin.SimpleListFilter):
+    """Patterns, hypotheses and goals by the taxonomy topic they were linked to."""
+    title = "taxonomy topic"
+    parameter_name = "topic"
+
+    def lookups(self, request, model_admin):
+        from aiflow.taxonomy import get_taxonomy
+        try:
+            return tuple((topic.id, topic.label) for topic in get_taxonomy().topics)
+        except Exception:
+            return ()
+
+    def queryset(self, request, queryset):
+        if self.value():
+            return queryset.filter(value__topic_id=self.value())
+        return queryset
+
+
+class UserDataEvidenceInline(admin.TabularInline):
+    """The user's own words behind this item, with a link to the turn."""
+    model = UserDataEvidence
+    fk_name = "user_data"
+    extra = 0
+    can_delete = False
+    verbose_name_plural = "Evidence: the user's own words"
+    fields = ("created_at", "stance", "topic_id", "quote", "turn_link")
+    readonly_fields = fields
+
+    @admin.display(description="Turn")
+    def turn_link(self, obj):
+        if not obj.session_id:
+            return f"turn {obj.history_id}" if obj.history_id else "—"
+        url = reverse("admin:view_session_history", args=[obj.session_id])
+        return format_html('<a href="{}">session history</a> (turn {})', url, obj.history_id or "deleted")
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(UserDataDefinition)
+class UserDataDefinitionAdmin(admin.ModelAdmin):
+    """Every kind of user data with its description, metadata and prompt
+    priority, the same for every user. Over the token limit the realtime
+    prompt leaves out the lowest priorities first. Changes apply from the
+    next session start."""
+
+    list_display = ("kind", "section", "match", "priority", "short_description", "sensitive", "is_active")
+    list_display_links = ("match",)
+    list_editable = ("priority", "is_active")
+    list_filter = ("kind", "section", "is_active")
+    search_fields = ("match", "description")
+    ordering = ("kind", "section", "match")
+    readonly_fields = ("metadata_pretty", "updated_at")
+    fields = ("kind", "section", "match", "description", "priority", "is_active", "metadata", "metadata_pretty",
+              "updated_at")
+    actions = ("sync_from_schema",)
+
+    @admin.display(description="Description")
+    def short_description(self, obj):
+        return _truncate(obj.description or "—", 90)
+
+    @admin.display(description="Sensitive", boolean=True)
+    def sensitive(self, obj):
+        return bool((obj.metadata or {}).get("sensitive"))
+
+    @admin.display(description="Metadata")
+    def metadata_pretty(self, obj):
+        return format_html("<pre style='margin:0'>{}</pre>",
+                           json.dumps(obj.metadata or {}, indent=2, ensure_ascii=False))
+
+    @admin.action(description="Add missing definitions and refresh metadata (from the schema)")
+    def sync_from_schema(self, request, queryset):
+        from aiflow.core.database.user_data_definitions import sync_user_data_definitions
+
+        counts = sync_user_data_definitions()
+        self.message_user(request, f"Created {counts['created']}, updated {counts['updated']}.")
+
+
 @admin.register(UserData)
 class UserDataAdmin(admin.ModelAdmin):
     list_display = (
@@ -1891,6 +2310,7 @@ class UserDataAdmin(admin.ModelAdmin):
         "item",
         "current_value",
         "evidence_badge",
+        "topic",
         "last_change",
         "user_edits",
         "feedback_count",
@@ -1898,16 +2318,25 @@ class UserDataAdmin(admin.ModelAdmin):
     )
     list_display_links = ("item",)
     list_filter = (
-        "data_type", "evidence_status", "layer", UserEditedFilter, HasFeedbackFilter,
+        "data_type", "evidence_status", "layer", PatternTopicFilter, UserEditedFilter, HasFeedbackFilter,
         "is_active", "updated_at", "source",
     )
+
+    @admin.display(description="Topic")
+    def topic(self, obj):
+        value = obj.value if isinstance(obj.value, dict) else {}
+        topic_id = value.get("topic_id")
+        if not topic_id:
+            return "—"
+        pattern = value.get("pattern_type")
+        return f"{topic_id}" + (f" · {pattern.replace('_', ' ')}" if pattern else "")
     search_fields = ("user__username", "user__email", "key")
     search_help_text = "Search by username, email or item key (e.g. professional.job)"
     list_select_related = ("user",)
     list_per_page = 50
     ordering = ("-updated_at",)
     actions = ("resync_users",)
-    inlines = (UserDataFeedbackInline,)
+    inlines = (UserDataEvidenceInline, UserDataFeedbackInline)
 
     readonly_fields = (
         "summary", "history_table", "source", "source_ref", "session", "created_at", "value_pretty",

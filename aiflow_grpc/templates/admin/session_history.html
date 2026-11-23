@@ -120,6 +120,8 @@ function toggleLog(id) {
 }
 </script>
 
+{% if analysis %}{% include "admin/session_history_analysis.html" %}{% endif %}
+
 {% if messages_timeline %}
 <style>
     /* ================= CONVERSATION TIMELINE ================= */

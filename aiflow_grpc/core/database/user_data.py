@@ -36,6 +36,7 @@ from aiflow.models import (
     UserProfile,
     UserSession,
 )
+from aiflow.workflow import entity_schema
 
 logger = logging.getLogger(__name__)
 
@@ -49,9 +50,12 @@ KPI_FIELDS = (
 )
 
 # Only facts the user owns can be edited. KPIs and goals/challenges are
-# computed by the system and smart events have their own tools, so the user
-# gives feedback on those instead.
+# computed by the system and smart events are only added (add_user_data_item),
+# so the user gives feedback on those instead.
 EDITABLE_TYPES = {UserDataType.ENTITY_MEMORY}
+# Smart events are changed through EventService (time, status, reminders,
+# outcome), not through the entity edit path, but the agent may update them.
+UPDATABLE_TYPES = EDITABLE_TYPES | {UserDataType.SMART_EVENT}
 
 # Layer and evidence status a new item starts with (Orchestration §2 / §3).
 # Facts and plans the user stated are confirmed by the statement itself;
@@ -177,7 +181,10 @@ def record_value(user_id, data_type, key, value, *, source, source_ref="", sessi
                 _add_version(row, UserDataChangeType.CREATED, changed_by, reason)
                 return row, True
 
-        if data_type in USER_STATED_TYPES and row.value != value:
+        # A smart event also changes by itself (expiring, processing): only
+        # the user's own change counts as restating it.
+        system_event_change = data_type == UserDataType.SMART_EVENT and changed_by != UserDataActor.USER
+        if data_type in USER_STATED_TYPES and row.value != value and not system_event_change:
             evidence_status = evidence_status or default_status
         new_status = merge_evidence_status(row.evidence_status, evidence_status)
         status_changed = new_status != row.evidence_status
@@ -186,6 +193,15 @@ def record_value(user_id, data_type, key, value, *, source, source_ref="", sessi
             if confidence is not None and confidence != row.confidence:
                 row.confidence = confidence
                 row.save(update_fields=["confidence", "updated_at"])
+            # Decay and layer are metadata: no new version, and updated_at is
+            # left alone so a fact's age still means "last time it changed".
+            meta = {}
+            if half_life_days is not None and half_life_days != row.half_life_days:
+                meta["half_life_days"] = half_life_days
+            if layer and layer != row.layer:
+                meta["layer"] = layer
+            if meta:
+                UserData.objects.filter(pk=row.pk).update(**meta)
             return row, False
 
         change_type = UserDataChangeType.UPDATED if row.is_active else UserDataChangeType.RESTORED
@@ -274,20 +290,30 @@ def flatten_entities(entities, prefix=""):
     return flattened
 
 
-def sync_entity_memory(user_id, entities=None):
+def sync_entity_memory(user_id, entities=None, updated_at=None):
     from aiflow.core.database.entitys import clean_entities
 
     if entities is None:
         memory = UserEntityMemory.objects.filter(user_id=user_id).first()
         entities = memory.entities if memory else {}
+        updated_at = memory.updated_at if memory else None
 
     facts = flatten_entities(clean_entities(entities))
     for path, value in facts.items():
+        # Self-reported, with the decay its tier gives it (fixed: none).
         record_value(
             user_id, UserDataType.ENTITY_MEMORY, path, value,
             source=UserDataSource.MEMORY_EXTRACTOR, source_ref="UserEntityMemory",
+            layer=UserModelLayer.SELF_REPORTED,
+            half_life_days=entity_schema.half_life_days(path),
         )
     archive_missing(user_id, UserDataType.ENTITY_MEMORY, facts.keys(), source=UserDataSource.MEMORY_EXTRACTOR)
+    if updated_at is not None:
+        # When the memory itself was last saved, for the entity-memory API
+        # (kept on every fact row, archived ones too). Not versioned.
+        UserData.objects.filter(user_id=user_id, data_type=UserDataType.ENTITY_MEMORY).update(
+            source_meta={"memory_updated_at": updated_at.isoformat()},
+        )
 
 
 def _kpi_value(kpi):
@@ -343,12 +369,36 @@ def _smart_event_value(event):
     }
 
 
+def _iso(value):
+    return value.isoformat() if value else None
+
+
+def _smart_event_meta(event):
+    """What the smart events API returns besides the versioned value. It
+    changes on every delivery tick, so it is stored without a version."""
+    return {
+        # The event's own session; UserData.session is the session of the last change.
+        "session_id": event.session.session_key if event.session_id else None,
+        "priority": event.priority,
+        "metadata": event.metadata or {},
+        "retry_count": event.retry_count,
+        "last_error": event.last_error,
+        "created_at": _iso(event.created_at),
+        "updated_at": _iso(event.updated_at),
+    }
+
+
 def sync_smart_event(event):
-    record_value(
+    row, _ = record_value(
         event.user_id, UserDataType.SMART_EVENT, str(event.pk), _smart_event_value(event),
         source=UserDataSource.SMART_EVENT, source_ref=f"SmartEvent:{event.pk}",
         session=event.session if event.session_id else None,
     )
+    meta = _smart_event_meta(event)
+    if row.source_meta != meta:
+        # update(): no version, and updated_at keeps meaning "the value changed".
+        UserData.objects.filter(pk=row.pk).update(source_meta=meta)
+        row.source_meta = meta
 
 
 def archive_item(user_id, data_type, key, *, source):
@@ -392,6 +442,100 @@ def sync_user(user_id):
         user_id, UserDataType.SMART_EVENT, [str(event.pk) for event in events],
         source=UserDataSource.SMART_EVENT,
     )
+
+
+# --------------------------------------------------------------------------
+# Read (API views): the shapes the source tables used to give
+# --------------------------------------------------------------------------
+
+def unflatten_entities(facts):
+    """{"professional.job": "nurse"} -> {"professional": {"job": "nurse"}}."""
+    nested = {}
+    for path in sorted(facts):
+        parts = path.split(".")
+        node = nested
+        for part in parts[:-1]:
+            child = node.get(part)
+            if not isinstance(child, dict):
+                child = node[part] = {}
+            node = child
+        node[parts[-1]] = facts[path]
+    return nested
+
+
+def entity_memory_view(user_id):
+    """(entities, updated_at) as the entity-memory API returned them from
+    UserEntityMemory: every active fact (rejected ones too, as before),
+    nested, cleaned. updated_at is when the memory was last saved (kept by
+    sync_entity_memory), else the last change to any fact; None with no facts
+    yet."""
+    from django.db.models import Max
+
+    from aiflow.core.database.entitys import clean_entities
+
+    rows = UserData.objects.filter(user_id=user_id, data_type=UserDataType.ENTITY_MEMORY)
+    facts = dict(rows.filter(is_active=True).values_list("key", "value"))
+    saved = [_parse_iso((meta or {}).get("memory_updated_at")) for meta in rows.values_list("source_meta", flat=True)]
+    saved = [value for value in saved if value]
+    updated_at = max(saved) if saved else rows.aggregate(last=Max("updated_at"))["last"]
+    return clean_entities(unflatten_entities(facts)), updated_at
+
+
+def smart_event_rows(user_id, *, session_id=None, status=None, event_type=None, date_from=None, date_to=None):
+    """The user's smart events from UserData, newest first by the event's own
+    created_at, with the smart events API's filters."""
+    from datetime import timedelta
+
+    from django.db.models import F
+    from django.db.models.fields.json import KeyTextTransform
+
+    rows = (
+        UserData.objects.filter(user_id=user_id, data_type=UserDataType.SMART_EVENT, is_active=True)
+        .select_related("session")
+        .annotate(event_created_at=KeyTextTransform("created_at", "source_meta"))
+    )
+    if session_id:
+        rows = rows.filter(source_meta__session_id=session_id)
+    if status:
+        rows = rows.filter(value__status=status)
+    if event_type:
+        rows = rows.filter(value__event_type=event_type)
+    # ISO strings in UTC sort like the datetimes they hold.
+    if date_from:
+        rows = rows.filter(event_created_at__gte=date_from.isoformat())
+    if date_to:
+        rows = rows.filter(event_created_at__lt=(date_to + timedelta(days=1)).isoformat())
+    return rows.order_by(F("event_created_at").desc(nulls_last=True), "-created_at")
+
+
+def _parse_iso(value):
+    from django.utils.dateparse import parse_datetime
+
+    return parse_datetime(value) if isinstance(value, str) and value else None
+
+
+def smart_event_view(row):
+    """One smart event in the shape of SmartEventSerializer."""
+    value = row.value if isinstance(row.value, dict) else {}
+    meta = row.source_meta if isinstance(row.source_meta, dict) else {}
+    return {
+        "id": row.key,
+        "event_type": value.get("event_type"),
+        "status": value.get("status"),
+        "session_id": (
+            meta["session_id"] if "session_id" in meta
+            else (row.session.session_key if row.session_id else None)
+        ),
+        "execute_at": _parse_iso(value.get("execute_at")),
+        "priority": meta.get("priority"),
+        "payload": value.get("payload") or {},
+        "metadata": meta.get("metadata") or {},
+        "retry_count": meta.get("retry_count"),
+        "last_error": meta.get("last_error"),
+        # Before the first sync with source_meta: the row's own times.
+        "created_at": _parse_iso(meta.get("created_at")) or row.created_at,
+        "updated_at": _parse_iso(meta.get("updated_at")) or row.updated_at,
+    }
 
 
 # --------------------------------------------------------------------------
@@ -451,7 +595,7 @@ def list_user_data_for_agent(user_id, data_type=None, limit=60):
             "value": _truncate(_agent_value(row)),
             "source": row.source,
             "status": row.evidence_status,
-            "editable": row.data_type in EDITABLE_TYPES,
+            "editable": row.data_type in UPDATABLE_TYPES,
             "updated_at": row.updated_at.date().isoformat(),
         }
         for row in rows
@@ -559,6 +703,295 @@ def apply_user_edit(user_id, item_id, new_value, *, remove=False, reason="", ses
         "version": row.version,
         "feedback_id": feedback.pk,
     }
+
+
+# --------------------------------------------------------------------------
+# Add (agent tool)
+# --------------------------------------------------------------------------
+
+# Item types the agent may add during a conversation. Each is written to its
+# source table; the post_save signal mirrors it into UserData.
+ADDABLE_TYPES = {UserDataType.ENTITY_MEMORY, UserDataType.SMART_EVENT}
+SMART_EVENT_TYPES = {"EVENT", "TASK"}
+MAX_EVENT_PAYLOAD_LENGTH = 240
+
+# Entity-memory paths ("category.field") the agent may write, from the one
+# schema the extraction prompts also use (aiflow/workflow/entity_schema.py).
+# identity.preferred_name is accepted but is never stored (clean_entities
+# drops name fields).
+ENTITY_FIELDS = entity_schema.ENTITY_FIELDS
+
+
+def _active_item(user_id, data_type, key):
+    return (
+        UserData.objects.filter(user_id=user_id, data_type=data_type, key=key, is_active=True)
+        .only("pk", "key", "version", "evidence_status")
+        .first()
+    )
+
+
+def add_entity_fact_if_new(user_id, key, value, session=None):
+    """Session-end safety net for a fact KAION did not save during the
+    conversation. Only fills a field that has never held a value, so it cannot
+    overwrite a fact or bring back one the user rejected or removed. Speaking
+    preferences and goals have their own paths. Returns True when saved."""
+    parts = str(key or "").strip().split(".")
+    if len(parts) != 2 or parts[0] in ("speaking", "goals") or parts[1] not in ENTITY_FIELDS.get(parts[0], ()):
+        return False
+    if not isinstance(value, str) or not value.strip() or len(value) > MAX_EDIT_VALUE_LENGTH:
+        return False
+    key = ".".join(parts)
+    if UserData.objects.filter(user_id=user_id, data_type=UserDataType.ENTITY_MEMORY, key=key).exists():
+        return False
+    result = _add_entity_fact(
+        user_id, key, value.strip(), _resolve_session(user_id, session),
+        source=UserDataSource.SESSION_SYNTHESIS, changed_by=UserDataActor.SYSTEM,
+    )
+    return result["success"]
+
+
+def _add_entity_fact(user_id, key, value, session_obj,
+                     source=UserDataSource.MEMORY_EXTRACTOR, changed_by=UserDataActor.USER):
+    from aiflow.core.database.entitys import clean_entities, save_user_entities
+
+    parts = key.split(".")
+    with transaction.atomic():
+        memory = UserEntityMemory.objects.select_for_update().filter(user_id=user_id).first()
+        current = clean_entities(memory.entities if memory else {})
+        with user_data_change(source=source, changed_by=changed_by, session=session_obj):
+            merged = save_user_entities.func(user_id, current, _entity_patch(current, parts, value))
+            # The post_save signal already syncs; this keeps the add recorded
+            # even if the signal's sync failed and was only logged.
+            sync_entity_memory(user_id)
+
+    row = _active_item(user_id, UserDataType.ENTITY_MEMORY, key)
+    if row is None:
+        # Sanitizing dropped it (an invalid speaking value, or a name field).
+        return {"success": False, "reason": "value_rejected"}
+    return {
+        "success": True,
+        "changed": merged != current,
+        "item_id": row.pk,
+        "type": UserDataType.ENTITY_MEMORY,
+        "key": row.key,
+        "version": row.version,
+    }
+
+
+def _session_timezone(session_obj):
+    """The client's IANA zone for this session, or None."""
+    context = getattr(session_obj, "client_time_context", None) or {}
+    tz_name = context.get("timezone") if isinstance(context, dict) else None
+    return tz_name if isinstance(tz_name, str) and tz_name.strip() else None
+
+
+def _add_smart_event(user_id, session, event_type, payload, execute_at, recurrence_key, *,
+                     time_given=True, changed_by=UserDataActor.USER, origin=None):
+    from aiflow.core.managers.smart_event import EVENT_ORIGIN_REALTIME, EventService
+
+    event_type = (event_type or "EVENT").strip().upper()
+    if event_type not in SMART_EVENT_TYPES:
+        return {"success": False, "reason": "invalid_event_type"}
+
+    session_obj = _resolve_session(user_id, session)
+    tz_name = _session_timezone(session_obj)
+    with user_data_change(
+        source=UserDataSource.SMART_EVENT, changed_by=changed_by, session=session_obj,
+    ):
+        event = EventService.emit(
+            user=user_id,
+            session=session_obj,
+            event_type=event_type,
+            payload={"raw": payload[:MAX_EVENT_PAYLOAD_LENGTH]},
+            execute_at=execute_at or None,
+            recurrence_key=recurrence_key or None,
+            tz_name=tz_name,
+            time_given=time_given,
+            origin=origin or EVENT_ORIGIN_REALTIME,
+        )
+        if event is None:
+            return {"success": False, "skipped": True, "reason": "no_valid_future_time"}
+        # Same as the entity path: do not depend on the signal alone.
+        sync_smart_event(event)
+    row = _active_item(user_id, UserDataType.SMART_EVENT, str(event.pk))
+    local_execute_at = event.execute_at.astimezone(EventService._get_user_timezone(event.user, tz_name))
+    deduplicated = getattr(event, "deduplicated", False)
+    result = {
+        "success": True,
+        "changed": not deduplicated,
+        "item_id": row.pk if row else None,
+        "type": UserDataType.SMART_EVENT,
+        "key": str(event.pk),
+        "event_type": event.event_type,
+        "execute_at": event.execute_at.isoformat(),
+        "local_execute_at": local_execute_at.isoformat(),
+        "time_defaulted": bool((event.metadata or {}).get("time_defaulted")),
+        "status": event.status,
+    }
+    if deduplicated:
+        # Already tracked: tell the agent so it updates instead of re-adding.
+        result["duplicate"] = True
+    return result
+
+
+def add_extracted_smart_event(user_id, session, *, value, execute_at, time_given=True,
+                              event_type="EVENT", recurrence_key=""):
+    """Add a plan found by the session-close review (not by the live agent).
+
+    Attributed to the system, and de-duplicated against what the live agent
+    already saved, like any add.
+    """
+    from aiflow.core.managers.smart_event import EVENT_ORIGIN_SESSION_CLOSE
+
+    if not isinstance(value, str) or not value.strip() or len(value) > MAX_EDIT_VALUE_LENGTH:
+        return {"success": False, "reason": "invalid_value"}
+    return _add_smart_event(
+        user_id, session, event_type, value.strip(), execute_at, recurrence_key,
+        time_given=time_given, changed_by=UserDataActor.SYSTEM, origin=EVENT_ORIGIN_SESSION_CLOSE,
+    )
+
+
+def add_user_data_item(user_id, data_type, *, key="", value="", session=None,
+                       event_type="EVENT", execute_at="", recurrence_key="", time_given=True):
+    """Add one item the user stated to their user model.
+
+    entity_memory: key is a "category.field" path and value the fact (a JSON
+    list or object is stored as such). Adding to an existing key replaces it,
+    and the previous value is kept as a version.
+    smart_event: value is the short plan text and execute_at its future time
+    (ISO 8601). A bare date (YYYY-MM-DD) or time_given=False sets it to 09:00
+    local time on that day. A missing or past time writes nothing; the same
+    plan on the same day returns the existing one with duplicate=True.
+    """
+    if data_type not in ADDABLE_TYPES:
+        return {"success": False, "reason": "unsupported_data_type"}
+    if not isinstance(value, str) or not value.strip() or len(value) > MAX_EDIT_VALUE_LENGTH:
+        return {"success": False, "reason": "invalid_value"}
+    value = value.strip()
+
+    if data_type == UserDataType.SMART_EVENT:
+        return _add_smart_event(
+            user_id, session, event_type, value, execute_at, recurrence_key, time_given=time_given,
+        )
+
+    requested_key = (key or "").strip()
+    key = entity_schema.resolve_key(requested_key)
+    if key is None:
+        # Give the model the valid keys so it can retry with one of them.
+        return {"success": False, "reason": "unsupported_key",
+                "valid_keys": entity_schema.key_list()}
+    if key != requested_key:
+        logger.info("add_user_data key %s mapped to %s", requested_key, key)
+
+    parsed = _parse_edit_value(value)
+    if key == "speaking.avoid_topics" and isinstance(parsed, str):
+        parsed = [topic.strip() for topic in parsed.split(",") if topic.strip()]
+    return _add_entity_fact(user_id, key, parsed, _resolve_session(user_id, session))
+
+
+# --------------------------------------------------------------------------
+# Update (agent tool)
+# --------------------------------------------------------------------------
+
+SMART_EVENT_STATUSES = {"pending", "completed", "cancelled"}
+REMINDER_SETTINGS = {"on", "off"}
+
+
+def resolve_item(user_id, item_ref):
+    """The UserData row an agent reference points at: its item_id, or a smart
+    event id (the "id" in USER UPCOMING EVENTS, which is the item's key)."""
+    ref = str(item_ref or "").strip()
+    if not ref:
+        return None
+    rows = UserData.objects.filter(user_id=user_id)
+    if ref.isdigit():
+        return rows.filter(pk=int(ref)).first()
+    return rows.filter(data_type=UserDataType.SMART_EVENT, key=ref).first()
+
+
+def update_smart_event_item(user_id, row, *, new_value="", remove=False, status="", execute_at="",
+                            remind_at="", reminders="", outcome="", reason="", session=None):
+    """Change an existing smart event in place: never creates a new one.
+
+    execute_at moves the plan itself; remind_at only sets when to bring it up.
+    remove=True is the same as status="cancelled".
+    """
+    from aiflow.core.managers.smart_event import EventService
+
+    status = "cancelled" if remove else (status or "").strip().lower()
+    reminders = (reminders or "").strip().lower()
+    new_value = (new_value or "").strip()
+    outcome = (outcome or "").strip()
+    execute_at = (execute_at or "").strip()
+    remind_at = (remind_at or "").strip()
+
+    if status and status not in SMART_EVENT_STATUSES:
+        return {"success": False, "reason": "invalid_status"}
+    if reminders and reminders not in REMINDER_SETTINGS:
+        return {"success": False, "reason": "invalid_reminders"}
+    if len(new_value) > MAX_EVENT_PAYLOAD_LENGTH:
+        return {"success": False, "reason": "invalid_value"}
+    if not any((status, reminders, new_value, outcome, execute_at, remind_at)):
+        return {"success": False, "reason": "nothing_to_update"}
+
+    event = SmartEvent.objects.filter(pk=row.key, user_id=user_id).first()
+    if event is None:
+        return {"success": False, "reason": "item_not_found"}
+    previous_execute_at = event.execute_at
+    previous_remind_at = (event.metadata or {}).get("remind_at")
+
+    session_obj = _resolve_session(user_id, session)
+    with transaction.atomic(), user_data_change(
+        source=UserDataSource.SMART_EVENT, changed_by=UserDataActor.USER, reason=reason, session=session_obj,
+    ):
+        event = EventService.update_status(
+            event.pk,
+            status or None,
+            reason or None,
+            execute_at or None,
+            new_value or None,
+            outcome=outcome or None,
+            remind_at=remind_at or None,
+            reminders=reminders or None,
+            user=user_id,
+        )
+        if event is None:
+            return {"success": False, "reason": "item_not_found"}
+        sync_smart_event(event)
+
+    result = {
+        "success": True,
+        "item_id": row.pk,
+        "event_id": str(event.pk),
+        "status": event.status,
+        "execute_at": event.execute_at.isoformat() if event.execute_at else None,
+        "time_defaulted": bool((event.metadata or {}).get("time_defaulted")),
+    }
+    # EventService silently ignores a time that is missing, unparseable or
+    # already past. Say so, so the agent does not believe the plan moved.
+    if execute_at and event.execute_at == previous_execute_at:
+        result["execute_at_ignored"] = "no_valid_future_time"
+    if remind_at and (event.metadata or {}).get("remind_at") == previous_remind_at:
+        result["remind_at_ignored"] = "no_valid_future_time"
+    if status == "pending" and event.status != "pending":
+        result["status_ignored"] = "an expired plan reopens only with a new future execute_at"
+    return result
+
+
+def update_user_data_item(user_id, item_ref, *, new_value="", remove=False, reason="", session=None,
+                          status="", execute_at="", remind_at="", reminders="", outcome=""):
+    """Agent update of one existing item: an entity fact or a smart event."""
+    row = resolve_item(user_id, item_ref)
+    if row is None:
+        return {"success": False, "reason": "item_not_found"}
+    if not row.is_active:
+        return {"success": False, "reason": "item_archived"}
+    if row.data_type == UserDataType.SMART_EVENT:
+        return update_smart_event_item(
+            user_id, row, new_value=new_value, remove=remove, status=status, execute_at=execute_at,
+            remind_at=remind_at, reminders=reminders, outcome=outcome, reason=reason, session=session,
+        )
+    return apply_user_edit(user_id, row.pk, new_value, remove=remove, reason=reason, session=session)
 
 
 def record_feedback(user_id, item_id, feedback_type, *, comment="", aspect="", suggested_value=None,

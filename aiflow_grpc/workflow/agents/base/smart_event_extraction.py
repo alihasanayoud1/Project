@@ -3,15 +3,15 @@ conversation that the live agent did not save."""
 
 import json
 import logging
-import os
 import re
 
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.core.database.tokens import save_response_token_usage
 from aiflow.workflow.prompts.base.smart_event_extraction_prompt import BASE_PROMPT
 
 logger = logging.getLogger(__name__)
 
-MODEL = os.getenv("MODEL")
+MODEL = TEXT_MODEL
 MAX_CONVERSATION_CHARS = 24000
 MAX_EVENTS = 5
 EVENT_TYPES = {"EVENT", "TASK"}

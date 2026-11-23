@@ -408,6 +408,22 @@ class UserEntityMemoryFilterSerializer(serializers.Serializer):
         return value
 
 
+class SmartEventUserDataSerializer(serializers.Serializer):
+    """Same output as SmartEventSerializer, from user_data.smart_event_view()."""
+    id = serializers.CharField()
+    event_type = serializers.CharField()
+    status = serializers.CharField()
+    session_id = serializers.CharField(allow_null=True)
+    execute_at = serializers.DateTimeField(allow_null=True)
+    priority = serializers.IntegerField(allow_null=True)
+    payload = serializers.JSONField()
+    metadata = serializers.JSONField()
+    retry_count = serializers.IntegerField(allow_null=True)
+    last_error = serializers.CharField(allow_null=True)
+    created_at = serializers.DateTimeField()
+    updated_at = serializers.DateTimeField()
+
+
 class SmartEventSerializer(serializers.ModelSerializer):
     session_id = serializers.CharField(source="session.session_key", default=None, read_only=True)
 

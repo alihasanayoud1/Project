@@ -4,7 +4,12 @@ from agents.realtime import RealtimeAgent
 from aiflow.workflow.tools.end_tools import end_session
 from aiflow.workflow.tools.guardrails_tool import get_best_guardrail, apply_guardrail
 from aiflow.workflow.tools.kpi_feedback_tool import record_kpi_feedback
-from aiflow.workflow.tools.user_data_tool import get_user_data, update_user_data, record_user_data_feedback
+from aiflow.workflow.tools.user_data_tool import (
+    add_user_data,
+    get_user_data,
+    record_user_data_feedback,
+    update_user_data,
+)
 
 from aiflow.workflow.tools.search_tool import search_conversation_memory, search_knowledge_base
 from aiflow.workflow.tools.game_tools import fetch_game, submit_game
@@ -29,9 +34,21 @@ from aiflow.workflow.prompts.realtime.smart_event import SMART_EVENT_FOLLOW_UP
 from aiflow.workflow.prompts.realtime.nps_kpi import NPS_KPI_SECTION
 from aiflow.workflow.prompts.realtime.trait_focus import build_trait_focus_prompt
 from aiflow.workflow.prompts.realtime.text_channel import apply_text_modality
+from aiflow.workflow.prompts.enneagram_hypotheses import render_enneagram_hypotheses
+from aiflow.workflow.prompts.measured_profile import render_insight_guidance, render_measured_profile
+from aiflow.core.managers.prompt_priority import (
+    PROTECTED_PRIORITY,
+    PriorityRules,
+    annotate_priorities,
+    entities_without,
+    model_without,
+    pinned_item_ids,
+    prompt_units,
+)
 from aiflow.workflow.prompts.realtime.user_model import (
     INITIAL_SYNTHESIS,
     USER_MODEL_RULES,
+    MAX_LINES_PER_SECTION,
     render_opening_decision,
     render_user_model,
 )
@@ -249,8 +266,11 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
                   skip_welcome=False, user_entities=None, user_kpi: str = "", previous_session_analysis=None,
                   guardrail_taxonomy="", user_timezone: str = "UTC", layer_data=None,
                   current_time_context=None, previous_session_at=None,
-                  session_context=None,
+                  session_context=None, reduction_report: dict | None = None,
+                  modality: str = "voice",
                   ) -> str:
+    """reduction_report, when given, is filled in place with what was cut to
+    fit MAX_PROMPT_TOKENS (same shape as in aiflow, see record_prompt_reduction)."""
     session_context = session_context or {}
     try:
         user_tz = ZoneInfo(user_timezone or "UTC")
@@ -271,6 +291,38 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         f"PREVIOUS SESSION STARTED: {previous_session_at or 'unknown'}"
     )
 
+    # Every user-model item, entity fact and profile block has a priority
+    # (prompt_priority, UserDataDefinition); over the limit the lowest go first.
+    user_model_data = session_context.get("model")
+    pinned = pinned_item_ids(session_context.get("opening"))
+    rules = PriorityRules(session_context.get("priority_rules"))
+    annotate_priorities(user_model_data, pinned, rules)
+    rendered_blocks = {
+        "measured_profile": render_measured_profile(session_context.get("profile")),
+        "enneagram": render_enneagram_hypotheses(session_context.get("enneagram")),
+        "insight_guidance": render_insight_guidance(
+            session_context.get("insight"),
+            offer_pending=bool(session_context.get("offer_initial_synthesis")),
+        ),
+    }
+
+    def render_user_model_text(dropped) -> str:
+        return "\n\n".join(
+            block for block in (
+                render_user_model(model_without(user_model_data, dropped)),
+                *(text for name, text in rendered_blocks.items() if f"block:{name}" not in dropped),
+            ) if block
+        )
+
+    priority_units = prompt_units(
+        user_model_data,
+        split_entities(user_entities)[0] if isinstance(user_entities, dict) else {},
+        rules=rules,
+        pinned=pinned,
+        blocks=[name for name, text in rendered_blocks.items() if text],
+        max_per_bucket=MAX_LINES_PER_SECTION,
+    )
+
     prompt_data = {
         "last_summary": last_summary,
         "other_summaries": other_summaries,
@@ -280,7 +332,8 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         "trait_focus_data": trait_focus_data,
         "smart_events": smart_events,
         "user_kpi": user_kpi,
-        "user_model": render_user_model(session_context.get("model")),
+        "user_model": render_user_model_text(frozenset()),
+        "user_entities": user_entities,
     }
     opening_decision = (
         "" if str(new_user).lower() == "true"
@@ -332,12 +385,12 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
             current_timezone=current_timezone,
         )
 
-        return BASE.format(
+        text = BASE.format(
             CURRENT_TIME_CONTEXT=current_time_block,
             user_id=user_id,
             session_id=session_id,
             KAION_DESCRPTION=KAION_DESCRPTION,
-            USER_ENTITIES=format_entities(user_entities),
+            USER_ENTITIES=format_entities(prompt_data["user_entities"]),
             USER_MODEL=prompt_data["user_model"],
             INITIAL_SYNTHESIS=initial_synthesis,
             SPEAKING_PREFERENCE=render_speaking(user_entities or {}),
@@ -356,27 +409,103 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
             SMART_EVENT_FOLLOW_UP=smart_event_follow_block,
             RESUME_BLOCK=resume_block,
         )
+        # Text chat adapts the prompt here, so the token count (and every cut)
+        # includes it and the final prompt stays within MAX_PROMPT_TOKENS.
+        return apply_text_modality(text) if modality == "text" else text
 
     prompt = render_prompt()
-    if MAX_PROMPT_TOKENS <= 0 or _count_tokens(prompt) <= MAX_PROMPT_TOKENS:
+    prompt_tokens = initial_tokens = _count_tokens(prompt)
+    report = reduction_report if reduction_report is not None else {}
+    report.clear()
+    report.update({
+        "reduced": False, "failed": False, "token_limit": MAX_PROMPT_TOKENS,
+        "initial_tokens": initial_tokens, "final_tokens": initial_tokens,
+        "removed_tokens": 0, "removed_data": [], "steps": [],
+    })
+    if MAX_PROMPT_TOKENS <= 0 or prompt_tokens <= MAX_PROMPT_TOKENS:
         return prompt
 
-    initial_tokens = _count_tokens(prompt)
+    def record_step(step, fields):
+        report["steps"].append(step)
+        for field in fields:
+            if field not in report["removed_data"]:
+                report["removed_data"].append(field)
+        report.update(reduced=True, final_tokens=prompt_tokens, removed_tokens=initial_tokens - prompt_tokens)
 
     def apply_reduction(field: str, value, reason: str) -> bool:
-        nonlocal prompt
+        nonlocal prompt, prompt_tokens
         if prompt_data[field] == value:
-            return _count_tokens(prompt) <= MAX_PROMPT_TOKENS
+            return prompt_tokens <= MAX_PROMPT_TOKENS
+        before_value, tokens_before = prompt_data[field], prompt_tokens
         prompt_data[field] = value
         prompt = render_prompt()
+        prompt_tokens = _count_tokens(prompt)
+        step = {"reason": reason, "data": field, "tokens_before": tokens_before,
+                "tokens_after": prompt_tokens, "removed_tokens": tokens_before - prompt_tokens}
+        if isinstance(before_value, (list, tuple)):
+            step["items_before"] = len(before_value)
+            step["items_after"] = len(value) if isinstance(value, (list, tuple)) else 0
+        record_step(step, [field])
         logger.warning(
             "GeneralAgent prompt reduced (session_id=%s reason=%s tokens=%s limit=%s)",
             session_id,
             reason,
-            _count_tokens(prompt),
+            prompt_tokens,
             MAX_PROMPT_TOKENS,
         )
-        return _count_tokens(prompt) <= MAX_PROMPT_TOKENS
+        return prompt_tokens <= MAX_PROMPT_TOKENS
+
+    dropped_units = set()
+
+    def trim_by_priority(candidates, reason: str) -> bool:
+        """Drops the fewest of `candidates` (lowest priority first) that makes
+        the prompt fit, or all of them. User model and entities are cut
+        together, in one priority order."""
+        nonlocal prompt, prompt_tokens
+        candidates = [unit for unit in candidates if unit.id not in dropped_units]
+        if not candidates:
+            return prompt_tokens <= MAX_PROMPT_TOKENS
+        tokens_before = prompt_tokens
+
+        def render_without(count):
+            dropped = frozenset(dropped_units | {unit.id for unit in candidates[:count]})
+            prompt_data["user_model"] = render_user_model_text(dropped)
+            prompt_data["user_entities"] = entities_without(user_entities, dropped)
+            text = render_prompt()
+            return text, _count_tokens(text)
+
+        # Fewer dropped never means fewer tokens: bisect for the smallest count.
+        text, tokens = render_without(len(candidates))
+        count = len(candidates)
+        if tokens <= MAX_PROMPT_TOKENS:
+            low, high = 1, len(candidates)
+            while low < high:
+                middle = (low + high) // 2
+                if render_without(middle)[1] <= MAX_PROMPT_TOKENS:
+                    high = middle
+                else:
+                    low = middle + 1
+            count = low
+            text, tokens = render_without(count)
+        removed = candidates[:count]
+        dropped_units.update(unit.id for unit in removed)
+        prompt, prompt_tokens = text, tokens
+        fields = [field for field, kinds in (("user_model", ("item", "block")), ("user_entities", ("entity",)))
+                  if any(unit.kind in kinds for unit in removed)]
+        record_step({
+            "reason": reason, "data": "user_model",
+            "tokens_before": tokens_before, "tokens_after": prompt_tokens,
+            "removed_tokens": tokens_before - prompt_tokens,
+            "items_before": len(candidates), "items_after": len(candidates) - count,
+            "max_removed_priority": max(unit.priority for unit in removed),
+            "removed": [{"unit": unit.id, "label": unit.label, "priority": unit.priority} for unit in removed[:50]],
+        }, fields)
+        logger.warning(
+            "GeneralAgent prompt reduced (session_id=%s reason=%s units=%s/%s max_priority=%s tokens=%s limit=%s)",
+            session_id, reason, count, len(candidates),
+            max(unit.priority for unit in removed), prompt_tokens, MAX_PROMPT_TOKENS,
+        )
+        return prompt_tokens <= MAX_PROMPT_TOKENS
 
     # Keep the latest summary; older summaries are the first data removed.
     reductions = (
@@ -384,11 +513,18 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         ("welcome_history", "", "drop_previous_welcome_messages"),
         ("previous_session_analysis", None, "drop_recurring_themes"),
         ("trait_focus_data", "", "drop_trait_context"),
-        ("user_model", "", "drop_user_model"),
     )
     for field, value, reason in reductions:
         if apply_reduction(field, value, reason):
             return prompt
+
+    # User model items, entity facts and profile blocks below
+    # PROTECTED_PRIORITY, the lowest first and only as many as needed.
+    if trim_by_priority(
+        [unit for unit in priority_units if unit.priority < PROTECTED_PRIORITY],
+        f"trim_by_priority_below_{PROTECTED_PRIORITY}",
+    ):
+        return prompt
 
     events = prompt_data["smart_events"]
     if isinstance(events, (list, tuple)) and events:
@@ -415,7 +551,12 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
     if apply_reduction("user_kpi", "", "drop_kpi_context"):
         return prompt
 
-    final_tokens = _count_tokens(prompt)
+    # Last resort: the protected units too (goals, the opening thread, fixed facts).
+    if trim_by_priority(priority_units, "trim_by_priority_all"):
+        return prompt
+
+    final_tokens = prompt_tokens
+    report["failed"] = True
     logger.error(
         "GeneralAgent prompt remains over configured limit after data reduction "
         "(session_id=%s initial_tokens=%s final_tokens=%s limit=%s); "
@@ -430,8 +571,7 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
 
 def build_prompt(*args, modality: str = "voice", **kwargs) -> str:
     """GeneralAgent system prompt. modality="text" adapts it for text chat."""
-    prompt = _build_prompt(*args, **kwargs)
-    return apply_text_modality(prompt) if modality == "text" else prompt
+    return _build_prompt(*args, modality=modality, **kwargs)
 
 
 class GeneralAgent(RealtimeAgent):
@@ -460,6 +600,10 @@ class GeneralAgent(RealtimeAgent):
         self.previous_session_at = agent_input.get("previous_session_at")
         self.modality = agent_input.get("modality", "voice")
         self.session_context = agent_input.get("session_context") or {}
+        # Filled by build_prompt with what was cut to fit the token limit;
+        # shared through agent_input so the session manager can store it.
+        self.prompt_reduction = {}
+        agent_input["prompt_reduction"] = self.prompt_reduction
 
         print("========== get_starting_agent ==========")
         print("current_session_history:")
@@ -470,7 +614,7 @@ class GeneralAgent(RealtimeAgent):
         self.additional_tools = [end_session, get_best_guardrail, apply_guardrail,
                                   search_conversation_memory, search_knowledge_base, fetch_game, submit_game,
                                   fetch_topic, submit_answer, record_kpi_feedback,
-                                  get_user_data, update_user_data, record_user_data_feedback]
+                                  get_user_data, add_user_data, update_user_data, record_user_data_feedback]
 
         if ENABLE_SMARTEVENT:
             self.additional_tools.extend([
@@ -495,6 +639,7 @@ class GeneralAgent(RealtimeAgent):
                 layer_data=self.agent_input,
                 modality=self.modality,
                 session_context=self.session_context,
+                reduction_report=self.prompt_reduction,
             ),
             tools=self.additional_tools
         )
@@ -526,6 +671,7 @@ class GeneralAgent(RealtimeAgent):
             layer_data=self.agent_input,
             modality=self.modality,
             session_context=self.session_context,
+            reduction_report=self.prompt_reduction,
         )
 
     def set_login(self, last_summary, other_summaries):
@@ -550,6 +696,7 @@ class GeneralAgent(RealtimeAgent):
             layer_data=self.agent_input,
             modality=self.modality,
             session_context=self.session_context,
+            reduction_report=self.prompt_reduction,
         )
 
     def set_resume(self, current_session_history=None):
@@ -577,4 +724,5 @@ class GeneralAgent(RealtimeAgent):
             layer_data=self.agent_input,
             modality=self.modality,
             session_context=self.session_context,
+            reduction_report=self.prompt_reduction,
         )

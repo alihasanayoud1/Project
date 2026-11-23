@@ -9,7 +9,6 @@ from django.utils import timezone
 
 from aiflow.models import Answer, Guardrail, History, Log, TopicCategory, UserSession
 from aiflow.utils.embeddings import get_embedding_async
-from aiflow.workflow.agents.base.memory import EntityMemory
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -237,16 +236,9 @@ async def save_message(
 
     embedding_vector = await get_embedding_async(f"{question} {answer}")
 
-    try:
-        entity_memory = EntityMemory(user_id)
-        await entity_memory.predict(question)
-
-    except Exception:
-        logger.warning(
-            "[save_message] Entity memory update failed for user %s",
-            user_id,
-        )
-
+    # User facts are no longer extracted from every message; the agent adds
+    # them itself with the add_user_data tool (and the session-end synthesis
+    # catches what it missed).
     history_id = await _write_history(
         user_id=user_id,
         session_key=session_key,

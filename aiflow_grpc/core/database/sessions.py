@@ -2,6 +2,7 @@ from django.utils import timezone
 from channels.db import database_sync_to_async
 from django.utils.timezone import now
 from django.contrib.auth.models import User
+from django.db import transaction
 from django.db.models import Max
 from datetime import timedelta
 import logging
@@ -339,6 +340,175 @@ def close_session_db(session_key: str, summary_text: str | None, summary_anylsis
         "session_summary",
         "session_analyze"
     ])
+
+
+FOLLOW_UP_HISTORY_SESSIONS = 50
+
+
+def record_opening_decision(session_key, opening, *, new_user=False, decided_at=None) -> bool:
+    """Keep this session's opening decision and its scores. The first decision
+    stands: a reconnect never overwrites it. Never raises, because the session
+    must start even if this cannot be saved."""
+    decided_at = decided_at or timezone.now()
+    try:
+        with transaction.atomic():
+            session = (
+                UserSession.objects.select_for_update()
+                .filter(session_key=session_key)
+                .only("id", "session_metadata")
+                .first()
+            )
+            if session is None:
+                return False
+            metadata = session.session_metadata if isinstance(session.session_metadata, dict) else {}
+            if "opening_decision" in metadata:
+                return False
+            metadata["opening_decision"] = {
+                **(opening or {}),
+                "new_user": bool(new_user),
+                "decided_at": decided_at.isoformat(),
+            }
+            session.session_metadata = metadata
+            session.save(update_fields=["session_metadata"])
+        return True
+    except Exception:
+        logger.exception("Could not save the opening decision (session_key=%s)", session_key)
+        return False
+
+
+def record_session_detail(session_key, key, value) -> bool:
+    """Keep one detail of how this session was set up under
+    session_metadata[key]. The first value stands: a reconnect never
+    overwrites it. Never raises, because the session must start anyway."""
+    try:
+        with transaction.atomic():
+            session = (
+                UserSession.objects.select_for_update()
+                .filter(session_key=session_key)
+                .only("id", "session_metadata")
+                .first()
+            )
+            if session is None:
+                return False
+            metadata = session.session_metadata if isinstance(session.session_metadata, dict) else {}
+            if key in metadata:
+                return False
+            metadata[key] = value
+            session.session_metadata = metadata
+            session.save(update_fields=["session_metadata"])
+        return True
+    except Exception:
+        logger.exception("Could not save session detail %s (session_key=%s)", key, session_key)
+        return False
+
+
+PROMPT_STARTS_KEPT = 10
+
+
+def record_prompt_start(session_key, tries, *, event="connect", started_at=None) -> bool:
+    """Keep which session-start tries ran and what the provider answered:
+    each try's prompt version, whether data was trimmed, our token count, the
+    provider's verdict and, when it refused, the count it reported. Appended
+    under session_metadata["prompt_starts"] (last PROMPT_STARTS_KEPT kept).
+    Never raises, because the session must start anyway."""
+    started_at = started_at or timezone.now()
+    try:
+        with transaction.atomic():
+            session = (
+                UserSession.objects.select_for_update()
+                .filter(session_key=session_key)
+                .only("id", "session_metadata")
+                .first()
+            )
+            if session is None:
+                return False
+            metadata = session.session_metadata if isinstance(session.session_metadata, dict) else {}
+            starts = list(metadata.get("prompt_starts") or [])
+            starts.append({"event": event, "started_at": started_at.isoformat(), "tries": list(tries)})
+            metadata["prompt_starts"] = starts[-PROMPT_STARTS_KEPT:]
+            session.session_metadata = metadata
+            session.save(update_fields=["session_metadata"])
+        return True
+    except Exception:
+        logger.exception("Could not save the prompt start (session_key=%s)", session_key)
+        return False
+
+
+PROMPT_REDUCTION_MAX_BUILDS = 10
+
+
+def record_prompt_reduction(session_key, report, *, event="connect", mode=None, built_at=None) -> bool:
+    """Keep what this session's prompt build cut to fit the token limit.
+
+    Writes only when something was cut (or the build failed), so a prompt
+    that fits costs no write. A session can build its prompt more than once
+    (reconnects, provider rebuilds); each cut build is appended to "builds"
+    (last PROMPT_REDUCTION_MAX_BUILDS kept) and the top-level totals cover
+    all of them. Never raises, because the session must start anyway.
+    """
+    if not isinstance(report, dict) or not (report.get("reduced") or report.get("failed")):
+        return False
+    built_at = built_at or timezone.now()
+    build = {
+        **report,
+        "event": event,
+        "mode": mode,
+        "built_at": built_at.isoformat(),
+    }
+    try:
+        with transaction.atomic():
+            session = (
+                UserSession.objects.select_for_update()
+                .filter(session_key=session_key)
+                .only("id", "prompt_reduction")
+                .first()
+            )
+            if session is None:
+                return False
+            current = session.prompt_reduction if isinstance(session.prompt_reduction, dict) else {}
+            builds = [*(current.get("builds") or []), build][-PROMPT_REDUCTION_MAX_BUILDS:]
+
+            removed_data = list(current.get("removed_data") or [])
+            for field in report.get("removed_data") or []:
+                if field not in removed_data:
+                    removed_data.append(field)
+
+            session.prompt_reduction = {
+                "reduced": True,
+                "failed": bool(current.get("failed")) or bool(report.get("failed")),
+                "reduced_builds": int(current.get("reduced_builds") or 0) + 1,
+                "token_limit": report.get("token_limit"),
+                "max_initial_tokens": max(
+                    int(current.get("max_initial_tokens") or 0), int(report.get("initial_tokens") or 0),
+                ),
+                "max_removed_tokens": max(
+                    int(current.get("max_removed_tokens") or 0), int(report.get("removed_tokens") or 0),
+                ),
+                "removed_data": removed_data,
+                "last_reduced_at": build["built_at"],
+                "builds": builds,
+            }
+            session.save(update_fields=["prompt_reduction"])
+        return True
+    except Exception:
+        logger.exception("Could not save the prompt reduction (session_key=%s)", session_key)
+        return False
+
+
+def recent_opening_decisions(user_id, *, exclude_session_key=None, limit=FOLLOW_UP_HISTORY_SESSIONS):
+    """The opening decisions of the user's latest sessions, newest first.
+    Returns [] on failure, so an opening can still be chosen."""
+    try:
+        sessions = UserSession.objects.filter(
+            user_id=user_id, session_metadata__has_key="opening_decision",
+        )
+        if exclude_session_key:
+            sessions = sessions.exclude(session_key=exclude_session_key)
+        rows = sessions.order_by("-created_at").values_list("session_metadata", flat=True)[:limit]
+        return [row["opening_decision"] for row in rows]
+    except Exception:
+        logger.exception("Could not load earlier opening decisions (user_id=%s)", user_id)
+        return []
 
 
 def save_session_analysis_sync(session_key: str, summary_analysis: dict | None):

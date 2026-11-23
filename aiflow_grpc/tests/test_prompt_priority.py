@@ -124,7 +124,8 @@ class BuildPromptTrimTest(SimpleTestCase):
         from aiflow.workflow.agents.realtime import general_agent
 
         report = {}
-        with mock.patch.object(general_agent, "_prompt_token_limit", return_value=limit):
+        # gRPC: the limit is the MAX_PROMPT_TOKENS constant.
+        with mock.patch.object(general_agent, "MAX_PROMPT_TOKENS", limit):
             prompt = general_agent._build_prompt(
                 "1", "s1", user_entities=entities, session_context=session_context,
                 reduction_report=report, skip_welcome=True,
@@ -145,8 +146,10 @@ class BuildPromptTrimTest(SimpleTestCase):
     def test_trims_lowest_first_and_only_as_needed(self):
         from aiflow.workflow.agents.realtime import general_agent
 
-        base = general_agent._build_prompt("1", "s1", session_context=self._context(patterns=()),
-                                           skip_welcome=True, user_entities={}, trim=False)
+        # MAX_PROMPT_TOKENS <= 0 means no limit: the whole prompt.
+        with mock.patch.object(general_agent, "MAX_PROMPT_TOKENS", 0):
+            base = general_agent._build_prompt("1", "s1", session_context=self._context(patterns=()),
+                                               skip_welcome=True, user_entities={})
         # Room for the goal and about two and a half of the six patterns.
         prompt, report = self._build(general_agent._count_tokens(base) + 5000, self._context(), {})
         self.assertIn("GOAL_KEEP", prompt)
@@ -182,3 +185,54 @@ class CatalogTest(SimpleTestCase):
                 self.assertEqual(entity_priority(path), entity_priority(path, rules), path)
         for name, priority in BLOCK_PRIORITY.items():
             self.assertEqual(prompt_units({}, {}, blocks=[name], rules=rules)[0].priority, priority)
+
+
+class BuildPromptEntitiesTrimTest(SimpleTestCase):
+    """gRPC: entity facts are trimmed in the same priority order, and the
+    report says what went."""
+
+    def test_dynamic_facts_go_before_fixed_ones(self):
+        from aiflow.workflow.agents.realtime import general_agent
+
+        filler = "word " * 1500
+        entities = {
+            "identity": {"birth_year": 1990, "nationality": "FIXED_KEEP " + filler},
+            "current": {"projects": "DYNAMIC_GO " + filler},
+        }
+        with mock.patch.object(general_agent, "MAX_PROMPT_TOKENS", 0):
+            full = general_agent._build_prompt("1", "s1", session_context={}, skip_welcome=True,
+                                               user_entities=entities)
+        report = {}
+        with mock.patch.object(general_agent, "MAX_PROMPT_TOKENS", general_agent._count_tokens(full) - 500):
+            prompt = general_agent._build_prompt("1", "s1", session_context={}, skip_welcome=True,
+                                                 user_entities=entities, reduction_report=report)
+        self.assertIn("FIXED_KEEP", prompt)
+        self.assertNotIn("DYNAMIC_GO", prompt)
+        self.assertTrue(report["reduced"])
+        self.assertIn("user_entities", report["removed_data"])
+
+
+class TextModalityLimitTest(SimpleTestCase):
+    """gRPC sessions are text: the text-channel prompt is counted before any
+    cut, so the final prompt never goes over MAX_PROMPT_TOKENS."""
+
+    def test_final_text_prompt_stays_within_the_limit(self):
+        from aiflow.workflow.agents.realtime import general_agent
+
+        context = {"model": {"provisional": [
+            _item(i, text=f"pattern {i} " + "word " * 60) for i in range(8)
+        ], "unknown": [], "validated": [], "open_loops": [], "profile": []}, "opening": {}}
+        entities = {"current": {name: "word " * 80 for name in ("projects", "stressors", "challenges")}}
+        with mock.patch.object(general_agent, "MAX_PROMPT_TOKENS", 0):
+            full = general_agent._count_tokens(general_agent.build_prompt(
+                "1", "s1", session_context=context, user_entities=entities, modality="text"))
+        for cut in (40, 120, 300, 600):
+            limit = full - cut
+            report = {}
+            with mock.patch.object(general_agent, "MAX_PROMPT_TOKENS", limit):
+                prompt = general_agent.build_prompt(
+                    "1", "s1", session_context=context, user_entities=entities,
+                    modality="text", reduction_report=report)
+            self.assertLessEqual(general_agent._count_tokens(prompt), limit, f"cut={cut}")
+            self.assertTrue(prompt.startswith(general_agent.apply_text_modality("").strip()[:40]))
+            self.assertEqual(report["final_tokens"], general_agent._count_tokens(prompt))

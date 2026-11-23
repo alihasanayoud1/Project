@@ -53,6 +53,7 @@ from aiflow.serializers import (
     SessionTopicsSerializer,
     SmartEventFilterSerializer,
     SmartEventSerializer,
+    SmartEventUserDataSerializer,
     UserEntityMemoryFilterSerializer,
     ANALYSIS_MAP,
     ALL_ANALYSIS_KEYS,
@@ -74,6 +75,7 @@ from channels.layers import get_channel_layer
 
 from aiflow.core.database.users import create_user, update_user, delete_user
 from aiflow.core.database.entitys import clean_entities
+from aiflow.core.database.user_data import entity_memory_view, smart_event_rows, smart_event_view
 from aiflow.consumers.utils.ws_auth import (
     AUTH_ADMIN_TOKEN,
     extract_admin_token,
@@ -606,26 +608,15 @@ class SmartEventsAPI(APIView):
         date_from = validated.get("date_from")
         date_to = validated.get("date_to")
 
-        events = (
-            SmartEvent.objects.filter(user_id=user_id)
-            .select_related("session")
-            .order_by("-created_at")
+        # Read from UserData (the mirror of SmartEvent), same response shape.
+        events = smart_event_rows(
+            user_id, session_id=session_id, status=status_filter, event_type=event_type,
+            date_from=date_from, date_to=date_to,
         )
-
-        if session_id:
-            events = events.filter(session__session_key=session_id)
-        if status_filter:
-            events = events.filter(status=status_filter)
-        if event_type:
-            events = events.filter(event_type=event_type)
-        if date_from:
-            events = events.filter(created_at__date__gte=date_from)
-        if date_to:
-            events = events.filter(created_at__date__lte=date_to)
 
         paginator = SessionPagination()
         result_page = paginator.paginate_queryset(events, request)
-        serializer = SmartEventSerializer(result_page, many=True)
+        serializer = SmartEventUserDataSerializer([smart_event_view(row) for row in result_page], many=True)
         return paginator.get_paginated_response(serializer.data)
 
 class UserEntityMemoryAPI(APIView):
@@ -652,12 +643,13 @@ class UserEntityMemoryAPI(APIView):
         serializer.is_valid(raise_exception=True)
         user_id = serializer.validated_data["user_id"]
 
-        memory = UserEntityMemory.objects.filter(user_id=user_id).first()
+        # Read from UserData (the mirror of UserEntityMemory), same response shape.
+        entities, updated_at = entity_memory_view(user_id)
 
         return Response({
             "user_id": user_id,
-            "entities": clean_entities(memory.entities) if memory else {},
-            "updated_at": memory.updated_at if memory else None,
+            "entities": entities,
+            "updated_at": updated_at,
         })
 
 def health_check(request):

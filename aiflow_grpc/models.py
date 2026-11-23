@@ -1,6 +1,7 @@
 from django.contrib.auth.models import User
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.core.validators import MaxValueValidator
 from django.utils.timezone import now
 from pgvector.django import HnswIndex, VectorField, IvfflatIndex
 import uuid
@@ -104,9 +105,22 @@ class Question(models.Model):
     def __str__(self):
         return f"Question: {self.question_text}, Options: {self.answers}"
 
+class AnalysisSource(models.TextChoices):
+    DAILY = "daily", "Daily cron (batch)"
+    SESSION = "session", "Session close"
+
+
 class Analysis(models.Model):
     user = models.ForeignKey(User,on_delete=models.CASCADE,related_name="analyses",null=True,blank=True,default=None,)
     name = models.CharField(max_length=50)
+    source = models.CharField(
+        max_length=10,
+        choices=AnalysisSource.choices,
+        default=AnalysisSource.DAILY,
+        db_index=True,
+        help_text="daily = nightly batch cron over all the day's sessions; "
+                  "session = run once for a single session when it closes.",
+    )
     response = models.JSONField(null=True, blank=True, default=dict)
     response2 = models.CharField(null=True, blank=True)
 
@@ -154,8 +168,19 @@ class UserSession(models.Model):
         help_text="Session-end user-model update: facts, observations, hypotheses, validations, "
                   "rejections, goal changes, progress, open loops.",
     )
-    analyses = models.ManyToManyField(Analysis, related_name='sessions', blank=True) 
+    session_metadata = models.JSONField(
+        null=True, blank=True, default=dict,
+        help_text="Per-session decisions kept for later review, such as the opening decision and its scores.",
+    )
+    prompt_reduction = models.JSONField(
+        null=True, blank=True, default=dict,
+        help_text="Set only when the session prompt was cut to fit the token limit: how many tokens "
+                  "were removed, which data types were cut, and each reduction step.",
+    )
+    analyses = models.ManyToManyField(Analysis, related_name='sessions', blank=True)
     is_analyses=models.BooleanField(default=False)
+    # Set by the session-close analysis; is_analyses stays for the nightly cron.
+    is_session_analyses = models.BooleanField(default=False)
     is_ready_for_analysis = models.BooleanField(default=False)
     status = models.CharField(max_length=15,choices=SessionStatus.choices,default=SessionStatus.ACTIVE)
     total_user_audio_length=models.PositiveIntegerField(null=True, blank=True,default=0)
@@ -331,6 +356,11 @@ class History(models.Model):
 
     user_audio_url = models.TextField(null=True, blank=True)
     assistant_audio_url = models.TextField(null=True, blank=True)
+
+    # Provider item ids of the user audio items that make up user_text, in commit order.
+    user_item_ids = models.JSONField(null=True, blank=True)
+    # provider | pending | failed | empty | offline. NULL on rows saved before this field.
+    transcript_status = models.CharField(max_length=16, null=True, blank=True)
 
     user_audio_length= models.PositiveIntegerField(null=True, blank=True,default=0)
     recommendation_result=models.JSONField(null=True, blank=True,default=dict)
@@ -562,6 +592,7 @@ class UserDataSource(models.TextChoices):
     SMART_EVENT = "smart_event", "Smart event system"
     USER_EDIT = "user_edit", "User edit"
     SESSION_SYNTHESIS = "session_synthesis", "Session-end synthesis"
+    PROFILING_SERVICE = "profiling_service", "Profiling service"
 
 
 class UserModelLayer(models.TextChoices):
@@ -646,6 +677,11 @@ class UserData(models.Model):
         help_text="Evidence status per part of a list value, e.g. one goal title inside goals.explicitGoals.",
     )
     status_changed_at = models.DateTimeField(null=True, blank=True)
+    source_meta = models.JSONField(
+        default=dict, blank=True,
+        help_text="Bookkeeping copied from the source row (a smart event's priority, retries, last error, "
+                  "metadata and own timestamps), so the APIs can answer from UserData. Not versioned.",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -666,6 +702,70 @@ class UserData(models.Model):
 
     def __str__(self):
         return f"{self.data_type}:{self.key} (user {self.user_id}, v{self.version})"
+
+
+class PromptPriorityKind(models.TextChoices):
+    ENTITY = "entity", "Entity fact"
+    ITEM = "item", "User model item"
+    BLOCK = "block", "Profile block"
+
+
+class PromptPrioritySection(models.TextChoices):
+    ANY = "", "Any section"
+    VALIDATED = "validated", "Validated"
+    PROVISIONAL = "provisional", "Provisional"
+    PROFILE = "profile", "Profile tendencies"
+    OPEN_LOOPS = "open_loops", "Open loops"
+    UNKNOWN = "unknown", "Unknown (gaps)"
+
+
+class UserDataDefinition(models.Model):
+    """What one kind of user data is, the same for every user: a
+    description, metadata (tier, decay, layer, sensitivity…) and its prompt
+    priority. When the realtime prompt is over its token limit, the lowest
+    priorities are left out first (core/managers/prompt_priority.py).
+
+    Filled from the entity schema and the user-model types by
+    `manage.py sync_user_data_definitions` (also run by migration 0120); a
+    sync adds what is missing and refreshes metadata, never the description
+    or the priority someone edited."""
+
+    kind = models.CharField(max_length=10, choices=PromptPriorityKind.choices)
+    section = models.CharField(
+        max_length=20, choices=PromptPrioritySection.choices, blank=True, default="",
+        help_text="User model items only: the section the definition applies to (empty: any).",
+    )
+    match = models.CharField(
+        max_length=120,
+        help_text="Entity: a path or its category (professional.job, current, health.*). "
+                  "Item: a type (goal_state, observation, hypothesis, open_loop, goal_challenge, gap), "
+                  "a domain (strength, objective_link, profile_trait) or a key (profile_*). "
+                  "Block: measured_profile, enneagram or insight_guidance. "
+                  "A trailing * matches any continuation; the most specific definition wins.",
+    )
+    description = models.TextField(blank=True, default="", help_text="What this data is and how KAION uses it.")
+    metadata = models.JSONField(
+        default=dict, blank=True,
+        help_text="Tier, half-life, layer, sensitivity, where it comes from. Refreshed by the sync.",
+    )
+    priority = models.PositiveSmallIntegerField(
+        validators=[MaxValueValidator(100)],
+        help_text="0–100, higher stays longer in the prompt. Entities and blocks use it as is; a user "
+                  "model item uses it as its base, ±5 for certainty and up to −10 as it ages.",
+    )
+    is_active = models.BooleanField(default=True, help_text="Off: the code default applies.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "User data definition"
+        ordering = ["kind", "section", "match"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "section", "match"], name="user_data_definition_unique"),
+        ]
+
+    def __str__(self):
+        where = f"{self.section}/" if self.section else ""
+        return f"{self.kind}:{where}{self.match} → {self.priority}"
 
 
 class UserDataVersion(models.Model):
@@ -698,6 +798,40 @@ class UserDataVersion(models.Model):
 
     def __str__(self):
         return f"{self.user_data_id} v{self.version} ({self.change_type})"
+
+
+class EvidenceStance(models.TextChoices):
+    SUPPORTS = "supports", "Supports"
+    CONTRADICTS = "contradicts", "Contradicts"
+
+
+class UserDataEvidence(models.Model):
+    """The user's own words behind a conclusion (an observation, hypothesis or
+    goal): a verbatim quote and the turn it was said in. Accumulates across
+    sessions, so it shows when a pattern first appeared and how often."""
+
+    user_data = models.ForeignKey(UserData, on_delete=models.CASCADE, related_name="evidence")
+    history = models.ForeignKey(
+        History, on_delete=models.SET_NULL, null=True, blank=True, related_name="user_data_evidence",
+    )
+    session = models.ForeignKey(
+        UserSession, on_delete=models.SET_NULL, null=True, blank=True, related_name="user_data_evidence",
+    )
+    quote = models.TextField(help_text="The user's words, verbatim, as found in the turn.")
+    stance = models.CharField(max_length=12, choices=EvidenceStance.choices, default=EvidenceStance.SUPPORTS)
+    # Taxonomy topic the pattern showed up in this time (aiflow/taxonomy).
+    topic_id = models.CharField(max_length=64, blank=True, default="", db_index=True)
+    subtopic_id = models.CharField(max_length=64, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["user_data", "-created_at"], name="user_data_evidence_idx"),
+        ]
+
+    def __str__(self):
+        return f"evidence for {self.user_data_id}: {self.quote[:40]}"
 
 
 class UserDataFeedbackType(models.TextChoices):

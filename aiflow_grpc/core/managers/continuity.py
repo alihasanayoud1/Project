@@ -35,13 +35,22 @@ STATUS_CONFIDENCE = {
     "rejected": 0.0,
 }
 MIN_EVIDENCE = 0.2
+# Flow strategy L5.2: a conclusion from memory that is less than 60% likely is
+# not assumed. It never leads the opening, and in the conversation KAION asks
+# the user what they want instead of building on it.
+ASSUMPTION_CERTAINTY_MIN = 0.60
 
 # Open-loop strength by kind (proposal §5).
 OPEN_LOOP_STRENGTH = {
     "event": 1.0,        # explicit future event with an expected outcome
     "commitment": 0.8,   # the user committed to trying something
     "experiment": 0.8,   # the user is testing a behavioral change
+    "habit": 0.8,        # a habit the user recently started or changed (L2)
+    "routine": 0.3,      # a recurring habit or routine, as a light check-in (L2)
     "unresolved": 0.6,   # important unresolved problem or decision
+    "activity": 0.6,     # something the user did in the app since last time (L2)
+    "nps": 0.6,          # new NPS results since the last conversation (L3)
+    "body_signal": 0.6,  # sleep or movement away from the user's baseline (L4)
     "goal": 0.3,         # meaningful goal, no explicit continuation
     "theme": 0.3,
     "closed": 0.0,
@@ -53,7 +62,11 @@ DEFAULT_HALF_LIFE_DAYS = {
     "event": 3,
     "commitment": 7,
     "experiment": 10,
+    "habit": 10,
     "unresolved": 14,
+    "activity": 2,
+    "nps": 5,
+    "body_signal": 3,
     "theme": 30,
     "goal": 90,
 }
@@ -61,6 +74,7 @@ DEFAULT_HALF_LIFE_DAYS = {
 # A commitment from less than this long ago has not had time to be tried.
 MIN_HOURS_BEFORE_FOLLOW_UP = 24
 MIN_TEMPORAL = 0.05
+MAX_PER_CLASS = 20             # best candidates kept per source (proposal §2)
 
 
 @dataclass
@@ -80,6 +94,7 @@ class Candidate:
     sensitive: bool = False        # e.g. grief: context only, never an opener
     already_surfaced: bool = False # already followed up in an earlier opening
     source: str = ""
+    topics: tuple = ()             # taxonomy topic ids, for the avoid-topics filter
     factors: dict = field(default_factory=dict)
     score: float = 0.0
 
@@ -92,6 +107,12 @@ class OpeningDecision:
     gate_reason: str = ""
 
 
+def follow_up_phase(due_at, at):
+    """"before" while the expected time is still ahead, otherwise "after".
+    Asking how someone is preparing does not use up asking how it went."""
+    return "before" if due_at is not None and at < due_at else "after"
+
+
 def _clamp(value, low=0.0, high=1.0):
     try:
         value = float(value)
@@ -102,11 +123,17 @@ def _clamp(value, low=0.0, high=1.0):
     return max(low, min(high, value))
 
 
-def evidence_confidence(candidate):
-    base = STATUS_CONFIDENCE.get(candidate.status, STATUS_CONFIDENCE["unknown"])
-    if candidate.confidence is None:
+def certainty(status, confidence=None):
+    """How likely a remembered item is to be true, 0-1: its evidence status,
+    scaled by its own confidence when it has one."""
+    base = STATUS_CONFIDENCE.get(status, STATUS_CONFIDENCE["unknown"])
+    if confidence is None:
         return base
-    return base * _clamp(candidate.confidence)
+    return base * _clamp(confidence)
+
+
+def evidence_confidence(candidate):
+    return certainty(candidate.status, candidate.confidence)
 
 
 def validation(candidate):
@@ -136,17 +163,21 @@ def temporal_relevance(candidate, now):
     if candidate.created_at is None:
         return 0.5
     age = now - candidate.created_at
-    if candidate.kind in ("commitment", "experiment") and age < timedelta(hours=MIN_HOURS_BEFORE_FOLLOW_UP):
+    if candidate.kind in ("commitment", "experiment", "habit") and age < timedelta(hours=MIN_HOURS_BEFORE_FOLLOW_UP):
         return 0.2
     return _decay(age.total_seconds() / 86400, half_life)
 
 
-def hard_filter(candidates, now):
+def hard_filter(candidates, now, avoid_topics=()):
     """Drop what must never reach ranking: rejected, closed, too uncertain,
-    or too stale to matter (proposal §2)."""
+    too stale to matter (proposal §2), or about a topic the user asked KAION
+    not to raise."""
+    avoid = set(avoid_topics or ())
     kept = []
     for candidate in candidates:
         if candidate.status == "rejected" or candidate.kind == "closed":
+            continue
+        if avoid and avoid.intersection(candidate.topics or ()):
             continue
         if evidence_confidence(candidate) < MIN_EVIDENCE:
             continue
@@ -162,14 +193,49 @@ def _dedupe_key(text):
     return re.sub(r"[^a-z0-9 ]", "", (text or "").lower()).strip()[:80]
 
 
+_STOPWORDS = {
+    "the", "and", "for", "with", "about", "from", "that", "this", "their", "they", "them",
+    "his", "her", "was", "were", "will", "would", "has", "have", "had", "user", "since",
+    "last", "next", "into", "onto", "over", "after", "before", "some", "more", "less",
+}
+# The same thread reached through two sources (an open loop and the smart
+# event for it, or the last summary): Jaccard overlap of their content words.
+SAME_THREAD_OVERLAP = 0.5
+SAME_THREAD_MIN_SHARED = 2
+SOURCE_PRIORITY = {"smart_event": 4, "open_loop": 3, "habit": 2, "goal_state": 2, "last_summary": 1}
+
+
+def _content_words(text):
+    return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(w) > 2 and w not in _STOPWORDS}
+
+
+def _same_thread(a, b):
+    words_a, words_b = _content_words(a.text), _content_words(b.text)
+    shared = len(words_a & words_b)
+    if shared < SAME_THREAD_MIN_SHARED:
+        return False
+    return shared / len(words_a | words_b) >= SAME_THREAD_OVERLAP
+
+
+def _strength(candidate):
+    return (OPEN_LOOP_STRENGTH.get(candidate.kind, 0), SOURCE_PRIORITY.get(candidate.source, 0))
+
+
 def deduplicate(candidates):
+    """One candidate per thread: the same text, or the same thread from
+    another source; the stronger kind (then source) is kept."""
     best = {}
     for candidate in candidates:
         key = _dedupe_key(candidate.text)
         current = best.get(key)
         if current is None or OPEN_LOOP_STRENGTH.get(candidate.kind, 0) > OPEN_LOOP_STRENGTH.get(current.kind, 0):
             best[key] = candidate
-    return list(best.values())
+    kept = []
+    for candidate in sorted(best.values(), key=_strength, reverse=True):
+        if any(other.source != candidate.source and _same_thread(other, candidate) for other in kept):
+            continue
+        kept.append(candidate)
+    return kept
 
 
 def score(candidate, now):
@@ -196,6 +262,8 @@ def naturalness_gate(candidate, now):
         return "sensitive"
     if candidate.already_surfaced:
         return "already_followed_up"
+    if evidence_confidence(candidate) < ASSUMPTION_CERTAINTY_MIN:
+        return "below_60_percent"
     if candidate.factors.get("T", temporal_relevance(candidate, now)) < 0.5:
         return "not_timely"
     if candidate.kind in ("goal", "theme"):
@@ -204,11 +272,19 @@ def naturalness_gate(candidate, now):
     return ""
 
 
-def decide_opening(candidates, now):
-    ranked = deduplicate(hard_filter(candidates, now))
+def decide_opening(candidates, now, avoid_topics=()):
+    ranked = deduplicate(hard_filter(candidates, now, avoid_topics))
     for candidate in ranked:
         score(candidate, now)
     ranked.sort(key=lambda c: c.score, reverse=True)
+    # Keep only the best few of each class (open loops, goals, plans, summary).
+    per_class, kept = {}, []
+    for candidate in ranked:
+        count = per_class.get(candidate.source, 0)
+        if count < MAX_PER_CLASS:
+            per_class[candidate.source] = count + 1
+            kept.append(candidate)
+    ranked = kept
 
     for candidate in ranked:
         if candidate.score < CONTINUITY_THRESHOLD:

@@ -82,7 +82,7 @@ class SmartEventsFromUserDataTest(TestCase):
         self.assertEqual(self._get(event_type="EVENT")["results"][0]["status"], EventStatus.EXPIRED)
 
 
-@patch("aiflow.views.WS_AUTH_ADMIN_TOKEN", "secret")
+@patch("aiflow.views.AUTH_ADMIN_TOKEN", "secret")  # gRPC name
 class EntityMemoryFromUserDataTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="views-entities", password="x")

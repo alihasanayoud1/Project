@@ -13,6 +13,14 @@ from aiflow.workflow.agents.base.summary import Summary
 from aiflow.core.managers.smart_event import get_pending_smart_events
 from aiflow.core.managers.session_context import build_session_context
 from aiflow.core.database.user_model import drop_entity_paths
+from aiflow.core.database.enneagram import latest_enneagram_hypotheses
+from aiflow.core.external.profile_snapshot import load_snapshot
+from aiflow.core.managers.measured_profile import apply_profile
+from aiflow.core.database.sessions import (
+    record_session_detail,
+    record_opening_decision,
+    record_prompt_reduction,
+)
 from channels.db import database_sync_to_async
 
 from aiflow.core.database import (
@@ -75,6 +83,17 @@ class SessionManager:
         trait_focus_data = await get_user_profile_trait_focus_data(user_id)
         smart_event_today = await get_pending_smart_events(user_obj)
         user_kpi = await get_kpi_nps_block(user_id)
+        new_session = bool(session_data['created'])
+
+        # Measured data (profiling service + backend), cached in Redis by a
+        # Celery task: reading it never waits on those APIs.
+        profile_snapshot = await database_sync_to_async(load_snapshot)(user_id)
+        if profile_snapshot is None and new_session:
+            try:
+                from aiflow.tasks.profile_snapshot import refresh_profile_snapshot
+                await database_sync_to_async(refresh_profile_snapshot.delay)(user_id, session_key)
+            except Exception:
+                logger.exception("Could not queue a profile snapshot refresh (user_id=%s)", user_id)
 
         # User model + opening decision (Orchestration §7 / §8).
         session_context = await database_sync_to_async(build_session_context)(
@@ -83,10 +102,41 @@ class SessionManager:
             last_summary=summaries[0],
             previous_session_at=session_data.get("previous_session_at"),
             new_user=bool(new_user),
+            session_key=session_key,
+            profile_snapshot=profile_snapshot,
         )
-        # Facts the user rejected stop shaping the conversation (§15).
+        # The top two Enneagram types from the personality analysis, given to
+        # KAION as tentative hypotheses inside the user model block.
+        session_context["enneagram"] = await database_sync_to_async(latest_enneagram_hypotheses)(
+            user_id, snapshot=profile_snapshot,
+        )
+        # Measured profile, and whether the user is insight-ready (Scenario D / E).
+        apply_profile(session_context, profile_snapshot)
+        # Only a new session is a new opening; resuming one records nothing.
+        if new_session:
+            await database_sync_to_async(record_opening_decision)(
+                session_key, session_context["opening"], new_user=bool(new_user),
+            )
+            if session_context["enneagram"]:
+                await database_sync_to_async(record_session_detail)(
+                    session_key, "enneagram_hypotheses", session_context["enneagram"],
+                )
+            if profile_snapshot:
+                await database_sync_to_async(record_session_detail)(
+                    session_key, "profile_snapshot", {
+                        "fetched_at": profile_snapshot.get("fetched_at"),
+                        "sources": profile_snapshot.get("sources"),
+                        "insight_ready": (session_context.get("insight") or {}).get("ready"),
+                        "facets": len(profile_snapshot.get("facets") or []),
+                    },
+                )
+        # Facts the user rejected stop shaping the conversation (§15), and
+        # stale dynamic facts (old health notes, past vacation plans) stay in
+        # the user model but out of the prompt.
         user_entities = drop_entity_paths(
-            session_data['entities'], session_context["rejected_entity_paths"],
+            session_data['entities'],
+            list(session_context["rejected_entity_paths"])
+            + list(session_context.get("stale_entity_paths") or []),
         )
 
         user_timezone = (
@@ -141,6 +191,19 @@ class SessionManager:
             )
             agent_input["modality"] = "text"
             general_agent = get_starting_agent(agent_input)
+            # Keep on the session what the prompt build cut to fit the token
+            # limit, lowest priority first (nothing is written when it fit).
+            report = agent_input.get("prompt_reduction")
+            if report and (report.get("reduced") or report.get("failed")):
+                if agent_input.get("new_user"):
+                    mode = "signup"
+                elif agent_input.get("new_session"):
+                    mode = "login"
+                else:
+                    mode = "resume"
+                await database_sync_to_async(record_prompt_reduction)(
+                    session_key, report, event="connect", mode=mode,
+                )
             if general_agent is None:
                 raise RuntimeError("Failed to build the conversation agent")
 

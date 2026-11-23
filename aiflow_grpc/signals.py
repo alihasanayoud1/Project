@@ -28,7 +28,7 @@ def _sync_user_data(fn, *args, **kwargs):
 
 @receiver(post_save, sender=UserEntityMemory)
 def sync_entity_memory_user_data(sender, instance, **kwargs):
-    _sync_user_data("sync_entity_memory", instance.user_id, instance.entities)
+    _sync_user_data("sync_entity_memory", instance.user_id, instance.entities, updated_at=instance.updated_at)
 
 @receiver(post_save, sender=KpiResult)
 def sync_kpi_result_user_data(sender, instance, **kwargs):
