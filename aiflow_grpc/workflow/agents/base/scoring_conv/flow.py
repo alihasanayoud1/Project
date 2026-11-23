@@ -1,5 +1,4 @@
 import logging
-import os
 from collections import deque
 
 from aiflow.workflow.agents.base.scoring_conv.scoring import evaluate_questions_batch
@@ -16,13 +15,13 @@ logger = logging.getLogger(__name__)
 # score. It can still come back with fewer answered -- the scoring agent
 # leaves answerText empty (and save_score skips the row) for anything it
 # finds no real evidence for -- this just caps how many are offered to it.
-MAX_BATCH_QUESTIONS = int(os.getenv("MAX_BATCH_QUESTIONS", "8"))
+MAX_BATCH_QUESTIONS = 8
 
 # Slots taken by MBTI first, when the conversation has evaluable MBTI axes.
 # Without a reservation the HEXACO facets (listed first, 4-8 sub-statements
 # each) filled the whole budget and MBTI was never scored. Unused reserved
 # slots fall through to HEXACO.
-MBTI_RESERVED_SLOTS = int(os.getenv("MBTI_RESERVED_SLOTS", "3"))
+MBTI_RESERVED_SLOTS = 3
 
 
 def _select_sub_questions(facet_queues):

@@ -1,5 +1,4 @@
 import logging
-import os
 
 from aiflow.core.database.topics import save_session_topics_sync
 from aiflow.models import History, SessionTopic, UserSession
@@ -8,7 +7,8 @@ from aiflow.workflow.agents.base.analyze import Analyze
 
 logger = logging.getLogger(__name__)
 
-CLASSIFIER_ENABLED_KEY = "TOPIC_CLASSIFIER_ENABLED"
+# Kill switch: when False, no analyze call is made and no categories stored.
+CLASSIFIER_ENABLED = True
 # Matches the readiness gate in update_session_analysis_flag.
 MIN_HISTORY_ROWS = 3
 
@@ -16,8 +16,7 @@ _analyzer = Analyze()
 
 
 def classifier_enabled():
-    """Kill switch: when off, no analyze call is made and no categories stored."""
-    return os.getenv(CLASSIFIER_ENABLED_KEY, "true").strip().lower() not in {"0", "false", "off", "no"}
+    return CLASSIFIER_ENABLED
 
 
 def build_classification_text(messages):

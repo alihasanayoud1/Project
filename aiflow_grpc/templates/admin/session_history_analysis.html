@@ -1,0 +1,269 @@
+<style>
+    /* ================= SESSION ANALYSIS ================= */
+    .section.analysis { border-left: 5px solid #7c3aed; }
+    .section.analysis > h2 { color: #7c3aed; }
+    .an-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .an-nav a { padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+                background: #f5f3ff; color: #6d28d9; }
+    .an-card { border: 1px solid #e6e8ef; border-radius: 10px; margin: 10px 0; background: #fcfcfe; }
+    .an-card > summary { cursor: pointer; padding: 12px 14px; font-weight: 600; font-size: 14px;
+                         display: flex; gap: 10px; align-items: center; list-style: none; }
+    .an-card > summary::-webkit-details-marker { display: none; }
+    .an-card > summary::before { content: "▸"; color: #94a3b8; transition: transform .15s; }
+    .an-card[open] > summary::before { transform: rotate(90deg); }
+    .an-body { padding: 0 14px 14px; }
+    .an-empty { color: #94a3b8; font-size: 13px; padding: 0 14px 14px; }
+    .an-badge { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .an-badge.ok { background: #dcfce7; color: #15803d; }
+    .an-badge.warn { background: #fef3c7; color: #92400e; }
+    .an-badge.danger { background: #fee2e2; color: #b91c1c; }
+    .an-badge.muted { background: #e2e8f0; color: #475569; }
+    .an-meta { color: #64748b; font-size: 12px; margin: 4px 0 10px; }
+    .an-meta b { color: #334155; }
+    .an-thread { background: #fff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .an-thread .t-text { font-size: 14px; font-weight: 600; color: #1e1b4b; margin-bottom: 6px; }
+    .an-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+    .an-tag { background: #f1f5f9; color: #475569; padding: 1px 8px; border-radius: 6px; font-size: 11px; }
+    .an-factors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 16px; margin-top: 8px; }
+    .an-factor { font-size: 12px; color: #475569; }
+    .an-bar { height: 6px; background: #ede9fe; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+    .an-bar > span { display: block; height: 100%; background: #7c3aed; }
+    .an-bar.green > span { background: #16a34a; }
+    .an-bar.amber > span { background: #d97706; }
+    .an-counts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .an-count { background: #f5f3ff; color: #5b21b6; padding: 3px 10px; border-radius: 8px; font-size: 12px; }
+    .an-count.zero { background: #f1f5f9; color: #94a3b8; }
+    .an-group { margin: 14px 0 6px; font-size: 13px; font-weight: 700; color: #334155; }
+    .an-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .an-list li { background: #fff; border: 1px solid #eef1f6; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+    .an-list .sub { color: #64748b; font-size: 12px; margin-top: 3px; }
+    .an-ab { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin-top: 4px; font-size: 12px; }
+    .an-ab .box { background: #f8fafc; border-radius: 6px; padding: 5px 8px; }
+    .an-summary { white-space: pre-wrap; font-size: 13px; line-height: 1.6; color: #1f2937; }
+</style>
+
+<div class="section analysis" id="session-analysis">
+<h2>Session Analysis</h2>
+<div class="an-nav">
+    <a href="#an-opening">🧭 Opening decision</a>
+    <a href="#an-synthesis">🧠 Session synthesis</a>
+    <a href="#an-trimming">✂ Prompt trimming</a>
+    <a href="#an-summary">📝 Summary</a>
+</div>
+
+{# ---------------- OPENING DECISION ---------------- #}
+<details class="an-card" id="an-opening" open>
+    <summary>🧭 Opening decision
+        {% if analysis.opening %}<span class="an-badge {{ analysis.opening.tone }}">{{ analysis.opening.label }}</span>{% endif %}
+    </summary>
+    {% with o=analysis.opening %}
+    {% if not o %}
+        <div class="an-empty">No opening decision was recorded for this session.</div>
+    {% else %}
+    <div class="an-body">
+        <div class="an-meta">
+            <b>Decided:</b> {{ o.decided_at|default:"—" }}
+            &nbsp;·&nbsp; <b>Strategy:</b> <code>{{ o.strategy }}</code>
+            {% if o.gate %}&nbsp;·&nbsp; <b>Why not a follow-up:</b> {{ o.gate }}{% endif %}
+            {% if o.new_user %}&nbsp;·&nbsp; <span class="an-badge muted">New user</span>{% endif %}
+        </div>
+
+        {% if o.thread %}
+        <div class="an-thread">
+            <div class="t-text">{{ o.thread.text }}</div>
+            <div class="an-tags">
+                {% if o.thread.kind %}<span class="an-tag">kind: {{ o.thread.kind }}</span>{% endif %}
+                {% if o.thread.source %}<span class="an-tag">source: {{ o.thread.source }}</span>{% endif %}
+                {% if o.thread.item_id %}<span class="an-tag">item #{{ o.thread.item_id }}</span>{% endif %}
+                {% if o.thread.due_at %}<span class="an-tag">due: {{ o.thread.due_at }}</span>{% endif %}
+                <span class="an-tag"><b>score {{ o.thread.score|default:"—" }}</b></span>
+            </div>
+            <div class="an-factors">
+                {% for f in o.thread.factors %}
+                <div class="an-factor">{{ f.label }} ({{ f.code }}) · {{ f.value }}
+                    <div class="an-bar"><span style="width:{{ f.pct }}%"></span></div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% else %}
+        <div class="an-meta">No thread was chosen.</div>
+        {% endif %}
+
+        {% if o.ranked %}
+        <div class="an-group">Top candidates</div>
+        <table class="adminlist">
+            <thead><tr><th>#</th><th>Candidate</th><th>Kind / source</th><th>Score</th><th>Factors</th></tr></thead>
+            <tbody>
+            {% for c in o.ranked %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td>{{ c.text }}{% if c.due_at %}<div class="sub" style="color:#64748b;font-size:12px">due {{ c.due_at }}</div>{% endif %}</td>
+                    <td>{{ c.kind|default:"—" }} / {{ c.source|default:"—" }}</td>
+                    <td style="min-width:110px">{{ c.score|default:"—" }}
+                        <div class="an-bar"><span style="width:{{ c.score_pct }}%"></span></div>
+                    </td>
+                    <td style="font-size:11px;color:#64748b">{% for f in c.factors %}{{ f.code }}={{ f.value }}{% if not forloop.last %} · {% endif %}{% endfor %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endwith %}
+</details>
+
+{# ---------------- SESSION SYNTHESIS ---------------- #}
+<details class="an-card" id="an-synthesis" open>
+    <summary>🧠 Session synthesis
+        {% if analysis.synthesis %}
+            {% if analysis.synthesis.meaningful %}<span class="an-badge ok">Meaningful</span>
+            {% else %}<span class="an-badge muted">Nothing to learn</span>{% endif %}
+            {% if analysis.synthesis.applied_failed %}<span class="an-badge danger">Applying failed</span>{% endif %}
+        {% endif %}
+    </summary>
+    {% with s=analysis.synthesis %}
+    {% if not s %}
+        <div class="an-empty">No synthesis yet. It is written when the session closes and its analysis runs.</div>
+    {% else %}
+    <div class="an-body">
+        {% if s.applied %}
+        <div class="an-meta"><b>Written to the user model:</b></div>
+        <div class="an-counts">
+            {% for a in s.applied %}<span class="an-count{% if not a.count %} zero{% endif %}">{{ a.label }} · {{ a.count }}</span>{% endfor %}
+        </div>
+        {% endif %}
+        {% if s.initial_synthesis_offered %}<div class="an-meta">💬 KAION offered the user its early picture of them.</div>{% endif %}
+        {% if not s.has_items %}<div class="an-meta">The synthesis found nothing to add or change.</div>{% endif %}
+
+        {% if s.new_facts %}
+        <div class="an-group">New facts</div>
+        <ul class="an-list">{% for i in s.new_facts %}<li><code>{{ i.key }}</code> → {{ i.value }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        {% if s.goal_changes %}
+        <div class="an-group">Goals</div>
+        <ul class="an-list">{% for g in s.goal_changes %}
+            <li><b>{{ g.title }}</b>
+                {% if g.confirmed_by_user %}<span class="an-badge ok">stated by user</span>{% else %}<span class="an-badge warn">inferred</span>{% endif %}
+                {% if g.point_a or g.point_b %}
+                <div class="an-ab"><div class="box">A: {{ g.point_a|default:"—" }}</div><div>→</div><div class="box">B: {{ g.point_b|default:"—" }}</div></div>
+                {% endif %}
+                {% if g.user_barrier %}<div class="sub">User's barrier: {{ g.user_barrier }}</div>{% endif %}
+                {% if g.kaion_hypothesis %}<div class="sub">KAION's hypothesis: {{ g.kaion_hypothesis }}</div>{% endif %}
+            </li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if s.progress %}
+        <div class="an-group">Progress</div>
+        <ul class="an-list">{% for p in s.progress %}<li><code>{{ p.goal_key }}</code> — {{ p.note }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        {% if s.observations %}
+        <div class="an-group">Observations</div>
+        <ul class="an-list">{% for i in s.observations %}
+            <li>{{ i.statement }} {% if i.domain %}<span class="an-tag">{{ i.domain }}</span>{% endif %}
+                {% if i.evidence %}<div class="sub">Evidence: {{ i.evidence|join:" · " }}</div>{% endif %}
+            </li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if s.hypotheses %}
+        <div class="an-group">Hypotheses</div>
+        <ul class="an-list">{% for i in s.hypotheses %}
+            <li>{{ i.statement }} {% if i.domain %}<span class="an-tag">{{ i.domain }}</span>{% endif %}
+                {% if i.basis %}<span class="an-tag">basis: {{ i.basis }}</span>{% endif %}
+                <div class="sub">Confidence {{ i.confidence_pct }}%</div>
+                <div class="an-bar amber"><span style="width:{{ i.confidence_pct }}%"></span></div>
+                {% if i.evidence %}<div class="sub">Evidence: {{ i.evidence|join:" · " }}</div>{% endif %}
+            </li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if s.open_loops %}
+        <div class="an-group">Open loops (to follow up)</div>
+        <ul class="an-list">{% for l in s.open_loops %}
+            <li>{{ l.title }}
+                {% if l.kind %}<span class="an-tag">{{ l.kind }}</span>{% endif %}
+                {% if l.due_date %}<span class="an-tag">due {{ l.due_date }}</span>{% endif %}
+                {% if l.goal_key %}<span class="an-tag">goal: {{ l.goal_key }}</span>{% endif %}
+                <div class="sub">Salience {{ l.salience_pct }}%</div>
+                <div class="an-bar green"><span style="width:{{ l.salience_pct }}%"></span></div>
+            </li>{% endfor %}
+        </ul>
+        {% endif %}
+
+        {% if s.closed_open_loops %}
+        <div class="an-group">Closed loops</div>
+        <ul class="an-list">{% for r in s.closed_open_loops %}<li><code>{{ r.item }}</code> — {{ r.text }}</li>{% endfor %}</ul>
+        {% endif %}
+
+        {% if s.validations %}
+        <div class="an-group">Confirmed by the user</div>
+        <ul class="an-list">{% for r in s.validations %}<li><code>{{ r.item }}</code>{% if r.aspect %} ({{ r.aspect }}){% endif %} — “{{ r.text }}”</li>{% endfor %}</ul>
+        {% endif %}
+
+        {% if s.rejections %}
+        <div class="an-group">Rejected by the user</div>
+        <ul class="an-list">{% for r in s.rejections %}<li><code>{{ r.item }}</code>{% if r.aspect %} ({{ r.aspect }}){% endif %} — “{{ r.text }}”</li>{% endfor %}</ul>
+        {% endif %}
+
+        {% if s.objective_signal_links %}
+        <div class="an-group">Links to objective signals</div>
+        <ul class="an-list">{% for link in s.objective_signal_links %}<li>{{ link }}</li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% endwith %}
+</details>
+
+{# ---------------- PROMPT TRIMMING ---------------- #}
+<details class="an-card" id="an-trimming"{% if analysis.reduction %} open{% endif %}>
+    <summary>✂ Prompt trimming
+        {% if not analysis.reduction %}<span class="an-badge ok">Not trimmed</span>
+        {% elif analysis.reduction.failed %}<span class="an-badge danger">Did not fit</span>
+        {% else %}<span class="an-badge warn">−{{ analysis.reduction.max_removed_tokens }} tokens</span>{% endif %}
+    </summary>
+    {% with r=analysis.reduction %}
+    {% if not r %}
+        <div class="an-empty">The prompt fit the token limit; nothing was cut.</div>
+    {% else %}
+    <div class="an-body">
+        <div class="an-meta">
+            <b>Token limit:</b> {{ r.token_limit }} &nbsp;·&nbsp; <b>Largest prompt:</b> {{ r.max_initial_tokens }}
+            &nbsp;·&nbsp; <b>Most removed:</b> {{ r.max_removed_tokens }} &nbsp;·&nbsp; <b>Trimmed builds:</b> {{ r.reduced_builds }}
+            &nbsp;·&nbsp; <b>Last:</b> {{ r.last_reduced_at }}
+        </div>
+        <div class="an-tags">{% for d in r.removed_data %}<span class="an-badge warn">{{ d }}</span>{% endfor %}</div>
+        <table class="adminlist" style="margin-top:8px">
+            <thead><tr><th>Built</th><th>Event / mode</th><th>Data</th><th>Step</th><th>Tokens</th><th>Removed</th></tr></thead>
+            <tbody>
+            {% for st in r.steps %}
+                <tr>
+                    <td>{{ st.built_at }}</td>
+                    <td>{{ st.event|default:"—" }} / {{ st.mode|default:"—" }}</td>
+                    <td>{{ st.data }}</td>
+                    <td><code>{{ st.reason }}</code></td>
+                    <td>{{ st.tokens_before }} → {{ st.tokens_after }}</td>
+                    <td>−{{ st.removed_tokens }}{% if st.items %} <span class="an-tag">{{ st.items }} items</span>{% endif %}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    {% endwith %}
+</details>
+
+{# ---------------- SUMMARY ---------------- #}
+<details class="an-card" id="an-summary">
+    <summary>📝 Session summary</summary>
+    {% if analysis.summary %}
+        <div class="an-body"><div class="an-summary">{{ analysis.summary }}</div></div>
+    {% else %}
+        <div class="an-empty">No summary yet. It is written when the session closes.</div>
+    {% endif %}
+</details>
+</div>

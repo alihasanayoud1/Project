@@ -3,7 +3,6 @@ import asyncio
 import logging
 
 logger = logging.getLogger(__name__)
-
 async def monitor_session_time(session, prompt: str, interval: int):
     try:
         start_time = time.monotonic()

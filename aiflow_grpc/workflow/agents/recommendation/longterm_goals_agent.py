@@ -1,15 +1,15 @@
 import json
 import logging
-import os
 from typing import List, Dict, Any
 
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.core.database.tokens import save_response_token_usage
 from aiflow.workflow.agents.recommendation.longterm_goals_keys import BehavioralSignals
 from aiflow.workflow.agents.recommendation.longterm_goals_prompt import BASE_PROMPT
 
 logger = logging.getLogger(__name__)
 
-MODEL = os.getenv("MODEL")
+MODEL = TEXT_MODEL
 
 class InsightConsolidationAgent:
     def __init__(self, model_name: str = MODEL, temperature: float = 0.3):

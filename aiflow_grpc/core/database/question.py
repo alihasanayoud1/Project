@@ -6,7 +6,7 @@ from django.db.models.functions import Trim
 
 from aiflow.core.database import finish_user_assessment
 from aiflow.models import Answer, Question, UserProfile
-from aiflow.utils.embeddings import get_embedding
+from aiflow.utils.embeddings import QUERY, get_embedding
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +136,7 @@ def fetch_similar_question(
         """.strip()
 
         logger.info("Embedding Input:\n%s", data)
-        query_embedding = get_embedding(data)
+        query_embedding = get_embedding(data, input_type=QUERY)
         if not query_embedding:
             logger.error("Embedding generation failed.")
             return {

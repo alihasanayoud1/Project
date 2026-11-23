@@ -38,8 +38,18 @@ from aiflow.models import (
     SmartEvent,
     Recommendation,
     KpiResult,
-    Game
+    Game,
+    ChatMessage,
+    ChatMessageType,
 )
+
+
+def _pretty_json_text(value):
+    if value in (None, "", {}, []):
+        return ""
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, indent=2, ensure_ascii=False, default=str)
 class UserIdMixin:
     def user_id_display(self, obj):
         if hasattr(obj, "user") and obj.user:
@@ -475,7 +485,22 @@ class UserSessionAdmin(UserIdMixin, admin.ModelAdmin):
 
         history = History.objects.filter(session=session).order_by("created_at")
         logs_tool = Log.objects.filter(session=session, log_type="Tool").order_by("-created_at")
-        logs_error = Log.objects.filter(session=session, log_type="Realtime").order_by("-created_at")
+        logs_error = Log.objects.filter(session=session, log_type__in=["Realtime", "Chat"]).order_by("-created_at")
+
+        # Sessions saved since ChatMessage existed get the step-by-step
+        # timeline; older ones keep the per-turn table below.
+        messages = list(
+            ChatMessage.objects.filter(session=session)
+            .select_related("history", "history__guardrail")
+        )
+        for message in messages:
+            message.input_pretty = _pretty_json_text(message.tool_input)
+            message.output_pretty = _pretty_json_text(message.tool_output)
+            message.details_pretty = _pretty_json_text(message.metadata.get("details"))
+        message_counts = {
+            value: sum(1 for m in messages if m.message_type == value)
+            for value in ChatMessageType.values
+        }
 
         gettoknowyou_history = history.filter(is_gettoknowyou=True)
 
@@ -517,6 +542,8 @@ class UserSessionAdmin(UserIdMixin, admin.ModelAdmin):
             logs_error=logs_error,
             gettoknowyou_history=gettoknowyou_history,
             gettoknowyou_stats=gettoknowyou_stats,
+            messages_timeline=messages,
+            message_counts=message_counts,
         )
 
         return render(request, "admin/session_history.html", context)
@@ -1492,3 +1519,947 @@ class GameAdmin(admin.ModelAdmin):
             },
         ),
     )
+
+
+# -----------------------------
+# Unified user data
+# -----------------------------
+from django.utils.timesince import timesince
+
+from aiflow.core.database.kpi import _DIM_NAMES as KPI_DIM_NAMES
+from aiflow.core.database.user_data import KPI_FIELDS, review_feedback, sync_user
+from aiflow.models import (
+    UserData,
+    UserDataActor,
+    UserDataChangeType,
+    UserDataFeedback,
+    UserDataFeedbackStatus,
+    UserDataType,
+    UserDataVersion,
+)
+
+USER_DATA_TYPE_COLORS = {
+    "entity_memory": "#417690",
+    "kpi_result": "#8e44ad",
+    "goal_challenge": "#d35400",
+    "smart_event": "#16a085",
+    "goal_state": "#c0392b",
+    "observation": "#2c3e50",
+    "hypothesis": "#7f8c8d",
+    "open_loop": "#2980b9",
+}
+EVIDENCE_STATUS_COLORS = {
+    "confirmed": "#27ae60",
+    "supported": "#7cb342",
+    "hypothesis": "#f39c12",
+    "rejected": "#c0392b",
+    "unknown": "#95a5a6",
+}
+FEEDBACK_TYPE_COLORS = {
+    "agree": "#27ae60",
+    "partially_agree": "#7cb342",
+    "disagree": "#c0392b",
+    "unsure": "#7f8c8d",
+    "correction": "#e67e22",
+    "remove": "#8e44ad",
+}
+FEEDBACK_STATUS_COLORS = {
+    "new": "#2980b9",
+    "applied": "#27ae60",
+    "reviewed": "#7f8c8d",
+    "rejected": "#c0392b",
+}
+ACTOR_COLORS = {"system": "#7f8c8d", "user": "#e67e22", "admin": "#2c3e50"}
+CHANGE_TYPE_COLORS = {"created": "#27ae60", "updated": "#2980b9", "archived": "#7f8c8d", "restored": "#16a085"}
+KPI_LABELS = {**KPI_DIM_NAMES, "neuroplasticity_score": "Overall NPS"}
+USER_EDIT_ROW_STYLE = "background:#fff4e5"
+
+
+def _badge(label, color):
+    return format_html(
+        "<span style='background:{};color:#fff;padding:2px 8px;border-radius:10px;"
+        "font-size:11px;white-space:nowrap'>{}</span>",
+        color, label,
+    )
+
+
+def _actor_badge(actor):
+    label = {"user": "✎ User", "admin": "Admin", "system": "System"}.get(actor, actor)
+    return _badge(label, ACTOR_COLORS.get(actor, "#555"))
+
+
+def _when(dt):
+    if not dt:
+        return "-"
+    local = timezone.localtime(dt)
+    return format_html(
+        "<span title='{}' style='white-space:nowrap'>{}<br><small style='color:#888'>{} ago</small></span>",
+        local.isoformat(), local.strftime("%Y-%m-%d %H:%M"), timesince(dt).split(",")[0],
+    )
+
+
+def _humanize(token):
+    text = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", str(token)).replace("_", " ").strip()
+    return text[:1].upper() + text[1:].lower()
+
+
+def _truncate(text, limit):
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def _plain(value):
+    if value is None:
+        return "—"
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return ", ".join(_plain(item) for item in value)
+    if isinstance(value, dict):
+        return "; ".join(f"{_humanize(k)}: {_plain(v)}" for k, v in value.items())
+    return str(value)
+
+
+def _item_label(row):
+    if row.data_type == UserDataType.KPI_RESULT:
+        return f"KPI calculation {row.key}"
+    if row.data_type == UserDataType.SMART_EVENT:
+        value = row.value or {}
+        when = (value.get("execute_at") or "")[:16].replace("T", " ")
+        return f"{_humanize(value.get('event_type') or 'event')} · {when}".strip(" ·")
+    return " › ".join(_humanize(part) for part in row.key.split("."))
+
+
+def _item_cell(row, link=False):
+    label = _item_label(row)
+    title = _admin_link(row, label) if link else label
+    if row.key in label:
+        return title
+    return format_html("{}<br><small style='color:#888'>{}</small>", title, row.key)
+
+
+def _kpi_blob_text(blob):
+    if not isinstance(blob, dict) or not blob:
+        return "—"
+    in_range = blob.get("inDesiredRange")
+    mark = " ✓" if in_range is True else " ✗" if in_range is False else ""
+    return f"{_humanize(blob.get('status') or 'unknown')}{mark}"
+
+
+def _short(data_type, value, limit=80):
+    """One-line text for a value, used in diffs and previews."""
+    if data_type == UserDataType.KPI_RESULT and isinstance(value, dict) and "status" in value:
+        return _kpi_blob_text(value)
+    if isinstance(value, list) and value and all(isinstance(i, dict) and "title" in i for i in value):
+        return _truncate(", ".join(str(i["title"]) for i in value), limit)
+    return _truncate(_plain(value), limit)
+
+
+def _readable_kpi(value, compact):
+    chips = []
+    for field in KPI_FIELDS:
+        blob = value.get(field)
+        if not blob or blob.get("status") == "insufficient_data":
+            continue
+        in_range = blob.get("inDesiredRange")
+        color = "#27ae60" if in_range is True else "#e67e22" if in_range is False else "#7f8c8d"
+        hint = "healthy range" if in_range is True else "development area" if in_range is False else ""
+        chips.append(format_html(
+            "<div style='margin:2px 0'><b>{}</b>: <span style='color:{}'>{}</span>"
+            "<small style='color:#888'>{}</small></div>",
+            KPI_LABELS.get(field, _humanize(field)), color, _kpi_blob_text(blob),
+            "" if compact or not hint else f" — {hint}",
+        ))
+    if not chips:
+        return mark_safe("<span style='color:#888'>No KPI data</span>")
+    return mark_safe("".join(chips))
+
+
+def _readable_goals(items, compact):
+    if compact:
+        titles = [str(i.get("title")) if isinstance(i, dict) else _plain(i) for i in items]
+        return format_html(
+            "<b>{} item(s)</b>: {}", len(items), _truncate(", ".join(titles), 120)
+        )
+    lines = []
+    for item in items:
+        if not isinstance(item, dict):
+            lines.append(format_html("<li>{}</li>", _plain(item)))
+            continue
+        confidence = item.get("confidence")
+        lines.append(format_html(
+            "<li><b>{}</b> {} <small style='color:#888'>{}</small>"
+            "<div style='color:#555'>{}</div></li>",
+            item.get("title") or "—",
+            _badge(_humanize(item["trend"]), "#95a5a6") if item.get("trend") else "",
+            f"confidence {confidence}%" if confidence is not None else "",
+            item.get("summary") or "",
+        ))
+    return mark_safe(f"<ul style='margin:0;padding-left:16px'>{''.join(lines)}</ul>")
+
+
+def _readable_event(value, compact):
+    payload = value.get("payload") or {}
+    text = payload.get("raw") if isinstance(payload, dict) else None
+    head = format_html(
+        "<b>{}</b> {} <span style='color:#555'>{}</span>",
+        _humanize(value.get("event_type") or "event"),
+        _badge(value.get("status") or "-", "#16a085"),
+        (value.get("execute_at") or "")[:16].replace("T", " "),
+    )
+    parts = [head]
+    if text:
+        parts.append(format_html("<div>“{}”</div>", _truncate(text, 120 if compact else 400)))
+    if not compact:
+        for label, key in (("Outcome", "outcome"), ("User response", "user_response")):
+            if value.get(key):
+                parts.append(format_html("<div><small style='color:#888'>{}:</small> {}</div>", label, value[key]))
+    return mark_safe("".join(parts))
+
+
+def _readable(data_type, value, compact=False):
+    if value is None:
+        return mark_safe("<span style='color:#888'>—</span>")
+    if data_type == UserDataType.KPI_RESULT and isinstance(value, dict):
+        return _readable_kpi(value, compact)
+    if data_type == UserDataType.GOAL_CHALLENGE and isinstance(value, list):
+        return _readable_goals(value, compact)
+    if data_type == UserDataType.SMART_EVENT and isinstance(value, dict):
+        return _readable_event(value, compact)
+    return format_html("{}", _truncate(_plain(value), 140) if compact else _plain(value))
+
+
+def _diff(data_type, old, new, change_type):
+    """What a version changed compared with the one before it."""
+    if change_type == UserDataChangeType.CREATED:
+        return format_html("<i>First value:</i> {}", _readable(data_type, new, compact=True))
+    if change_type == UserDataChangeType.ARCHIVED:
+        return mark_safe("<i>Removed from the source</i> (last value kept)")
+
+    prefix = "Restored. " if change_type == UserDataChangeType.RESTORED else ""
+    arrow = "<span style='color:#c0392b;text-decoration:line-through'>{}</span> → <span style='color:#27ae60'>{}</span>"
+
+    if isinstance(old, dict) and isinstance(new, dict):
+        lines = []
+        for key in list(dict.fromkeys([*old.keys(), *new.keys()])):
+            if old.get(key) == new.get(key):
+                continue
+            label = KPI_LABELS.get(key) if data_type == UserDataType.KPI_RESULT else None
+            old_text, new_text = _short(data_type, old.get(key), 50), _short(data_type, new.get(key), 50)
+            if old_text == new_text:
+                # Same headline (e.g. KPI status) but the details moved.
+                old_text, new_text = "details", "updated"
+            lines.append(format_html(
+                "<div><b>{}</b>: " + arrow + "</div>", label or _humanize(key), old_text, new_text,
+            ))
+        return mark_safe(prefix + ("".join(lines) or "No visible change"))
+
+    old_titles = {i.get("title") for i in old if isinstance(i, dict)} if isinstance(old, list) else None
+    new_titles = {i.get("title") for i in new if isinstance(i, dict)} if isinstance(new, list) else None
+    if old_titles is not None and new_titles is not None and (old_titles or new_titles):
+        added, removed = new_titles - old_titles, old_titles - new_titles
+        lines = [format_html("<div style='color:#27ae60'>+ {}</div>", t) for t in sorted(added, key=str)]
+        lines += [format_html("<div style='color:#c0392b'>− {}</div>", t) for t in sorted(removed, key=str)]
+        return mark_safe(prefix + ("".join(lines) or "Same items, details updated (score / trend / evidence)"))
+
+    return format_html(prefix + arrow, _short(data_type, old), _short(data_type, new))
+
+
+def _value_block(value):
+    return format_html(
+        "<pre style='margin:0;white-space:pre-wrap;max-height:260px;overflow:auto;"
+        "background:#f8f8f8;border:1px solid #ddd;border-radius:4px;padding:6px'>{}</pre>",
+        json.dumps(value, indent=2, ensure_ascii=False, default=str),
+    )
+
+
+def _admin_link(obj, label):
+    url = reverse(f"admin:{obj._meta.app_label}_{obj._meta.model_name}_change", args=[obj.pk])
+    return format_html("<a href='{}'>{}</a>", url, label)
+
+
+def _overview_url(user_id):
+    return reverse("admin:aiflow_userdata_overview", args=[user_id])
+
+
+def _render_table(headers, rows, row_styles=None):
+    head = "".join(f"<th style='text-align:left;padding:6px 8px'>{escape(h)}</th>" for h in headers)
+    row_styles = row_styles or [""] * len(rows)
+    body = "".join(
+        f"<tr style='border-top:1px solid #eee;vertical-align:top;{style}'>"
+        + "".join(f"<td style='padding:6px 8px'>{cell}</td>" for cell in row)
+        + "</tr>"
+        for row, style in zip(rows, row_styles)
+    )
+    if not rows:
+        body = f"<tr><td colspan='{len(headers)}' style='padding:8px;color:#888'>Nothing yet</td></tr>"
+    return mark_safe(f"<table style='width:100%;border-collapse:collapse'><thead><tr>{head}</tr></thead>"
+                     f"<tbody>{body}</tbody></table>")
+
+
+def _previous_values(versions):
+    """(user_data_id, version) -> value of the version before it, in one query."""
+    wanted = Q()
+    for version in versions:
+        if version.version > 1:
+            wanted |= Q(user_data_id=version.user_data_id, version=version.version - 1)
+    if not wanted:
+        return {}
+    return {
+        (v.user_data_id, v.version + 1): v.value
+        for v in UserDataVersion.objects.filter(wanted).only("user_data_id", "version", "value")
+    }
+
+
+def _version_rows(versions, data_type_of, show_item=False):
+    """Render a list of versions (any order) as history table rows."""
+    previous = _previous_values(versions)
+    rows, styles = [], []
+    for v in versions:
+        data_type = data_type_of(v)
+        cells = [_when(v.created_at)]
+        if show_item:
+            cells.append(_admin_link(v.user_data, _item_label(v.user_data)))
+        cells += [
+            f"v{v.version}",
+            _badge(v.get_change_type_display(), CHANGE_TYPE_COLORS.get(v.change_type, "#555")),
+            _actor_badge(v.changed_by),
+            _diff(data_type, previous.get((v.user_data_id, v.version)), v.value, v.change_type),
+            escape(v.reason or "-"),
+            escape(v.get_source_display()),
+            escape(v.session.session_key if v.session else "-"),
+        ]
+        rows.append(cells)
+        styles.append(USER_EDIT_ROW_STYLE if v.changed_by == UserDataActor.USER else "")
+    return rows, styles
+
+
+VERSION_HEADERS = ("When", "Version", "Change", "By", "What changed", "Reason", "Source", "Session")
+
+
+class UserEditedFilter(admin.SimpleListFilter):
+    title = "edited by user"
+    parameter_name = "user_edited"
+
+    def lookups(self, request, model_admin):
+        return (("yes", "Edited by user"), ("no", "Never edited by user"))
+
+    def queryset(self, request, queryset):
+        edited = Q(versions__changed_by=UserDataActor.USER)
+        if self.value() == "yes":
+            return queryset.filter(edited).distinct()
+        if self.value() == "no":
+            return queryset.exclude(edited)
+        return queryset
+
+
+class HasFeedbackFilter(admin.SimpleListFilter):
+    title = "feedback"
+    parameter_name = "has_feedback"
+
+    def lookups(self, request, model_admin):
+        return (("open", "Has new (unreviewed) feedback"), ("any", "Has any feedback"), ("none", "No feedback"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "open":
+            return queryset.filter(feedback__status=UserDataFeedbackStatus.NEW).distinct()
+        if self.value() == "any":
+            return queryset.filter(feedback__isnull=False).distinct()
+        if self.value() == "none":
+            return queryset.filter(feedback__isnull=True)
+        return queryset
+
+
+class UserDataFeedbackInline(admin.TabularInline):
+    model = UserDataFeedback
+    fk_name = "user_data"
+    extra = 0
+    can_delete = False
+    show_change_link = True
+    verbose_name_plural = "Feedback and edits on this item"
+    fields = ("created_at", "feedback_type", "aspect", "comment", "channel", "data_version", "status")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(UserData)
+class UserDataAdmin(admin.ModelAdmin):
+    list_display = (
+        "user_link",
+        "type_badge",
+        "item",
+        "current_value",
+        "evidence_badge",
+        "last_change",
+        "user_edits",
+        "feedback_count",
+        "state",
+    )
+    list_display_links = ("item",)
+    list_filter = (
+        "data_type", "evidence_status", "layer", UserEditedFilter, HasFeedbackFilter,
+        "is_active", "updated_at", "source",
+    )
+    search_fields = ("user__username", "user__email", "key")
+    search_help_text = "Search by username, email or item key (e.g. professional.job)"
+    list_select_related = ("user",)
+    list_per_page = 50
+    ordering = ("-updated_at",)
+    actions = ("resync_users",)
+    inlines = (UserDataFeedbackInline,)
+
+    readonly_fields = (
+        "summary", "history_table", "source", "source_ref", "session", "created_at", "value_pretty",
+        "layer", "evidence_status", "confidence", "half_life_days", "aspect_status", "status_changed_at",
+    )
+    fieldsets = (
+        ("Latest", {"fields": ("summary",)}),
+        ("Evidence", {"fields": (
+            "layer", "evidence_status", "confidence", "half_life_days", "aspect_status", "status_changed_at",
+        )}),
+        ("History — what changed, when and by whom (newest first)", {"fields": ("history_table",)}),
+        ("Where it came from", {"fields": ("source", "source_ref", "session", "created_at")}),
+        ("Raw value (JSON)", {"classes": ("collapse",), "fields": ("value_pretty",)}),
+    )
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            _feedback_count=Count("feedback", distinct=True),
+            _open_feedback=Count("feedback", filter=Q(feedback__status=UserDataFeedbackStatus.NEW), distinct=True),
+            _user_edits=Count("versions", filter=Q(versions__changed_by=UserDataActor.USER), distinct=True),
+        )
+
+    def get_urls(self):
+        return [
+            path(
+                "user/<int:user_id>/overview/",
+                self.admin_site.admin_view(self.overview_view),
+                name="aiflow_userdata_overview",
+            ),
+        ] + super().get_urls()
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        # History and feedback hang off this row; items are archived instead.
+        return False
+
+    # ---- changelist columns ----
+
+    @admin.display(description="User", ordering="user__username")
+    def user_link(self, obj):
+        return format_html(
+            "<a href='{}' title='Open this user’s data overview'>{}</a><br><small style='color:#888'>#{}</small>",
+            _overview_url(obj.user_id), obj.user.username, obj.user_id,
+        )
+
+    @admin.display(description="Type", ordering="data_type")
+    def type_badge(self, obj):
+        return _badge(obj.get_data_type_display(), USER_DATA_TYPE_COLORS.get(obj.data_type, "#555"))
+
+    @admin.display(description="Item", ordering="key")
+    def item(self, obj):
+        return _item_cell(obj)
+
+    @admin.display(description="Current value")
+    def current_value(self, obj):
+        return _readable(obj.data_type, obj.value, compact=True)
+
+    @admin.display(description="Evidence", ordering="evidence_status")
+    def evidence_badge(self, obj):
+        return _badge(obj.get_evidence_status_display(), EVIDENCE_STATUS_COLORS.get(obj.evidence_status, "#555"))
+
+    @admin.display(description="Last change", ordering="updated_at")
+    def last_change(self, obj):
+        if not obj.is_active:
+            what = "Archived"
+        elif obj.version == 1:
+            what = "Created"
+        else:
+            what = "Updated"
+        return format_html(
+            "{} v{} {}<br>{}", what, obj.version, _actor_badge(obj.last_changed_by), _when(obj.updated_at),
+        )
+
+    @admin.display(description="User edits", ordering="_user_edits")
+    def user_edits(self, obj):
+        if not obj._user_edits:
+            return "-"
+        return _badge(f"✎ {obj._user_edits}", ACTOR_COLORS["user"])
+
+    @admin.display(description="Feedback", ordering="_feedback_count")
+    def feedback_count(self, obj):
+        if not obj._feedback_count:
+            return "-"
+        url = reverse("admin:aiflow_userdatafeedback_changelist") + f"?user_data__id__exact={obj.pk}"
+        new = format_html(" {}", _badge(f"{obj._open_feedback} new", FEEDBACK_STATUS_COLORS["new"])) \
+            if obj._open_feedback else ""
+        return format_html("<a href='{}'>{}</a>{}", url, obj._feedback_count, new)
+
+    @admin.display(description="State", ordering="is_active")
+    def state(self, obj):
+        return _badge("Active", "#27ae60") if obj.is_active else _badge("Archived", "#7f8c8d")
+
+    # ---- change view ----
+
+    @admin.display(description="")
+    def summary(self, obj):
+        last = obj.versions.order_by("-version").first()
+        reason = format_html(" — “{}”", last.reason) if last and last.reason else ""
+        return format_html(
+            "<div style='font-size:14px;line-height:1.6'>"
+            "<div>{} <b style='font-size:16px'>{}</b> <small style='color:#888'>{}</small> {}</div>"
+            "<div>User: <a href='{}'>{} (#{})</a> · <a href='{}'>open this user's data overview</a></div>"
+            "<div style='margin:10px 0;padding:10px;border:1px solid #e6e8ef;border-radius:8px;background:#fff'>{}</div>"
+            "<div>Last change: <b>{} v{}</b> by {} on {}{}</div>"
+            "<div>Edited by the user {} time(s) · {} feedback item(s)</div>"
+            "</div>",
+            _badge(obj.get_data_type_display(), USER_DATA_TYPE_COLORS.get(obj.data_type, "#555")),
+            _item_label(obj), obj.key,
+            _badge("Active", "#27ae60") if obj.is_active else _badge("Archived", "#7f8c8d"),
+            reverse("admin:auth_user_change", args=[obj.user_id]), obj.user.username, obj.user_id,
+            _overview_url(obj.user_id),
+            _readable(obj.data_type, obj.value),
+            last.get_change_type_display() if last else "-", obj.version, _actor_badge(obj.last_changed_by),
+            timezone.localtime(obj.updated_at).strftime("%Y-%m-%d %H:%M"), reason,
+            obj.versions.filter(changed_by=UserDataActor.USER).count(), obj.feedback.count(),
+        )
+
+    @admin.display(description="")
+    def history_table(self, obj):
+        versions = list(obj.versions.select_related("session").order_by("-version"))
+        rows, styles = _version_rows(versions, lambda v: obj.data_type)
+        legend = mark_safe(
+            f"<p style='margin:0 0 6px;color:#888'><span style='{USER_EDIT_ROW_STYLE};padding:0 6px'>"
+            "highlighted</span> rows are changes made by the user.</p>"
+        )
+        return legend + _render_table(VERSION_HEADERS, rows, styles)
+
+    @admin.display(description="Value")
+    def value_pretty(self, obj):
+        return _value_block(obj.value)
+
+    @admin.action(description="Resync selected users from source tables")
+    def resync_users(self, request, queryset):
+        user_ids = sorted(set(queryset.values_list("user_id", flat=True)))
+        for user_id in user_ids:
+            sync_user(user_id)
+        self.message_user(request, f"Resynced {len(user_ids)} user(s).")
+
+    # ---- per-user overview ----
+
+    def overview_view(self, request, user_id):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        user = get_object_or_404(User, pk=user_id)
+        items = list(
+            UserData.objects.filter(user=user)
+            .annotate(
+                _feedback_count=Count("feedback", distinct=True),
+                _user_edits=Count("versions", filter=Q(versions__changed_by=UserDataActor.USER), distinct=True),
+            )
+            .order_by("-updated_at")
+        )
+
+        sections = []
+        for data_type, label in UserDataType.choices:
+            typed = [row for row in items if row.data_type == data_type]
+            if data_type == UserDataType.KPI_RESULT:
+                typed.sort(key=lambda row: row.key, reverse=True)
+
+            def item_rows(rows):
+                return [
+                    [
+                        _item_cell(row, link=True),
+                        _readable(row.data_type, row.value),
+                        self.last_change(row),
+                        _badge(f"✎ {row._user_edits}", ACTOR_COLORS["user"]) if row._user_edits else "-",
+                        row._feedback_count or "-",
+                    ]
+                    for row in rows
+                ]
+
+            active = [row for row in typed if row.is_active]
+            archived = [row for row in typed if not row.is_active]
+            headers = ("Item", "Current value", "Last change", "User edits", "Feedback")
+            sections.append({
+                "label": label,
+                "color": USER_DATA_TYPE_COLORS.get(data_type, "#555"),
+                "count": len(active),
+                "last_updated": max((row.updated_at for row in typed), default=None),
+                "table": _render_table(headers, item_rows(active)),
+                "archived_count": len(archived),
+                "archived_table": _render_table(headers, item_rows(archived)) if archived else "",
+            })
+
+        types = {row.pk: row.data_type for row in items}
+        recent = list(
+            UserDataVersion.objects.filter(user_data__user=user)
+            .select_related("user_data", "session")
+            .order_by("-created_at", "-version")[:40]
+        )
+        recent_rows, recent_styles = _version_rows(recent, lambda v: types[v.user_data_id], show_item=True)
+
+        user_versions = list(
+            UserDataVersion.objects.filter(user_data__user=user, changed_by=UserDataActor.USER)
+            .select_related("user_data", "session")
+            .order_by("-created_at")[:50]
+        )
+        edit_rows, _ = _version_rows(user_versions, lambda v: types[v.user_data_id], show_item=True)
+
+        feedback = list(
+            UserDataFeedback.objects.filter(user=user)
+            .select_related("user_data", "session", "reviewed_by")
+            .order_by("-created_at")[:100]
+        )
+        feedback_rows = [
+            [
+                _when(fb.created_at),
+                _admin_link(fb.user_data, _item_label(fb.user_data)),
+                _badge(fb.get_feedback_type_display(), FEEDBACK_TYPE_COLORS.get(fb.feedback_type, "#555")),
+                escape(fb.aspect or "-"),
+                escape(fb.comment or "-"),
+                format_html("<small>v{}</small> {}", fb.data_version,
+                            _readable(fb.user_data.data_type, fb.value_snapshot, compact=True)),
+                escape(fb.get_channel_display()),
+                escape(fb.session.session_key if fb.session else "-"),
+                _admin_link(fb, _badge(fb.get_status_display(), FEEDBACK_STATUS_COLORS.get(fb.status, "#555"))),
+            ]
+            for fb in feedback
+        ]
+
+        context = dict(
+            self.admin_site.each_context(request),
+            title=f"User data — {user.username}",
+            subject=user,
+            stats={
+                "items": sum(1 for row in items if row.is_active),
+                "last_updated": max((row.updated_at for row in items), default=None),
+                "user_edits": len(user_versions),
+                "feedback": len(feedback),
+                "open_feedback": sum(1 for fb in feedback if fb.status == UserDataFeedbackStatus.NEW),
+            },
+            sections=sections,
+            recent_table=_render_table(
+                ("When", "Item", "Version", "Change", "By", "What changed", "Reason", "Source", "Session"),
+                recent_rows, recent_styles,
+            ),
+            edits_table=_render_table(
+                ("When", "Item", "Version", "Change", "By", "What changed", "Reason", "Source", "Session"),
+                edit_rows,
+            ),
+            feedback_table=_render_table(
+                ("When", "Item", "Feedback", "About", "Comment", "Value the user saw", "Channel", "Session", "Status"),
+                feedback_rows,
+            ),
+            changelist_url=reverse("admin:aiflow_userdata_changelist") + f"?user__id__exact={user.pk}",
+            feedback_url=reverse("admin:aiflow_userdatafeedback_changelist") + f"?user__id__exact={user.pk}",
+            user_edit_row_style=USER_EDIT_ROW_STYLE,
+        )
+        return render(request, "admin/user_data_overview.html", context)
+
+
+@admin.register(UserDataFeedback)
+class UserDataFeedbackAdmin(admin.ModelAdmin):
+    list_display = (
+        "when",
+        "user_link",
+        "item_link",
+        "feedback_badge",
+        "aspect",
+        "comment_short",
+        "value_seen",
+        "how",
+        "status_badge",
+    )
+    list_filter = ("status", "feedback_type", "channel", "user_data__data_type", "created_at")
+    search_fields = ("user__username", "user__email", "comment", "aspect", "user_data__key")
+    list_select_related = ("user", "user_data", "session", "reviewed_by")
+    date_hierarchy = "created_at"
+    list_per_page = 50
+    ordering = ("-created_at",)
+    actions = ("mark_reviewed", "mark_rejected")
+
+    readonly_fields = (
+        "user_link", "item_link", "feedback_type", "aspect", "comment", "suggested_value_pretty",
+        "channel", "session", "created_at", "data_version", "value_then", "value_now",
+        "resulting_version", "reviewed_by", "reviewed_at",
+    )
+    fieldsets = (
+        ("Feedback", {"fields": ("user_link", "item_link", "feedback_type", "aspect", "comment", "suggested_value_pretty")}),
+        ("How and when", {"fields": ("channel", "session", "created_at")}),
+        ("Value the user reacted to vs now", {"fields": ("data_version", "value_then", "value_now", "resulting_version")}),
+        ("Review", {"fields": ("status", "review_note", "reviewed_by", "reviewed_at")}),
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="When", ordering="created_at")
+    def when(self, obj):
+        return _when(obj.created_at)
+
+    @admin.display(description="User", ordering="user__username")
+    def user_link(self, obj):
+        return format_html("<a href='{}'>{}</a> <small style='color:#888'>#{}</small>",
+                           _overview_url(obj.user_id), obj.user.username, obj.user_id)
+
+    @admin.display(description="Item")
+    def item_link(self, obj):
+        row = obj.user_data
+        return format_html(
+            "{} {}", _badge(row.get_data_type_display(), USER_DATA_TYPE_COLORS.get(row.data_type, "#555")),
+            _admin_link(row, _item_label(row)),
+        )
+
+    @admin.display(description="Feedback", ordering="feedback_type")
+    def feedback_badge(self, obj):
+        return _badge(obj.get_feedback_type_display(), FEEDBACK_TYPE_COLORS.get(obj.feedback_type, "#555"))
+
+    @admin.display(description="Status", ordering="status")
+    def status_badge(self, obj):
+        badge = _badge(obj.get_status_display(), FEEDBACK_STATUS_COLORS.get(obj.status, "#555"))
+        if obj.status == UserDataFeedbackStatus.APPLIED and obj.resulting_version:
+            return format_html("{}<br><small>→ v{}</small>", badge, obj.resulting_version)
+        if obj.reviewed_by:
+            return format_html("{}<br><small style='color:#888'>by {}</small>", badge, obj.reviewed_by)
+        return badge
+
+    @admin.display(description="Comment")
+    def comment_short(self, obj):
+        return _truncate(obj.comment or "-", 100)
+
+    @admin.display(description="Value the user saw")
+    def value_seen(self, obj):
+        return format_html("<small>v{}</small> {}", obj.data_version,
+                           _readable(obj.user_data.data_type, obj.value_snapshot, compact=True))
+
+    @admin.display(description="How", ordering="channel")
+    def how(self, obj):
+        return format_html("{}<br><small style='color:#888'>{}</small>", obj.get_channel_display(),
+                           obj.session.session_key if obj.session else "no session")
+
+    @admin.display(description="Suggested value")
+    def suggested_value_pretty(self, obj):
+        if obj.suggested_value is None:
+            return "-"
+        return _readable(obj.user_data.data_type, obj.suggested_value)
+
+    @admin.display(description="Value at feedback time")
+    def value_then(self, obj):
+        return _readable(obj.user_data.data_type, obj.value_snapshot)
+
+    @admin.display(description="Current value")
+    def value_now(self, obj):
+        row = obj.user_data
+        state = "" if row.is_active else " (archived)"
+        return format_html("<b>v{}{}</b><div>{}</div>", row.version, state, _readable(row.data_type, row.value))
+
+    def save_model(self, request, obj, form, change):
+        if change and "status" in form.changed_data:
+            review_feedback(obj, obj.status, request.user, obj.review_note)
+            return
+        super().save_model(request, obj, form, change)
+
+    def _bulk_review(self, request, queryset, status):
+        count = 0
+        for feedback in queryset:
+            review_feedback(feedback, status, request.user)
+            count += 1
+        self.message_user(request, f"Updated {count} feedback item(s).")
+
+    @admin.action(description="Mark selected as reviewed")
+    def mark_reviewed(self, request, queryset):
+        self._bulk_review(request, queryset, UserDataFeedbackStatus.REVIEWED)
+
+    @admin.action(description="Mark selected as rejected")
+    def mark_rejected(self, request, queryset):
+        self._bulk_review(request, queryset, UserDataFeedbackStatus.REJECTED)
+
+
+@admin.register(UserDataVersion)
+class UserDataVersionAdmin(admin.ModelAdmin):
+    list_display = (
+        "when",
+        "user_link",
+        "item_link",
+        "version",
+        "change_badge",
+        "changed_by_badge",
+        "what_changed",
+        "reason",
+    )
+    list_filter = ("changed_by", "change_type", "user_data__data_type", "source", "created_at")
+    search_fields = ("user_data__user__username", "user_data__key", "reason")
+    list_select_related = ("user_data", "user_data__user", "session")
+    date_hierarchy = "created_at"
+    list_per_page = 50
+    ordering = ("-created_at", "-version")
+    readonly_fields = (
+        "item_link", "version", "change_type", "changed_by", "source", "source_ref",
+        "reason", "session", "created_at", "what_changed", "value_readable", "value_pretty",
+    )
+    exclude = ("user_data", "value")
+
+    def get_changelist_instance(self, request):
+        changelist = super().get_changelist_instance(request)
+        # One query for all "what changed" cells on the page.
+        self._previous = _previous_values(list(changelist.result_list))
+        return changelist
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="When", ordering="created_at")
+    def when(self, obj):
+        return _when(obj.created_at)
+
+    @admin.display(description="User", ordering="user_data__user__username")
+    def user_link(self, obj):
+        return format_html("<a href='{}'>{}</a>", _overview_url(obj.user_data.user_id), obj.user_data.user.username)
+
+    @admin.display(description="Item")
+    def item_link(self, obj):
+        row = obj.user_data
+        return _admin_link(row, _item_label(row))
+
+    @admin.display(description="Change", ordering="change_type")
+    def change_badge(self, obj):
+        return _badge(obj.get_change_type_display(), CHANGE_TYPE_COLORS.get(obj.change_type, "#555"))
+
+    @admin.display(description="By", ordering="changed_by")
+    def changed_by_badge(self, obj):
+        return _actor_badge(obj.changed_by)
+
+    @admin.display(description="What changed")
+    def what_changed(self, obj):
+        previous = getattr(self, "_previous", None)
+        if previous is None or (obj.user_data_id, obj.version) not in previous:
+            previous = _previous_values([obj])
+        return _diff(obj.user_data.data_type, previous.get((obj.user_data_id, obj.version)), obj.value, obj.change_type)
+
+    @admin.display(description="Value")
+    def value_readable(self, obj):
+        return _readable(obj.user_data.data_type, obj.value)
+
+    @admin.display(description="Raw value (JSON)")
+    def value_pretty(self, obj):
+        return _value_block(obj.value)
+
+
+CHAT_MESSAGE_COLORS = {"user": "#2563eb", "bot": "#6d28d9", "tool": "#16a34a", "error": "#dc2626"}
+
+
+@admin.register(ChatMessage)
+class ChatMessageAdmin(admin.ModelAdmin):
+    list_display = ("created_at", "type_badge", "session_link", "turn_id", "summary")
+    list_filter = ("message_type", "tool_name", "error_code", "created_at")
+    search_fields = ("session__session_key", "user__username", "content", "tool_name", "error_code")
+    list_select_related = ("session",)
+    date_hierarchy = "created_at"
+    list_per_page = 50
+    ordering = ("-created_at",)
+    readonly_fields = [field.name for field in ChatMessage._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Type", ordering="message_type")
+    def type_badge(self, obj):
+        return _badge(obj.get_message_type_display(), CHAT_MESSAGE_COLORS.get(obj.message_type, "#555"))
+
+    @admin.display(description="Session", ordering="session__session_key")
+    def session_link(self, obj):
+        url = reverse("admin:view_session_history", args=[obj.session_id])
+        return format_html("<a href='{}'>{}</a>", url, obj.session.session_key)
+
+    @admin.display(description="Message")
+    def summary(self, obj):
+        if obj.message_type == ChatMessageType.TOOL:
+            return f"{obj.tool_name} ({obj.metadata.get('status', '-')})"
+        if obj.message_type == ChatMessageType.ERROR:
+            return f"{obj.error_code}: {obj.content[:100]}"
+        return obj.content[:120] + ("…" if len(obj.content) > 120 else "")
+
+
+from aiflow.core.managers.rag_documents import file_sha256, queue_processing
+from aiflow.models import RagDocument, RagDocumentStatus
+
+RAG_STATUS_COLORS = {
+    "pending": "#7f8c8d",
+    "processing": "#2980b9",
+    "completed": "#27ae60",
+    "failed": "#c0392b",
+}
+
+
+class RagDocumentForm(forms.ModelForm):
+    class Meta:
+        model = RagDocument
+        fields = ("title", "file")
+        widgets = {"file": forms.ClearableFileInput(attrs={"accept": "application/pdf,.pdf"})}
+
+    def clean_file(self):
+        upload = self.cleaned_data["file"]
+        if upload.read(5) != b"%PDF-":
+            raise forms.ValidationError("Only PDF files can be uploaded.")
+        self.content_hash = file_sha256(upload)
+        duplicate = RagDocument.objects.filter(content_hash=self.content_hash).first()
+        if duplicate:
+            raise forms.ValidationError(f'This PDF is already uploaded as "{duplicate.title}".')
+        return upload
+
+
+@admin.register(RagDocument)
+class RagDocumentAdmin(admin.ModelAdmin):
+    form = RagDocumentForm
+    list_display = ("title", "status_badge", "chunk_count", "file", "processed_at", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("title", "file", "error_message")
+    list_per_page = 50
+    ordering = ("-created_at",)
+    actions = ("retry_failed", "reprocess")
+    readonly_fields = (
+        "status_badge", "error_message", "chunk_count", "content_hash",
+        "processed_at", "created_at", "updated_at",
+    )
+
+    def get_readonly_fields(self, request, obj=None):
+        # The PDF is fixed once indexed; upload a new document to replace it.
+        if obj:
+            return ("file",) + self.readonly_fields
+        return self.readonly_fields
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.content_hash = form.content_hash
+        super().save_model(request, obj, form, change)
+        if not change:
+            queue_processing([obj.pk])
+
+    @admin.display(description="Status", ordering="status")
+    def status_badge(self, obj):
+        return _badge(obj.get_status_display(), RAG_STATUS_COLORS.get(obj.status, "#555"))
+
+    @admin.action(description="Retry failed documents")
+    def retry_failed(self, request, queryset):
+        count = queue_processing(
+            queryset.filter(status=RagDocumentStatus.FAILED).values_list("pk", flat=True)
+        )
+        self.message_user(request, f"Queued {count} failed document(s) for processing.")
+
+    @admin.action(description="Reprocess selected documents")
+    def reprocess(self, request, queryset):
+        count = queue_processing(queryset.values_list("pk", flat=True))
+        self.message_user(request, f"Queued {count} document(s) for reprocessing.")

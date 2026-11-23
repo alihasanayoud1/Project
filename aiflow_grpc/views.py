@@ -43,6 +43,7 @@ from aiflow.models import (
 from aiflow.serializers import (
     TraitFocusStatusSerializer,
     UserSessionAnalyzeSerializer,
+    turn_text_messages_prefetch,
     AnalysisSerializer,
     UserManageSerializer,
     AnalysisFilterSerializer,
@@ -74,7 +75,7 @@ from channels.layers import get_channel_layer
 from aiflow.core.database.users import create_user, update_user, delete_user
 from aiflow.core.database.entitys import clean_entities
 from aiflow.consumers.utils.ws_auth import (
-    WS_AUTH_ADMIN_TOKEN,
+    AUTH_ADMIN_TOKEN,
     extract_admin_token,
     revoke_ws_token_cache,
 )
@@ -181,7 +182,9 @@ class UserSessionAnalyzeAPI(APIView):
         sessions = sessions.prefetch_related(
             Prefetch(
                 "history_set",
-                queryset=History.objects.filter(is_harmful=False).order_by("created_at"),
+                queryset=History.objects.filter(is_harmful=False)
+                .order_by("created_at")
+                .prefetch_related(turn_text_messages_prefetch()),
             )
         )
 
@@ -526,7 +529,7 @@ class RevokeWsTokenCacheAPI(APIView):
     def post(self, request):
         admin_header = request.headers.get("Authorization", "")
         bearer = extract_admin_token(admin_header)
-        if not WS_AUTH_ADMIN_TOKEN or bearer != WS_AUTH_ADMIN_TOKEN:
+        if not AUTH_ADMIN_TOKEN or bearer != AUTH_ADMIN_TOKEN:
             return Response({"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         token = request.data.get("token", "")
@@ -642,7 +645,7 @@ class UserEntityMemoryAPI(APIView):
             and authorization[0].lower() in {"bearer", "token"}
             else None
         )
-        if not WS_AUTH_ADMIN_TOKEN or token != WS_AUTH_ADMIN_TOKEN:
+        if not AUTH_ADMIN_TOKEN or token != AUTH_ADMIN_TOKEN:
             return Response({"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
 
         serializer = UserEntityMemoryFilterSerializer(data=request.query_params)

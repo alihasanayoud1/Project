@@ -1,31 +1,15 @@
 # aiflow/core/external/cfs_context.py
-import os
 import json
 import logging
 import httpx
 from asgiref.sync import sync_to_async
 from aiflow.core.database import create_log
+from aiflow.core.external.recommendation import PROFILING_BASE_URL
 
 logger = logging.getLogger(__name__)
 create_log_async = sync_to_async(create_log, thread_sensitive=True)
-def _resolve_base_url() -> str:
-    explicit = os.getenv("CFS_CONTEXT_BASE_URL", "").strip()
-    if explicit:
-        return explicit.rstrip("/")
-
-    rec_url = os.getenv(
-        "RECOMMENDATION_URL",
-        "https://kaion-profiling-dev-e2aveed3deaubbhf.southeastasia-01.azurewebsites.net/recommendations/next?extend=0",
-    )
-    idx = rec_url.find("/recommendations")
-    if idx != -1:
-        return rec_url[:idx]
-    return rec_url.rstrip("/")
-
-
-_BASE_URL = _resolve_base_url()
-_CONTEXT_URL = f"{_BASE_URL}/recommendations/context"
-_FOCUS_URL = f"{_BASE_URL}/recommendations/context/focus"
+_CONTEXT_URL = f"{PROFILING_BASE_URL}/recommendations/context"
+_FOCUS_URL = f"{PROFILING_BASE_URL}/recommendations/context/focus"
 
 async def get_cfs_context(
     user_id: str,

@@ -3,17 +3,13 @@ from typing import List, Literal, Optional
 from agents import Agent, Runner
 from openai import BadRequestError
 import json
-import os
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.core.database.tokens import save_response_token_usage
-from aiflow.workflow.agents.llm_clients import OPENAI_ASYNC_CLIENT
-from agents.models.openai_chatcompletions import OpenAIChatCompletionsModel
+from aiflow.workflow.agents.llm_clients import text_agent_model
 import logging
 
-MODEL_NAME = os.getenv("MODEL")
-MODEL = OpenAIChatCompletionsModel(
-        model=MODEL_NAME,
-        openai_client=OPENAI_ASYNC_CLIENT,
-    )
+MODEL_NAME = TEXT_MODEL
+MODEL = text_agent_model(MODEL_NAME)
 
 logger = logging.getLogger(__name__)
 

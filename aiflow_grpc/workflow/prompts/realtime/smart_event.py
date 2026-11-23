@@ -202,9 +202,10 @@ Naturally engage the user about relevant events.
 
 Each event includes an "already_surfaced" flag:
 
-- Proactively raise ONLY events where already_surfaced is false, and at the
-  start of the conversation bring up just the closest / most important one.
-  Leave the rest for later sessions or for when the conversation leads there.
+- Proactively raise ONLY events where already_surfaced is false. At the start
+  of the conversation, bring one up only if the OPENING DECISION chose it;
+  otherwise raise it later only when the conversation leads there.
+  Leave the rest for later sessions.
 - NEVER proactively re-raise an event where already_surfaced is true.
 - NEVER proactively raise an event whose status is "cancelled" or "completed".
   These are already closed. Even if an earlier memory or summary still mentions

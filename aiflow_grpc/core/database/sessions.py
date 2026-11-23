@@ -6,26 +6,14 @@ from django.db.models import Max
 from datetime import timedelta
 import logging
 
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.models import UserSession, SessionStatus, History
 from aiflow.text_limits import SESSION_SUMMARY_MAX_LENGTH, clip_stored_text
 
 logger = logging.getLogger(__name__)
-import os
 
-AZURE_ENDPOINT = os.getenv("AZURE_ENDPOINT", "")
-TRANSCRIPTION_MODEL = os.environ.get("TRANSCRIPTION_MODEL", "")
-MODEL=os.getenv("MODEL", "")
-GPT_MODEL = os.getenv("GPT_MODEL", "gpt-realtime-2")
+MODEL = TEXT_MODEL
 
-from urllib.parse import urlparse, parse_qs
-
-def extract_model_from_wss(wss_url: str) -> str | None:
-    try:
-        query_params = parse_qs(urlparse(wss_url).query)
-        return query_params.get("model", [None])[0]
-    except Exception:
-        return None
-    
 @database_sync_to_async
 def get_or_create_session(session_key: str, user_obj):
     db_session, created = UserSession.objects.get_or_create(
@@ -226,8 +214,6 @@ def get_initial_session_data(session_key: str, user_obj, user_id: int):
             "status": SessionStatus.ACTIVE,
             "created_at": now,
             "analysis_model": MODEL,
-            "transcript_model": TRANSCRIPTION_MODEL,
-            "realtime_model": (GPT_MODEL or extract_model_from_wss(AZURE_ENDPOINT) or "gpt-realtime-2"),
             "last_interaction": now,
         },
     )

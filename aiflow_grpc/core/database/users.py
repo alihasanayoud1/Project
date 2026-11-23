@@ -65,7 +65,12 @@ def build_conversation(messages):
 
         conversation.append(f"User: {user_text}")
         conversation.append(f"Assistant: {assistant_text}")
-        conversation.append(f"User Audio Length: {user_audio_length}")
+        if user_audio_length:
+            conversation.append(f"User Audio Length: {user_audio_length}")
+        else:
+            # Text chat turns (and typed voice turns) have no audio; give the
+            # analysis a text measure instead of a misleading 0.
+            conversation.append(f"User Message Length (words): {len((user_text or '').split())}")
 
     return conversation
 

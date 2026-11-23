@@ -53,9 +53,10 @@ def evaluate_api(
         return {"status": "none" }
 
 
-BACKEND_BASE_URL = os.getenv("BACKEND_BASE_URL", "").rstrip("/")
-# Same X-Internal-Token the evaluate API uses, unless a dedicated one is set.
-INTERNAL_API_TOKEN = os.getenv("INTERNAL_API_TOKEN") or EVALUATE_TOKEN
+# The backend that serves EVALUATE_API (".../api/evaluete/"), and the same
+# X-Internal-Token.
+BACKEND_BASE_URL = (EVALUATE_API or "").split("/api/", 1)[0].rstrip("/")
+INTERNAL_API_TOKEN = EVALUATE_TOKEN
 
 
 def trigger_kpi_calculation(user_id: int, session_key: str = None) -> bool:
@@ -63,7 +64,7 @@ def trigger_kpi_calculation(user_id: int, session_key: str = None) -> bool:
     never raises, only logs failures. Returns True on 200/202."""
     if not BACKEND_BASE_URL or not INTERNAL_API_TOKEN:
         logger.warning(
-            "KPI trigger skipped: BACKEND_BASE_URL or INTERNAL_API_TOKEN not set (user_id=%s)",
+            "KPI trigger skipped: EVALUATE_API or EVALUATE_TOKEN not set (user_id=%s)",
             user_id,
         )
         return False

@@ -1,12 +1,11 @@
 import json
 import copy
-import os
 from enum import Enum
 import logging
 from asgiref.sync import sync_to_async
 logger = logging.getLogger(__name__)
-from langchain_openai import ChatOpenAI, AzureChatOpenAI
 from langchain_classic.prompts import PromptTemplate
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.workflow.prompts.base.tonemind_prompt import BASE_PROMPT
 import re
 from aiflow.core.database import (
@@ -14,9 +13,10 @@ from aiflow.core.database import (
     save_user_mind_state
 )
 from aiflow.core.database.tokens import save_response_token_usage_async
+from aiflow.workflow.agents.base.json_llm import parse_json_object
+from aiflow.workflow.agents.llm_clients import langchain_chat
 
-USE_AZUR = os.getenv("USE_AZURE", "false").lower() == "true"
-MODEL = os.getenv("MODEL")
+MODEL = TEXT_MODEL
 
 
 class MindState(str, Enum):
@@ -30,20 +30,7 @@ class ToneMindAgent:
     def __init__(self, user):
         self.user = user
 
-        if not USE_AZUR:
-            self.llm = ChatOpenAI(
-                api_key=os.getenv("OPENAI_API_KEY"),
-                model=MODEL,
-                temperature=0
-            )
-        else:
-            self.llm = AzureChatOpenAI(
-                api_key=os.getenv("AZURE_OPENAI_API_KEY"),
-                azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
-                api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
-                deployment_name=MODEL,
-                temperature=0
-            )
+        self.llm = langchain_chat(model=MODEL, temperature=0)
 
         self.prompt = PromptTemplate(
             input_variables=["input", "history"],
@@ -76,9 +63,9 @@ class ToneMindAgent:
             raw_summary = response.content.strip()
             match = re.search(r"<tone>(.*?)</tone>", raw_summary, re.DOTALL | re.IGNORECASE)
             final_response = match.group(1).strip() if match else raw_summary
-            logger.info("MindState:", final_response)
+            logger.info("MindState: %s", final_response)
 
-            data = json.loads(final_response)
+            data = parse_json_object(final_response)
 
             state = data.get("user_mind_state", "natural")
             confidence = data.get("confidence", 0)
@@ -94,7 +81,7 @@ class ToneMindAgent:
             }
 
         except Exception as e:
-            logger.warning("MindState Error:", e)
+            logger.warning("MindState Error: %s", e)
 
             return {
                 "user_mind_state": MindState.NATURAL.value,

@@ -342,11 +342,6 @@ def _log_turn_timing(session, stage, tool=None):
         None if previous is None else round((now - previous) * 1000),
     )
 
-
-# ------------------------------------------------------------ message steps
-# Realtime tool events carry no call id, so one is made per call and matched
-# to its tool_end by tool name, in call order.
-
 def _start_tool_call(session, tool_name):
     call_id = f"rt_{uuid.uuid4().hex[:12]}"
     session.open_tool_calls.setdefault(tool_name, []).append(call_id)

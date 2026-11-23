@@ -1,0 +1,609 @@
+"""Unified user data (UserData): mirror, version history, user edits, feedback.
+
+The source tables stay the source of truth for their own pipelines:
+UserEntityMemory, KpiResult, UserProfile.goal_challenges and SmartEvent.
+Signals call the sync_* functions after every save, so UserData always holds
+the current value and UserDataVersion keeps every previous one.
+
+A user edit is written to the source table inside user_data_change(), so the
+sync that follows attributes the new version to the user instead of the system.
+"""
+
+import contextvars
+import json
+import logging
+from contextlib import contextmanager
+
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+
+from aiflow.models import (
+    EvidenceStatus,
+    KpiResult,
+    SmartEvent,
+    UserData,
+    UserDataActor,
+    UserDataChangeType,
+    UserDataFeedback,
+    UserDataFeedbackChannel,
+    UserDataFeedbackStatus,
+    UserDataFeedbackType,
+    UserDataSource,
+    UserDataType,
+    UserDataVersion,
+    UserEntityMemory,
+    UserModelLayer,
+    UserProfile,
+    UserSession,
+)
+
+logger = logging.getLogger(__name__)
+
+KPI_FIELDS = (
+    "bilateral_brain_functioning",
+    "integrative_reasoning",
+    "grounded_mindset",
+    "evolving_awareness",
+    "movement_rest",
+    "neuroplasticity_score",
+)
+
+# Only facts the user owns can be edited. KPIs and goals/challenges are
+# computed by the system and smart events have their own tools, so the user
+# gives feedback on those instead.
+EDITABLE_TYPES = {UserDataType.ENTITY_MEMORY}
+
+# Layer and evidence status a new item starts with (Orchestration §2 / §3).
+# Facts and plans the user stated are confirmed by the statement itself;
+# everything inferred starts as a hypothesis.
+TYPE_DEFAULTS = {
+    UserDataType.ENTITY_MEMORY: (UserModelLayer.SELF_REPORTED, EvidenceStatus.CONFIRMED),
+    UserDataType.SMART_EVENT: (UserModelLayer.SELF_REPORTED, EvidenceStatus.CONFIRMED),
+    UserDataType.KPI_RESULT: (UserModelLayer.OBJECTIVE, EvidenceStatus.SUPPORTED),
+    UserDataType.GOAL_CHALLENGE: (UserModelLayer.CONTEXTUAL, EvidenceStatus.HYPOTHESIS),
+    UserDataType.GOAL_STATE: (UserModelLayer.SELF_REPORTED, EvidenceStatus.SUPPORTED),
+    UserDataType.OBSERVATION: (UserModelLayer.CONTEXTUAL, EvidenceStatus.SUPPORTED),
+    UserDataType.HYPOTHESIS: (UserModelLayer.CONTEXTUAL, EvidenceStatus.HYPOTHESIS),
+    UserDataType.OPEN_LOOP: (UserModelLayer.SELF_REPORTED, EvidenceStatus.CONFIRMED),
+}
+# Restating one of these is the user confirming it again.
+USER_STATED_TYPES = {UserDataType.ENTITY_MEMORY, UserDataType.SMART_EVENT}
+
+# What the user's reaction to an item means for its status. KPIs are
+# objective data: feedback on them is kept for review, the status stays.
+FEEDBACK_STATUS = {
+    UserDataFeedbackType.AGREE: EvidenceStatus.CONFIRMED,
+    UserDataFeedbackType.PARTIALLY_AGREE: EvidenceStatus.SUPPORTED,
+    UserDataFeedbackType.UNSURE: EvidenceStatus.HYPOTHESIS,
+    UserDataFeedbackType.DISAGREE: EvidenceStatus.REJECTED,
+    UserDataFeedbackType.CORRECTION: EvidenceStatus.REJECTED,
+    UserDataFeedbackType.REMOVE: EvidenceStatus.REJECTED,
+}
+NO_STATUS_FEEDBACK_TYPES = {UserDataType.KPI_RESULT}
+
+MAX_EDIT_VALUE_LENGTH = 1000
+
+_change_context = contextvars.ContextVar("user_data_change", default=None)
+
+
+@contextmanager
+def user_data_change(*, changed_by, source=None, reason="", session=None):
+    """Attribute the UserData versions created inside this block."""
+    token = _change_context.set(
+        {"source": source, "changed_by": changed_by, "reason": reason, "session": session}
+    )
+    try:
+        yield
+    finally:
+        _change_context.reset(token)
+
+
+def _resolve_session(user_id, session):
+    if session is None or isinstance(session, UserSession):
+        return session
+    return UserSession.objects.filter(session_key=session, user_id=user_id).first()
+
+
+def _add_version(row, change_type, changed_by, reason=""):
+    UserDataVersion.objects.create(
+        user_data=row,
+        version=row.version,
+        value=row.value,
+        change_type=change_type,
+        changed_by=changed_by,
+        source=row.source,
+        source_ref=row.source_ref,
+        evidence_status=row.evidence_status,
+        reason=reason,
+        session=row.session,
+    )
+
+
+def merge_evidence_status(current, proposed):
+    """Status a system write may move an item to. Only the user's own
+    confirmation reopens a rejected item, and a system re-inference never
+    downgrades what the user confirmed (Orchestration §3)."""
+    if not proposed or proposed == current:
+        return current
+    if current == EvidenceStatus.REJECTED and proposed != EvidenceStatus.CONFIRMED:
+        return current
+    if current == EvidenceStatus.CONFIRMED and proposed != EvidenceStatus.REJECTED:
+        return current
+    return proposed
+
+
+def record_value(user_id, data_type, key, value, *, source, source_ref="", session=None,
+                 evidence_status=None, layer=None, confidence=None, half_life_days=None):
+    """Create or update one item. Returns (row, changed). An unchanged value
+    writes nothing; a changed one bumps the version and appends to history.
+    evidence_status / layer default to TYPE_DEFAULTS for a new item."""
+    context = _change_context.get() or {}
+    source = context.get("source") or source
+    changed_by = context.get("changed_by", UserDataActor.SYSTEM)
+    reason = context.get("reason", "")
+    session = context.get("session") or session
+    default_layer, default_status = TYPE_DEFAULTS.get(data_type, ("", EvidenceStatus.UNKNOWN))
+
+    with transaction.atomic():
+        row = (
+            UserData.objects.select_for_update()
+            .filter(user_id=user_id, data_type=data_type, key=key)
+            .first()
+        )
+        if row is None:
+            try:
+                with transaction.atomic():
+                    row = UserData.objects.create(
+                        user_id=user_id,
+                        data_type=data_type,
+                        key=key,
+                        value=value,
+                        source=source,
+                        source_ref=source_ref,
+                        session=session,
+                        last_changed_by=changed_by,
+                        layer=layer or default_layer,
+                        evidence_status=evidence_status or default_status,
+                        confidence=confidence,
+                        half_life_days=half_life_days,
+                        status_changed_at=timezone.now(),
+                    )
+            except IntegrityError:
+                # Another writer created it first; fall through to update it.
+                row = UserData.objects.select_for_update().get(
+                    user_id=user_id, data_type=data_type, key=key
+                )
+            else:
+                _add_version(row, UserDataChangeType.CREATED, changed_by, reason)
+                return row, True
+
+        if data_type in USER_STATED_TYPES and row.value != value:
+            evidence_status = evidence_status or default_status
+        new_status = merge_evidence_status(row.evidence_status, evidence_status)
+        status_changed = new_status != row.evidence_status
+
+        if row.is_active and row.value == value and not status_changed:
+            if confidence is not None and confidence != row.confidence:
+                row.confidence = confidence
+                row.save(update_fields=["confidence", "updated_at"])
+            return row, False
+
+        change_type = UserDataChangeType.UPDATED if row.is_active else UserDataChangeType.RESTORED
+        row.value = value
+        row.source = source
+        row.source_ref = source_ref
+        row.session = session or row.session
+        row.last_changed_by = changed_by
+        row.is_active = True
+        if layer:
+            row.layer = layer
+        if confidence is not None:
+            row.confidence = confidence
+        if half_life_days is not None:
+            row.half_life_days = half_life_days
+        if status_changed:
+            row.evidence_status = new_status
+            row.status_changed_at = timezone.now()
+        row.version += 1
+        row.save()
+        _add_version(row, change_type, changed_by, reason)
+        return row, True
+
+
+def set_evidence_status(row, status, *, changed_by=UserDataActor.SYSTEM, reason="", aspect=""):
+    """Move an item (or one aspect of a list item) to a status, as the user
+    or the synthesis decided. Unlike record_value this is not merged: a user
+    disagreeing rejects even a confirmed item."""
+    if aspect:
+        aspect_status = dict(row.aspect_status or {})
+        if aspect_status.get(aspect) == status:
+            return False
+        aspect_status[aspect] = status
+        row.aspect_status = aspect_status
+        row.save(update_fields=["aspect_status", "updated_at"])
+        return True
+
+    if row.evidence_status == status:
+        return False
+    row.evidence_status = status
+    row.status_changed_at = timezone.now()
+    row.last_changed_by = changed_by
+    row.version += 1
+    row.save()
+    _add_version(row, UserDataChangeType.UPDATED, changed_by, reason or f"status → {status}")
+    return True
+
+
+def archive_missing(user_id, data_type, present_keys, *, source):
+    """Archive active items of this type that are no longer in the source.
+    The value is kept; the archive is itself a version."""
+    context = _change_context.get() or {}
+    changed_by = context.get("changed_by", UserDataActor.SYSTEM)
+    reason = context.get("reason", "")
+
+    archived = 0
+    with transaction.atomic():
+        rows = (
+            UserData.objects.select_for_update()
+            .filter(user_id=user_id, data_type=data_type, is_active=True)
+            .exclude(key__in=list(present_keys))
+        )
+        for row in rows:
+            row.is_active = False
+            row.version += 1
+            row.source = context.get("source") or source
+            row.last_changed_by = changed_by
+            row.save()
+            _add_version(row, UserDataChangeType.ARCHIVED, changed_by, reason)
+            archived += 1
+    return archived
+
+
+# --------------------------------------------------------------------------
+# Sync from source tables
+# --------------------------------------------------------------------------
+
+def flatten_entities(entities, prefix=""):
+    flattened = {}
+    for key, value in (entities or {}).items():
+        path = f"{prefix}.{key}" if prefix else str(key)
+        if isinstance(value, dict):
+            flattened.update(flatten_entities(value, path))
+        elif value not in (None, "", []):
+            flattened[path] = value
+    return flattened
+
+
+def sync_entity_memory(user_id, entities=None):
+    from aiflow.core.database.entitys import clean_entities
+
+    if entities is None:
+        memory = UserEntityMemory.objects.filter(user_id=user_id).first()
+        entities = memory.entities if memory else {}
+
+    facts = flatten_entities(clean_entities(entities))
+    for path, value in facts.items():
+        record_value(
+            user_id, UserDataType.ENTITY_MEMORY, path, value,
+            source=UserDataSource.MEMORY_EXTRACTOR, source_ref="UserEntityMemory",
+        )
+    archive_missing(user_id, UserDataType.ENTITY_MEMORY, facts.keys(), source=UserDataSource.MEMORY_EXTRACTOR)
+
+
+def _kpi_value(kpi):
+    return {field: getattr(kpi, field) or {} for field in KPI_FIELDS}
+
+
+def sync_kpi_result(kpi):
+    record_value(
+        kpi.user_id, UserDataType.KPI_RESULT, kpi.calculation_date.isoformat(), _kpi_value(kpi),
+        source=UserDataSource.KPI_BACKEND, source_ref=f"KpiResult:{kpi.pk}",
+    )
+
+
+def flatten_goal_challenges(goal_challenges):
+    """One item per category, e.g. goals.explicitGoals, so feedback can point
+    at a category while small rewording inside it stays a new version."""
+    items = {}
+    for section, content in (goal_challenges or {}).items():
+        if isinstance(content, dict):
+            for category, value in content.items():
+                if value not in (None, "", [], {}):
+                    items[f"{section}.{category}"] = value
+        elif content not in (None, "", [], {}):
+            items[str(section)] = content
+    return items
+
+
+def sync_goal_challenges(user_id, goal_challenges=None):
+    if goal_challenges is None:
+        profile = UserProfile.objects.filter(user_id=user_id).only("goal_challenges").first()
+        goal_challenges = profile.goal_challenges if profile else {}
+
+    items = flatten_goal_challenges(goal_challenges)
+    for key, value in items.items():
+        record_value(
+            user_id, UserDataType.GOAL_CHALLENGE, key, value,
+            source=UserDataSource.GOALS_AGENT, source_ref="UserProfile.goal_challenges",
+        )
+    archive_missing(user_id, UserDataType.GOAL_CHALLENGE, items.keys(), source=UserDataSource.GOALS_AGENT)
+
+
+def _smart_event_value(event):
+    # Delivery bookkeeping (locks, retries, notified flags in metadata) is left
+    # out so it does not create a new version on every cron tick.
+    return {
+        "event_type": event.event_type,
+        "status": event.status,
+        "execute_at": event.execute_at.isoformat() if event.execute_at else None,
+        "payload": event.payload or {},
+        "outcome": event.outcome,
+        "recurrence_key": event.recurrence_key,
+        "user_response": (event.metadata or {}).get("user_response"),
+    }
+
+
+def sync_smart_event(event):
+    record_value(
+        event.user_id, UserDataType.SMART_EVENT, str(event.pk), _smart_event_value(event),
+        source=UserDataSource.SMART_EVENT, source_ref=f"SmartEvent:{event.pk}",
+        session=event.session if event.session_id else None,
+    )
+
+
+def archive_item(user_id, data_type, key, *, source):
+    context = _change_context.get() or {}
+    changed_by = context.get("changed_by", UserDataActor.SYSTEM)
+    with transaction.atomic():
+        row = (
+            UserData.objects.select_for_update()
+            .filter(user_id=user_id, data_type=data_type, key=key, is_active=True)
+            .first()
+        )
+        if row is None:
+            return False
+        row.is_active = False
+        row.version += 1
+        row.source = context.get("source") or source
+        row.last_changed_by = changed_by
+        row.save()
+        _add_version(row, UserDataChangeType.ARCHIVED, changed_by, context.get("reason", ""))
+    return True
+
+
+def sync_user(user_id):
+    """Reconcile every source for one user. Catches changes made with
+    queryset.update(), which skips the post_save signals."""
+    sync_entity_memory(user_id)
+    sync_goal_challenges(user_id)
+
+    kpis = list(KpiResult.objects.filter(user_id=user_id))
+    for kpi in kpis:
+        sync_kpi_result(kpi)
+    archive_missing(
+        user_id, UserDataType.KPI_RESULT,
+        [kpi.calculation_date.isoformat() for kpi in kpis], source=UserDataSource.KPI_BACKEND,
+    )
+
+    events = list(SmartEvent.objects.filter(user_id=user_id).select_related("session"))
+    for event in events:
+        sync_smart_event(event)
+    archive_missing(
+        user_id, UserDataType.SMART_EVENT, [str(event.pk) for event in events],
+        source=UserDataSource.SMART_EVENT,
+    )
+
+
+# --------------------------------------------------------------------------
+# Read (agent view)
+# --------------------------------------------------------------------------
+
+def _agent_value(row):
+    """What the agent may see. KPI raw scores and methodology stay internal
+    (NPS disclosure rules), so only status and range are exposed."""
+    value = row.value
+    if row.data_type == UserDataType.KPI_RESULT and isinstance(value, dict):
+        return {
+            field: {
+                "status": (blob or {}).get("status"),
+                "inDesiredRange": (blob or {}).get("inDesiredRange"),
+            }
+            for field, blob in value.items()
+            if blob
+        }
+    if row.data_type == UserDataType.GOAL_CHALLENGE and isinstance(value, list):
+        return [
+            {
+                "title": item.get("title"),
+                "trend": item.get("trend"),
+                "summary": item.get("summary"),
+            }
+            if isinstance(item, dict) else item
+            for item in value
+        ]
+    return value
+
+
+def _truncate(value, limit=600):
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def list_user_data_for_agent(user_id, data_type=None, limit=60):
+    sync_user(user_id)
+    rows = UserData.objects.filter(user_id=user_id, is_active=True)
+    if data_type:
+        rows = rows.filter(data_type=data_type)
+    if data_type in (None, UserDataType.KPI_RESULT):
+        # Older KPI snapshots add little; keep the two newest like the prompt.
+        old_kpis = list(
+            UserData.objects.filter(user_id=user_id, is_active=True, data_type=UserDataType.KPI_RESULT)
+            .order_by("-key")
+            .values_list("pk", flat=True)[2:]
+        )
+        rows = rows.exclude(pk__in=old_kpis)
+    rows = rows.order_by("data_type", "-updated_at")[:limit]
+    return [
+        {
+            "item_id": row.pk,
+            "type": row.data_type,
+            "key": row.key,
+            "value": _truncate(_agent_value(row)),
+            "source": row.source,
+            "status": row.evidence_status,
+            "editable": row.data_type in EDITABLE_TYPES,
+            "updated_at": row.updated_at.date().isoformat(),
+        }
+        for row in rows
+    ]
+
+
+# --------------------------------------------------------------------------
+# User edit and feedback
+# --------------------------------------------------------------------------
+
+def _entity_patch(entities, parts, value):
+    """Build a save_user_entities patch that sets (or with None clears) one
+    dotted path. The merge works two levels deep, so deeper paths send the
+    whole second-level subtree."""
+    if len(parts) <= 2:
+        patch = value
+        for part in reversed(parts):
+            patch = {part: patch}
+        return patch
+
+    subtree = json.loads(json.dumps((entities.get(parts[0]) or {}).get(parts[1]) or {}))
+    node = subtree
+    for part in parts[2:-1]:
+        child = node.get(part)
+        if not isinstance(child, dict):
+            child = {}
+            node[part] = child
+        node = child
+    if value is None:
+        node.pop(parts[-1], None)
+    else:
+        node[parts[-1]] = value
+    return {parts[0]: {parts[1]: subtree or None}}
+
+
+def _parse_edit_value(raw):
+    raw = raw.strip()
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        return raw
+    return parsed if isinstance(parsed, (list, dict)) else raw
+
+
+def apply_user_edit(user_id, item_id, new_value, *, remove=False, reason="", session=None,
+                    changed_by=UserDataActor.USER, channel=UserDataFeedbackChannel.AGENT_TOOL):
+    """Edit or remove an editable item on the user's behalf. The change goes
+    to the source table, the new version is attributed to the user, and the
+    edit is logged as applied feedback."""
+    from aiflow.core.database.entitys import clean_entities, save_user_entities
+
+    row = UserData.objects.filter(pk=item_id, user_id=user_id).first()
+    if row is None:
+        return {"success": False, "reason": "item_not_found"}
+    if row.data_type not in EDITABLE_TYPES:
+        return {"success": False, "reason": "not_editable_use_feedback"}
+    if not row.is_active:
+        return {"success": False, "reason": "item_archived"}
+
+    value = None
+    if not remove:
+        if not isinstance(new_value, str) or not new_value.strip() or len(new_value) > MAX_EDIT_VALUE_LENGTH:
+            return {"success": False, "reason": "invalid_value"}
+        value = _parse_edit_value(new_value)
+
+    session_obj = _resolve_session(user_id, session)
+    previous_version, previous_value = row.version, row.value
+
+    with transaction.atomic():
+        memory = UserEntityMemory.objects.select_for_update().filter(user_id=user_id).first()
+        current = clean_entities(memory.entities if memory else {})
+        patch = _entity_patch(current, row.key.split("."), value)
+        with user_data_change(
+            source=UserDataSource.USER_EDIT, changed_by=changed_by, reason=reason, session=session_obj,
+        ):
+            save_user_entities.func(user_id, current, patch)
+            # The post_save signal already syncs; this direct call keeps the
+            # edit recorded even if the signal's sync failed and was logged.
+            sync_entity_memory(user_id)
+
+        row.refresh_from_db()
+        if row.version == previous_version:
+            return {"success": True, "changed": False, "reason": "value_unchanged_or_rejected"}
+
+        feedback = UserDataFeedback.objects.create(
+            user_id=user_id,
+            user_data=row,
+            data_version=previous_version,
+            value_snapshot=previous_value,
+            feedback_type=UserDataFeedbackType.REMOVE if remove else UserDataFeedbackType.CORRECTION,
+            comment=reason,
+            suggested_value=value,
+            channel=channel,
+            session=session_obj,
+            status=UserDataFeedbackStatus.APPLIED,
+            resulting_version=row.version,
+        )
+
+    return {
+        "success": True,
+        "changed": True,
+        "item_id": row.pk,
+        "key": row.key,
+        "removed": not row.is_active,
+        "version": row.version,
+        "feedback_id": feedback.pk,
+    }
+
+
+def record_feedback(user_id, item_id, feedback_type, *, comment="", aspect="", suggested_value=None,
+                    session=None, channel=UserDataFeedbackChannel.AGENT_TOOL):
+    row = UserData.objects.filter(pk=item_id, user_id=user_id).first()
+    if row is None:
+        return {"success": False, "reason": "item_not_found"}
+    if feedback_type not in UserDataFeedbackType.values:
+        return {"success": False, "reason": "invalid_feedback_type"}
+
+    with transaction.atomic():
+        feedback = UserDataFeedback.objects.create(
+            user_id=user_id,
+            user_data=row,
+            data_version=row.version,
+            value_snapshot=row.value,
+            feedback_type=feedback_type,
+            aspect=aspect[:255],
+            comment=comment,
+            suggested_value=suggested_value,
+            channel=channel,
+            session=_resolve_session(user_id, session),
+        )
+        # The user validating or rejecting an item is what moves it between
+        # the validated, provisional and rejected layers (Orchestration §15).
+        status = FEEDBACK_STATUS.get(feedback_type)
+        status_changed = False
+        if status and row.data_type not in NO_STATUS_FEEDBACK_TYPES:
+            status_changed = set_evidence_status(
+                row, status, changed_by=UserDataActor.USER, reason=comment, aspect=aspect[:255],
+            )
+    return {
+        "success": True,
+        "feedback_id": feedback.pk,
+        "item_id": row.pk,
+        "version": row.version,
+        "status": (row.aspect_status or {}).get(aspect) if aspect else row.evidence_status,
+        "status_changed": status_changed,
+    }
+
+
+def review_feedback(feedback, status, reviewer, note=""):
+    feedback.status = status
+    feedback.reviewed_by = reviewer
+    feedback.reviewed_at = timezone.now()
+    if note:
+        feedback.review_note = note
+    feedback.save(update_fields=["status", "reviewed_by", "reviewed_at", "review_note"])

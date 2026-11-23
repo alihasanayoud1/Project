@@ -1,13 +1,12 @@
 import openai
-import os
 import re
 import json
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.core.database.tokens import save_response_token_usage
 from aiflow.workflow.prompts.base.scoring_prompt import BASE_PROMPT
 import logging
 logger = logging.getLogger(__name__)
-USE_AZURE = os.getenv("USE_AZURE", "false").lower() == "true"
-MODEL = os.getenv("MODEL")
+MODEL = TEXT_MODEL
 
 def get_best_option(result: dict):
     answers = result.get("answers", [])

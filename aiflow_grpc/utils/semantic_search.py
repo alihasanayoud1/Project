@@ -1,14 +1,13 @@
 # aiflow/utils/semantic_search.py
 
-from aiflow.models import History
-from aiflow.utils.embeddings import get_embedding_async
+from aiflow.models import History, RagChunk
+from aiflow.utils.embeddings import QUERY, get_embedding_async
 from channels.db import database_sync_to_async
 from pgvector.django import CosineDistance
-import os
 from datetime import timedelta
 from django.utils import timezone
 
-SIMILARITY_THRESHOLD = float(os.getenv("SIMILARITY_THRESHOLD", 0.40))
+SIMILARITY_THRESHOLD = 0.40
 
 def humanize_age(created_at, now=None):
     """Return a short human-readable age for a memory (e.g. "3 months ago")."""
@@ -153,10 +152,40 @@ def search_all_history_sync(
     return "\n\n---\n\n".join(texts)
 
 async def search_all_history(user_id: int, query: str, limit: int = 3, exclude_session_key=None, scope: str = "all",):
-    query_embedding = await get_embedding_async(query)
+    query_embedding = await get_embedding_async(query, input_type=QUERY)
     if query_embedding is None:
         return ""
-    
+
     return await database_sync_to_async(search_all_history_sync, thread_sensitive=True)(
         user_id, query_embedding, limit, exclude_session_key, scope
+    )
+
+def search_documents_sync(query_embedding: list[float], limit: int = 4):
+    """Closest RagChunk passages from the admin-uploaded knowledge base."""
+    closest = (
+        RagChunk.objects
+        .annotate(distance=CosineDistance("embedding", query_embedding))
+        .order_by("distance")[:limit]
+        .values("content", "page_number", "distance", "document__title")
+    )
+    texts = []
+    for row in closest:
+        similarity = 1 - float(row["distance"])
+        if similarity < SIMILARITY_THRESHOLD:
+            continue
+        page = f", page {row['page_number']}" if row["page_number"] else ""
+        texts.append(
+            f"Source: {row['document__title']}{page}\n"
+            f"{row['content']}\n"
+            f"Similarity: {round(similarity * 100, 2)}%"
+        )
+    return "\n\n---\n\n".join(texts)
+
+async def search_documents(query: str, limit: int = 4):
+    query_embedding = await get_embedding_async(query, input_type=QUERY)
+    if query_embedding is None:
+        return ""
+
+    return await database_sync_to_async(search_documents_sync, thread_sensitive=True)(
+        query_embedding, limit
     )

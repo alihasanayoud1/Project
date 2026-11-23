@@ -1,9 +1,9 @@
 import logging
-import os
 import re
 
 from django.db import connections
 
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.core.database import create_log, get_sessions_grouped_by_user
 from aiflow.core.database.profile import update_user_profile_from_tonemind
 from aiflow.utils.engagement_cache import bump_kpi_version
@@ -26,7 +26,7 @@ from aiflow.workflow.prompts.analysis.tonemind import BASE_PROMPT as TONEMIND_PR
 
 logger = logging.getLogger(__name__)
 
-MODEL = os.getenv("MODEL")
+MODEL = TEXT_MODEL
 _SCORE_RE = re.compile(r"[-+]?\d+(?:\.\d+)?")
 
 def _extract_numeric_score(raw):

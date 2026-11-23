@@ -7,7 +7,6 @@ from django.db import transaction
 from django.db.models import Max, Sum
 from django.utils import timezone
 
-from aiflow.core.managers.files import upload_voice
 from aiflow.models import Answer, Guardrail, History, Log, TopicCategory, UserSession
 from aiflow.utils.embeddings import get_embedding_async
 from aiflow.workflow.agents.base.memory import EntityMemory
@@ -236,55 +235,6 @@ async def save_message(
                 session_key,
             )
 
-    message_id = (
-        f"msg-{int(timezone.now().timestamp() * 1000)}"
-    )
-
-    upload = sync_to_async(upload_voice)
-
-    user_audio_path = None
-    assistant_audio_path = None
-
-    if user_audio:
-        try:
-            result = await upload(
-                user_id=user_id,
-                session_id=session_key,
-                message_id=message_id,
-                role="user",
-                file_bytes=user_audio,
-            )
-
-            user_audio_path = result.get(
-                "blob_name"
-            )
-
-        except Exception as e:
-            logger.warning(
-                "[save_message] User audio upload failed: %s",
-                e,
-            )
-
-    if assistant_audio:
-        try:
-            result = await upload(
-                user_id=user_id,
-                session_id=session_key,
-                message_id=message_id,
-                role="bot",
-                file_bytes=assistant_audio,
-            )
-
-            assistant_audio_path = result.get(
-                "blob_name"
-            )
-
-        except Exception as e:
-            logger.warning(
-                "[save_message] Assistant audio upload failed: %s",
-                e,
-            )
-
     embedding_vector = await get_embedding_async(f"{question} {answer}")
 
     try:
@@ -302,8 +252,8 @@ async def save_message(
         session_key=session_key,
         question=question,
         answer=answer,
-        user_audio_path=user_audio_path,
-        assistant_audio_path=assistant_audio_path,
+        user_audio_path=None,
+        assistant_audio_path=None,
         embedding_vector=embedding_vector,
         user_audio_length=user_audio_length,
         action=action,

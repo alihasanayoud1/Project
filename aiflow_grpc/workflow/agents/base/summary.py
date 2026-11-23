@@ -1,6 +1,6 @@
 import openai
-import os
 import re
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.core.database.tokens import save_response_token_usage
 from aiflow.summary_format import compact_session_summary
 from aiflow.workflow.prompts.base.summary_prompt import BASE_PROMPT
@@ -8,7 +8,7 @@ from aiflow.workflow.prompts.base.summary_prompt import BASE_PROMPT
 import logging
 logger = logging.getLogger(__name__)
 
-MODEL = os.getenv("MODEL")
+MODEL = TEXT_MODEL
 class Summary:
     def __init__(self, model=MODEL):
         from aiflow.workflow.agents.llm_clients import OPENAI_CLIENT

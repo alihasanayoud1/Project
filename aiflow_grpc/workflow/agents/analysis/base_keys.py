@@ -1,15 +1,16 @@
 import json
 import logging
-import os
 import time
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from typing import List, Dict, Any
 
-from openai import OpenAI, AzureOpenAI
+from aiflow.ai_config import BATCH_ENABLED, BATCH_MODEL as MODEL, USE_BEDROCK
 logger = logging.getLogger(__name__)
 
-USE_AZURE = os.getenv("USE_AZURE", "false").lower() == "true"
-MODEL = os.getenv("BATCHING_MODEL") if USE_AZURE else os.getenv("MODEL")
+# BATCH_ENABLED: OpenAI Batch API / Bedrock batch jobs (bedrock_batch.py).
+# Otherwise every request is a direct call, DIRECT_CONCURRENCY at a time.
+DIRECT_CONCURRENCY = 4
 
 class AgentConfig:
     def __init__(self, name: str, pydantic_model: Any, prompt_text: str, model_name= MODEL, temperature=0.3, use_previous_analysis=False):
@@ -35,9 +36,12 @@ class AgentConfig:
 class BatchMultiAgentRunner:
 
     def __init__(self, agents):
-        from aiflow.workflow.agents.llm_batching import BATCH_OPENAI_CLIENT
         self.agents = agents
-        self.client = BATCH_OPENAI_CLIENT
+        if USE_BEDROCK:
+            self.client = None
+        else:
+            from aiflow.workflow.agents.llm_clients import OPENAI_CLIENT
+            self.client = OPENAI_CLIENT
 
     def run(self, histories: List[str]) -> Dict[str, List[Dict[str, Any]]]:
 
@@ -78,6 +82,11 @@ class BatchMultiAgentRunner:
                 }
 
         logger.info(f"Prepared {len(requests)} batch requests")
+
+        if USE_BEDROCK:
+            return self._run_bedrock(requests, job_map, results)
+        if not BATCH_ENABLED:
+            return self._run_openai_direct(requests, job_map, results)
 
         with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".jsonl") as f:
             for r in requests:
@@ -176,4 +185,43 @@ class BatchMultiAgentRunner:
         with open("batch_results_new.json", "w", encoding="utf-8") as f:
             json.dump(results, f, ensure_ascii=False, indent=4)
 
+        return results
+
+    def _run_bedrock(self, requests, job_map, results):
+        from aiflow.workflow.agents.analysis.bedrock_batch import converse_input, run_bedrock_batch
+
+        inputs = {}
+        for request in requests:
+            body = request["body"]
+            schema = body["response_format"]["json_schema"]["schema"]
+            inputs[request["custom_id"]] = converse_input(
+                system_prompt=body["messages"][0]["content"],
+                user_text=body["messages"][1]["content"],
+                temperature=body["temperature"],
+                json_schema=schema,
+            )
+
+        return self._fill_results(run_bedrock_batch(inputs, use_job=BATCH_ENABLED), job_map, results)
+
+    def _run_openai_direct(self, requests, job_map, results):
+        def call(request):
+            try:
+                response = self.client.chat.completions.create(**request["body"])
+                return request["custom_id"], response.choices[0].message.content
+            except Exception as e:
+                logger.warning("Direct analysis call failed (request=%s): %s", request["custom_id"], e)
+                return request["custom_id"], None
+
+        with ThreadPoolExecutor(max_workers=DIRECT_CONCURRENCY) as pool:
+            texts = {custom_id: text for custom_id, text in pool.map(call, requests) if text}
+        return self._fill_results(texts, job_map, results)
+
+    @staticmethod
+    def _fill_results(texts, job_map, results):
+        for custom_id, text in texts.items():
+            job_info = job_map[custom_id]
+            results[job_info["agent_name"]][job_info["history_index"]] = {
+                "profile": None,
+                "raw": text,
+            }
         return results

@@ -20,12 +20,13 @@ _IDENTITY_NAME_ALIAS = "name"
 
 def _consolidate_identity_name(entities: dict) -> dict:
     identity = entities.get("identity")
-    if not isinstance(identity, dict):
+    if not isinstance(identity, dict) or _IDENTITY_NAME_ALIAS not in identity:
         return entities
 
     identity = dict(identity)
-    identity.pop("name", None)
-    identity.pop("preferred_name", None)
+    alias = identity.pop(_IDENTITY_NAME_ALIAS)
+    if alias and not identity.get("preferred_name"):
+        identity["preferred_name"] = alias
 
     entities = dict(entities)
     if identity:
@@ -62,7 +63,9 @@ def _deep_merge_entities(current, new):
         for key, value in (current or {}).items()
     }
 
-    for key, value in (new or {}).items():
+    # Fold the patch's own "name" first so a new name overrides the stored
+    # preferred_name instead of losing to it.
+    for key, value in _consolidate_identity_name(new or {}).items():
         if value is None:
             merged.pop(key, None)
             continue

@@ -2,6 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 
 from aiflow.classifier_bench import classifier_bench
+from aiflow.grpc_api.proto_view import chat_proto
 from aiflow.views import (
     index,
     history_audio,
@@ -28,6 +29,7 @@ urlpatterns = [
     path('', include(router.urls)),
 
     path("chat", index, name="chat"),
+    path("grpc/chat.proto", chat_proto, name="chat-proto"),
     path("classifier-bench", classifier_bench, name="classifier-bench"),
 
 

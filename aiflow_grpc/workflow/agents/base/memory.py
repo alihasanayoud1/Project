@@ -1,10 +1,10 @@
 import json
 import copy
-import os
 import logging
 
 from langchain_classic.prompts import PromptTemplate
 
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.core.database import (
     get_user_entities,
     save_user_entities,
@@ -14,7 +14,7 @@ from aiflow.workflow.agents.base.json_llm import ainvoke_json_object
 
 logger = logging.getLogger(__name__)
 
-MODEL = os.getenv("MODEL")
+MODEL = TEXT_MODEL
 
 
 class EntityMemory:

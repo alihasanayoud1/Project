@@ -14,8 +14,17 @@ class Command(BaseCommand):
             default=500,
             help="Maximum rows to embed this run (default 500).",
         )
+        parser.add_argument(
+            "--reset",
+            action="store_true",
+            help="Clear every History embedding first, e.g. after changing the "
+                 "embedding model. Then run again without --reset until all rows are embedded.",
+        )
 
     def handle(self, *args, **options):
+        if options["reset"]:
+            cleared = History.objects.filter(embedding__isnull=False).update(embedding=None)
+            self.stdout.write(self.style.WARNING(f"Cleared {cleared} History embeddings."))
         limit = options["limit"]
         rows = list(
             History.objects.filter(embedding__isnull=True)

@@ -14,6 +14,9 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        # Fresh databases (including the test database) need the extension
+        # before the first vector column; existing ones already have it.
+        pgvector.django.VectorExtension(),
         migrations.RemoveConstraint(
             model_name='log',
             name='log_history_or_session_not_null',

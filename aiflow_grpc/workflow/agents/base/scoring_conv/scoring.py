@@ -1,4 +1,3 @@
-import os
 import json
 import logging
 import re
@@ -8,19 +7,16 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from django.utils import timezone
 from pydantic import BaseModel, Field
 from agents import Agent, Runner
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.core.database.tokens import save_response_token_usage
 from aiflow.workflow.agents.base.scoring_conv.extract_facets import is_content_filter_error
-from aiflow.workflow.agents.llm_clients import OPENAI_ASYNC_CLIENT
-from agents.models.openai_chatcompletions import OpenAIChatCompletionsModel
+from aiflow.workflow.agents.llm_clients import text_agent_model
 
 logger = logging.getLogger(__name__)
 
-MODEL_NAME = os.getenv("MODEL")
+MODEL_NAME = TEXT_MODEL
 
-MODEL = OpenAIChatCompletionsModel(
-    model=MODEL_NAME,
-    openai_client=OPENAI_ASYNC_CLIENT,
-)
+MODEL = text_agent_model(MODEL_NAME)
 
 
 class AnswerScore(BaseModel):

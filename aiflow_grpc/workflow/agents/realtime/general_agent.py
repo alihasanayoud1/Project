@@ -4,8 +4,9 @@ from agents.realtime import RealtimeAgent
 from aiflow.workflow.tools.end_tools import end_session
 from aiflow.workflow.tools.guardrails_tool import get_best_guardrail, apply_guardrail
 from aiflow.workflow.tools.kpi_feedback_tool import record_kpi_feedback
+from aiflow.workflow.tools.user_data_tool import get_user_data, update_user_data, record_user_data_feedback
 
-from aiflow.workflow.tools.search_tool import search_conversation_memory
+from aiflow.workflow.tools.search_tool import search_conversation_memory, search_knowledge_base
 from aiflow.workflow.tools.game_tools import fetch_game, submit_game
 from aiflow.workflow.tools.assessment_tools import fetch_topic, submit_answer
 
@@ -27,6 +28,13 @@ from aiflow.workflow.prompts.realtime.smart_event import SMART_EVEANT_PROMOT
 from aiflow.workflow.prompts.realtime.smart_event import SMART_EVENT_FOLLOW_UP
 from aiflow.workflow.prompts.realtime.nps_kpi import NPS_KPI_SECTION
 from aiflow.workflow.prompts.realtime.trait_focus import build_trait_focus_prompt
+from aiflow.workflow.prompts.realtime.text_channel import apply_text_modality
+from aiflow.workflow.prompts.realtime.user_model import (
+    INITIAL_SYNTHESIS,
+    USER_MODEL_RULES,
+    render_opening_decision,
+    render_user_model,
+)
 # from aiflow.workflow.prompts.realtime.layer import (
 #     LAYER_ENGAGEMENT_PROMPT,
 #     format_layer_data,
@@ -37,13 +45,12 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import json
 import logging
-import os
 import re
 
 import tiktoken
 
-ENABLE_SMARTEVENT = os.getenv("ENABLE_SMARTEVENT", "false").lower() == "true"
-MAX_PROMPT_TOKENS = int(os.getenv("MAX_PROMPT_TOKENS", "16000"))
+ENABLE_SMARTEVENT = False
+MAX_PROMPT_TOKENS = 16000
 logger = logging.getLogger(__name__)
 TOKEN_ENCODER = tiktoken.get_encoding("o200k_base")
 STATIC_PROMPT_SOURCES = (
@@ -58,6 +65,8 @@ STATIC_PROMPT_SOURCES = (
     SMART_EVENT_FOLLOW_UP,
     NPS_KPI_SECTION,
     RESUME_PROMPT,
+    USER_MODEL_RULES,
+    INITIAL_SYNTHESIS,
 )
 STATIC_PROMPT_HEADINGS = {
     match.group(1).strip()
@@ -234,13 +243,15 @@ RECURRING_SECTION = """# RECURRING THEMES & INTERESTS (from earlier sessions)
 Use these to pick up threads, steer gently toward what matters to the user, and show continuity ("we keep coming back to…"). They are interests, not obligations — do not force them, do not recite them as a list, and let the user lead."""
 
 
-def build_prompt(user_id: str, session_id: str, last_summary: str = "", other_summaries: str = "",
+def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_summaries: str = "",
                   new_user: str = "false", user_full_name: str = "", trait_focus_data: dict | None = None,
                   smart_events=None, welcome_history=None, created_at=None, current_session_history=None,
                   skip_welcome=False, user_entities=None, user_kpi: str = "", previous_session_analysis=None,
                   guardrail_taxonomy="", user_timezone: str = "UTC", layer_data=None,
                   current_time_context=None, previous_session_at=None,
+                  session_context=None,
                   ) -> str:
+    session_context = session_context or {}
     try:
         user_tz = ZoneInfo(user_timezone or "UTC")
     except (ZoneInfoNotFoundError, ValueError):
@@ -269,7 +280,13 @@ def build_prompt(user_id: str, session_id: str, last_summary: str = "", other_su
         "trait_focus_data": trait_focus_data,
         "smart_events": smart_events,
         "user_kpi": user_kpi,
+        "user_model": render_user_model(session_context.get("model")),
     }
+    opening_decision = (
+        "" if str(new_user).lower() == "true"
+        else render_opening_decision(session_context.get("opening"))
+    )
+    initial_synthesis = INITIAL_SYNTHESIS if session_context.get("offer_initial_synthesis") else ""
 
     def render_prompt() -> str:
         welcome = "" if skip_welcome else build_welcome(
@@ -283,6 +300,7 @@ def build_prompt(user_id: str, session_id: str, last_summary: str = "", other_su
             current_datetime=current_datetime,
             current_timezone=current_timezone,
             previous_session_at=previous_session_at,
+            opening_decision=opening_decision,
         )
         resume_block = (
             build_resume_block(prompt_data["current_session_history"])
@@ -320,6 +338,8 @@ def build_prompt(user_id: str, session_id: str, last_summary: str = "", other_su
             session_id=session_id,
             KAION_DESCRPTION=KAION_DESCRPTION,
             USER_ENTITIES=format_entities(user_entities),
+            USER_MODEL=prompt_data["user_model"],
+            INITIAL_SYNTHESIS=initial_synthesis,
             SPEAKING_PREFERENCE=render_speaking(user_entities or {}),
             KPI_SECTION=kpi_section,
             RECURRING_SECTION=recurring_section,
@@ -364,6 +384,7 @@ def build_prompt(user_id: str, session_id: str, last_summary: str = "", other_su
         ("welcome_history", "", "drop_previous_welcome_messages"),
         ("previous_session_analysis", None, "drop_recurring_themes"),
         ("trait_focus_data", "", "drop_trait_context"),
+        ("user_model", "", "drop_user_model"),
     )
     for field, value, reason in reductions:
         if apply_reduction(field, value, reason):
@@ -407,6 +428,12 @@ def build_prompt(user_id: str, session_id: str, last_summary: str = "", other_su
     return prompt
 
 
+def build_prompt(*args, modality: str = "voice", **kwargs) -> str:
+    """GeneralAgent system prompt. modality="text" adapts it for text chat."""
+    prompt = _build_prompt(*args, **kwargs)
+    return apply_text_modality(prompt) if modality == "text" else prompt
+
+
 class GeneralAgent(RealtimeAgent):
     def __init__(self, agent_input: dict):
         self.agent_input = agent_input
@@ -431,6 +458,8 @@ class GeneralAgent(RealtimeAgent):
         self.user_timezone = agent_input["user_timezone"]
         self.current_time_context = agent_input.get("current_time_context")
         self.previous_session_at = agent_input.get("previous_session_at")
+        self.modality = agent_input.get("modality", "voice")
+        self.session_context = agent_input.get("session_context") or {}
 
         print("========== get_starting_agent ==========")
         print("current_session_history:")
@@ -439,8 +468,9 @@ class GeneralAgent(RealtimeAgent):
         print(self.previous_session_analysis)
 
         self.additional_tools = [end_session, get_best_guardrail, apply_guardrail,
-                                  search_conversation_memory, fetch_game, submit_game,
-                                  fetch_topic, submit_answer, record_kpi_feedback]
+                                  search_conversation_memory, search_knowledge_base, fetch_game, submit_game,
+                                  fetch_topic, submit_answer, record_kpi_feedback,
+                                  get_user_data, update_user_data, record_user_data_feedback]
 
         if ENABLE_SMARTEVENT:
             self.additional_tools.extend([
@@ -463,6 +493,8 @@ class GeneralAgent(RealtimeAgent):
                 current_time_context=self.current_time_context,
                 previous_session_at=self.previous_session_at,
                 layer_data=self.agent_input,
+                modality=self.modality,
+                session_context=self.session_context,
             ),
             tools=self.additional_tools
         )
@@ -492,6 +524,8 @@ class GeneralAgent(RealtimeAgent):
             current_time_context=self.current_time_context,
             previous_session_at=self.previous_session_at,
             layer_data=self.agent_input,
+            modality=self.modality,
+            session_context=self.session_context,
         )
 
     def set_login(self, last_summary, other_summaries):
@@ -514,6 +548,8 @@ class GeneralAgent(RealtimeAgent):
             current_time_context=self.current_time_context,
             previous_session_at=self.previous_session_at,
             layer_data=self.agent_input,
+            modality=self.modality,
+            session_context=self.session_context,
         )
 
     def set_resume(self, current_session_history=None):
@@ -539,4 +575,6 @@ class GeneralAgent(RealtimeAgent):
             current_time_context=self.current_time_context,
             previous_session_at=self.previous_session_at,
             layer_data=self.agent_input,
+            modality=self.modality,
+            session_context=self.session_context,
         )

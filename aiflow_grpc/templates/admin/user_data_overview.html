@@ -1,0 +1,85 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">Home</a>
+    &rsaquo; <a href="{% url 'admin:aiflow_userdata_changelist' %}">User data</a>
+    &rsaquo; {{ subject.username }}
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .ud-header { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0 18px; }
+    .ud-stat {
+        background: #fff; border: 1px solid #e6e8ef; border-radius: 12px;
+        padding: 12px 16px; min-width: 150px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .ud-stat .num { font-size: 22px; font-weight: 600; }
+    .ud-stat .lbl { color: #777; font-size: 12px; }
+    .ud-section {
+        background: #fff; border: 1px solid #e6e8ef; border-radius: 14px;
+        padding: 16px 18px; margin: 16px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .ud-section h2 { margin: 0 0 4px; font-size: 17px; font-weight: 600; background: none; color: #333; padding: 0; }
+    .ud-section .hint { color: #888; margin: 0 0 12px; font-size: 12px; }
+    .ud-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+    .ud-section table th { background: #f4f6fb; font-size: 12px; }
+    .ud-section table td { font-size: 13px; }
+    .ud-links a { margin-right: 14px; }
+    .ud-section details summary { cursor: pointer; color: #417690; margin-top: 10px; }
+</style>
+
+<h1>User data — {{ subject.username }} <small style="color:#888">#{{ subject.pk }}</small></h1>
+<p class="ud-links">
+    <a href="{{ changelist_url }}">All items (list)</a>
+    <a href="{{ feedback_url }}">All feedback (list)</a>
+</p>
+
+<div class="ud-header">
+    <div class="ud-stat"><div class="num">{{ stats.items }}</div><div class="lbl">Active items</div></div>
+    <div class="ud-stat">
+        <div class="num" style="font-size:15px">
+            {% if stats.last_updated %}{{ stats.last_updated|date:"Y-m-d H:i" }}{% else %}—{% endif %}
+        </div>
+        <div class="lbl">Last update{% if stats.last_updated %} ({{ stats.last_updated|timesince }} ago){% endif %}</div>
+    </div>
+    <div class="ud-stat"><div class="num" style="color:#e67e22">{{ stats.user_edits }}</div><div class="lbl">Changes made by the user</div></div>
+    <div class="ud-stat"><div class="num">{{ stats.feedback }}</div><div class="lbl">Feedback items</div></div>
+    <div class="ud-stat"><div class="num" style="color:#2980b9">{{ stats.open_feedback }}</div><div class="lbl">New feedback to review</div></div>
+</div>
+
+<div class="ud-section">
+    <h2>Recent changes</h2>
+    <p class="hint">The latest 40 changes across all of this user's data, newest first.
+        <span style="{{ user_edit_row_style }};padding:0 6px">Highlighted</span> rows were made by the user.</p>
+    {{ recent_table }}
+</div>
+
+<div class="ud-section">
+    <h2>Edits made by the user</h2>
+    <p class="hint">Every value the user corrected or removed, with the old value, the new one and their reason.</p>
+    {{ edits_table }}
+</div>
+
+<div class="ud-section">
+    <h2>Feedback</h2>
+    <p class="hint">What the user said about their data, the version they were looking at, how it was given and when.</p>
+    {{ feedback_table }}
+</div>
+
+{% for section in sections %}
+<div class="ud-section">
+    <h2><span class="ud-dot" style="background:{{ section.color }}"></span>{{ section.label }}
+        <small style="color:#888;font-weight:normal">— {{ section.count }} active</small></h2>
+    <p class="hint">Current data{% if section.last_updated %}, last updated {{ section.last_updated|date:"Y-m-d H:i" }} ({{ section.last_updated|timesince }} ago){% endif %}.</p>
+    {{ section.table }}
+    {% if section.archived_count %}
+    <details>
+        <summary>{{ section.archived_count }} archived item(s) (removed from the source, history kept)</summary>
+        {{ section.archived_table }}
+    </details>
+    {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

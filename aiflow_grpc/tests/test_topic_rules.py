@@ -7,6 +7,7 @@ whatever the model returns.
 from unittest import TestCase
 
 from aiflow.taxonomy import get_taxonomy, validate
+from aiflow.taxonomy.rules import SubtopicTag, TopicTag, apply_limits
 
 
 class RuleEngineTest(TestCase):
@@ -87,7 +88,7 @@ class RuleEngineTest(TestCase):
         )
         self.assertEqual([s.parent_id for s in result.subtopics], ["health"])
 
-    def test_over_tagging_is_capped(self):
+    def test_over_tagging_keeps_every_topic(self):
         result = validate(
             {
                 "topics": [
@@ -101,18 +102,31 @@ class RuleEngineTest(TestCase):
             },
             self.taxonomy,
         )
-        self.assertLessEqual(len(result.topics), self.taxonomy.limits.max_topics)
-        self.assertEqual(sum(1 for t in result.topics if t.is_primary), 1)
+        self.assertEqual(
+            self._ids(result),
+            [
+                "health",
+                "personal_relationships",
+                "education_learning",
+                "meaning_fulfillment",
+                "leisure",
+                "finance_money",
+            ],
+        )
+        self.assertGreater(len(result.topics), self.taxonomy.limits.max_topics)
+        self.assertEqual([t.id for t in result.topics if t.is_primary], ["health"])
 
-    def test_low_confidence_topics_are_dropped(self):
+    def test_low_confidence_topics_are_kept(self):
         result = validate(
             {"topics": [{"id": "health", "confidence": 0.10, "primary": True}]},
             self.taxonomy,
         )
-        self.assertEqual(result.topics, ())
-        self.assertTrue(result.miscellaneous)
+        self.assertEqual(self._ids(result), ["health"])
+        self.assertEqual(result.topics[0].confidence, 0.10)
+        self.assertTrue(result.topics[0].is_primary)
+        self.assertFalse(result.miscellaneous)
 
-    def test_second_topic_outside_the_margin_is_dropped(self):
+    def test_second_topic_outside_the_margin_is_kept(self):
         result = validate(
             {
                 "topics": [
@@ -122,7 +136,9 @@ class RuleEngineTest(TestCase):
             },
             self.taxonomy,
         )
-        self.assertEqual(self._ids(result), ["health"])
+        self.assertEqual(self._ids(result), ["health", "education_learning"])
+        self.assertTrue(result.topics[0].is_primary)
+        self.assertFalse(result.topics[1].is_primary)
 
     def test_unknown_ids_are_discarded(self):
         result = validate(
@@ -155,7 +171,10 @@ class RuleEngineTest(TestCase):
             {"topics": [{"id": "health", "primary": True}]},
             self.taxonomy,
         )
-        self.assertTrue(result.miscellaneous)
+        self.assertEqual(self._ids(result), ["health"])
+        self.assertEqual(result.topics[0].confidence, 0)
+        self.assertTrue(result.topics[0].is_primary)
+        self.assertFalse(result.miscellaneous)
 
     def test_groupings_are_derived_from_surviving_topics(self):
         result = validate(
@@ -190,12 +209,20 @@ class RuleEngineTest(TestCase):
             },
             self.taxonomy,
         )
-        self.assertEqual(self._ids(result), ["health"])
+        self.assertEqual(self._ids(result), ["health", "finance_money"])
+        self.assertEqual([t.id for t in result.topics if t.is_primary], ["health"])
         self.assertEqual(result.topics[0].feeling, "positive")
         self.assertEqual(result.topics[0].outcome_note, "morning runs finally stuck")
-        as_dict = result.as_dict()["topics"][0]
-        self.assertEqual(as_dict["feeling"], "positive")
-        self.assertEqual(as_dict["outcome_note"], "morning runs finally stuck")
+        self.assertEqual(result.topics[1].feeling, "negative")
+        self.assertEqual(
+            result.topics[1].outcome_note,
+            "should be dropped with the topic",
+        )
+        as_dict = result.as_dict()["topics"]
+        self.assertEqual(as_dict[0]["feeling"], "positive")
+        self.assertEqual(as_dict[0]["outcome_note"], "morning runs finally stuck")
+        self.assertEqual(as_dict[1]["feeling"], "negative")
+        self.assertEqual(as_dict[1]["outcome_note"], "should be dropped with the topic")
 
     def test_unknown_feeling_is_dropped_unknown_outcome_is_stripped(self):
         result = validate(
@@ -232,7 +259,7 @@ class RuleEngineTest(TestCase):
         )
         self.assertEqual(len(result.topics[0].outcome_note), 500)
 
-    def test_subtopic_is_dropped_when_its_parent_does_not_survive(self):
+    def test_low_confidence_parent_keeps_its_subtopic(self):
         result = validate(
             {
                 "topics": [
@@ -245,5 +272,34 @@ class RuleEngineTest(TestCase):
             },
             self.taxonomy,
         )
-        self.assertEqual(self._ids(result), ["work_goals_challenges"])
-        self.assertEqual(result.subtopics, ())
+        self.assertEqual(
+            self._ids(result),
+            ["work_goals_challenges", "personal_relationships"],
+        )
+        self.assertEqual(
+            [t.id for t in result.topics if t.is_primary],
+            ["work_goals_challenges"],
+        )
+        self.assertEqual([s.id for s in result.subtopics], ["parenting"])
+
+    def test_subtopic_is_dropped_when_its_parent_does_not_survive(self):
+        kept, surviving = apply_limits(
+            [
+                TopicTag(
+                    id="work_goals_challenges",
+                    grouping="professional",
+                    confidence=0.95,
+                    is_primary=True,
+                )
+            ],
+            [
+                SubtopicTag(
+                    id="parenting",
+                    parent_id="personal_relationships",
+                    confidence=0.80,
+                )
+            ],
+            self.taxonomy.limits,
+        )
+        self.assertEqual([t.id for t in kept], ["work_goals_challenges"])
+        self.assertEqual(surviving, [])

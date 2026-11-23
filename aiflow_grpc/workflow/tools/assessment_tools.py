@@ -7,7 +7,6 @@ from aiflow.core.managers.evalute import AnswerManager
 from aiflow.core.managers.recommendation import fetch_next_recommendation
 from aiflow.core.database import update_num_last_question, get_num_last_question
 from aiflow.utils.semantic_search import search_all_history
-import os
 from dataclasses import dataclass
 
 @dataclass
@@ -16,8 +15,8 @@ class UserContext:
     session_id: str
 logger = logging.getLogger(__name__)
 
-USING_RECOMMENDATION = os.getenv("USING_RECOMMENDATION", "false").lower() == "true"
-MAX_QUESTION = int(os.getenv("MAX_QUESTION", "4"))
+USING_RECOMMENDATION = False
+MAX_QUESTION = 4
 evalute_agent = AnswerManager()
 
 def extract_category_and_trait(key: str):

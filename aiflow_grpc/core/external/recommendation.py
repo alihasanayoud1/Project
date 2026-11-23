@@ -1,5 +1,4 @@
 # aiflow/services/recommendation_api.py
-import os
 import httpx
 import logging
 from aiflow.core.database import create_log
@@ -8,10 +7,9 @@ from asgiref.sync import sync_to_async
 logger = logging.getLogger(__name__)
 create_log_async = sync_to_async(create_log, thread_sensitive=True)
 
-RECOMMENDATION_URL = os.getenv(
-    "RECOMMENDATION_URL",
-    "https://kaion-profiling-dev-e2aveed3deaubbhf.southeastasia-01.azurewebsites.net/recommendations/next?extend=0"
-)
+RECOMMENDATION_URL = "https://kaion-profiling-dev-e2aveed3deaubbhf.southeastasia-01.azurewebsites.net/recommendations/next?extend=0"
+# The profiling service root, shared with cfs_context.py and profiling.py.
+PROFILING_BASE_URL = RECOMMENDATION_URL[:RECOMMENDATION_URL.find("/recommendations")]
 
 async def recommendation_api(
     session_key: str,

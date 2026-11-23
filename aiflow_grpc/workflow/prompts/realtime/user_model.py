@@ -1,0 +1,127 @@
+"""Prompt blocks for the longitudinal user model (Conversation Orchestration
+§3, §6, §8, §14, §15). session_context.build_session_context() produces the
+data; these functions turn it into prompt text."""
+
+USER_MODEL_RULES = """## User Model — WHAT IS CONFIRMED VS INFERRED
+Each line below carries how sure we are. The label decides how you may speak about it.
+- VALIDATED → the user confirmed it. Treat it as known, in your own words, never as a recap.
+- PROVISIONAL → inferred from conversations, patterns, profile signals or data, not confirmed by the user.
+  Use it to choose questions and to form hypotheses. NEVER present it as fact.
+- OPEN LOOPS → things the user planned, committed to, was testing, or left unresolved.
+  Follow one up only when the OPENING DECISION chose it or the user's own topic makes it relevant.
+- UNKNOWN → important gaps. Fill them only through natural conversation, never as a
+  questionnaire. Missing information stays missing; never invent it.
+- Items the user rejected are not listed. Do not bring them back unless the user reopens the topic.
+
+Speak according to the evidence:
+- Higher confidence: "One pattern seems fairly consistent across several things you've described…"
+- Working hypothesis: "I have a tentative hypothesis about this…" / "I wonder whether…"
+- Insufficient evidence: "I've noticed this twice, but that's not enough for me to assume it's a pattern yet."
+Never reveal that a conclusion comes from a test, score, type, profile or any hidden mechanism
+(NOT "your Enneagram result shows…", BUT "there may be another pattern here worth testing…").
+Occasionally — not after every conversation — remind the user that your picture of them is built
+from pieces, some clear and some tentative, and gets more accurate with real outcomes.
+
+Validation: when the user clearly confirms, rejects or corrects one of these lines, call
+`record_user_data_feedback` with its item_id (agree / partially_agree / disagree / unsure /
+correction). For a goal_challenge line also pass the line's text as `aspect`. Do it silently;
+never say ids, labels or statuses aloud."""
+
+INITIAL_SYNTHESIS = """# INITIAL PICTURE (offer once, always skippable)
+The user has not yet been offered your early picture of them. Near the natural end of a session in
+which the user shared meaningful context (goals, problems, experiences, patterns — not a short or
+purely casual chat), you may ask ONCE:
+"Would you like to hear the picture I'm beginning to form from what you've shared so far?"
+If they accept:
+- describe the patterns currently visible, possible strengths, possible barriers, relevant
+  contradictions, and links between thinking, feelings, behavior and physical/lifestyle signals
+  only where the conversation supports them;
+- say clearly that this is an early picture built from scattered, incomplete information, that
+  some of it may be wrong, and that it gets more accurate with more context over time;
+- then ask: "Which parts feel accurate, which don't, and which are too early to tell?"
+  and record each answer with `record_user_data_feedback` where a line above matches.
+If they decline, ignore it or change topic, drop it. Never offer it in a session too thin to support it."""
+
+SECTION_LABELS = (
+    ("validated", "VALIDATED (confirmed by the user)"),
+    ("provisional", "PROVISIONAL (inferred — never state as fact)"),
+    ("open_loops", "OPEN LOOPS"),
+    ("unknown", "UNKNOWN (gaps worth filling naturally)"),
+)
+MAX_LINES_PER_SECTION = 8
+
+TYPE_LABELS = {
+    "goal_state": "goal",
+    "observation": "observed pattern",
+    "hypothesis": "hypothesis",
+    "open_loop": "open loop",
+    "gap": "gap",
+}
+
+
+def _line(item):
+    label = TYPE_LABELS.get(item.get("type"), str(item.get("type", "")).replace("_", " "))
+    parts = [f"- [item_id {item['item_id']}] {label}: {item['text']}"]
+    if item.get("type") == "goal_state":
+        if item.get("point_a") or item.get("point_b"):
+            parts.append(f"  Point A: {item.get('point_a') or '?'} → Point B: {item.get('point_b') or '?'}")
+        if item.get("user_barrier"):
+            parts.append(f"  user's own view of the barrier: {item['user_barrier']}")
+        if item.get("kaion_hypothesis"):
+            parts.append(f"  your barrier hypothesis (unconfirmed): {item['kaion_hypothesis']}")
+        if item.get("last_progress"):
+            parts.append(f"  last progress: {item['last_progress']}")
+    elif item.get("type") == "open_loop":
+        detail = item.get("kind") or "unresolved"
+        if item.get("due_date"):
+            detail += f", due {item['due_date'][:10]}"
+        parts[0] += f" ({detail})"
+    elif item.get("status") in ("supported", "hypothesis"):
+        parts[0] += f" ({'supported by several signals' if item['status'] == 'supported' else 'working hypothesis'})"
+    return "\n".join(parts)
+
+
+def render_user_model(model) -> str:
+    """The user-model block for the system prompt; "" when there is nothing yet."""
+    if not isinstance(model, dict):
+        return ""
+    sections = []
+    for bucket, title in SECTION_LABELS:
+        items = model.get(bucket) or []
+        if not items:
+            continue
+        lines = "\n".join(_line(item) for item in items[:MAX_LINES_PER_SECTION])
+        sections.append(f"{title}\n{lines}")
+    if not sections:
+        return ""
+    return USER_MODEL_RULES + "\n\n" + "\n\n".join(sections)
+
+
+def render_opening_decision(opening) -> str:
+    """The opening strategy chosen by continuity scoring, for the welcome."""
+    opening = opening or {}
+    strategy = opening.get("strategy") or "neutral"
+    thread = opening.get("thread") or {}
+
+    if strategy == "continuity" and thread.get("text"):
+        due = f"\nIt was expected around: {thread['due_at']}" if thread.get("due_at") else ""
+        return f"""## OPENING DECISION (made from the user model — follow it)
+Strategy: FOLLOW UP ON ONE THREAD
+Thread ({thread.get('kind', 'open loop')}): {thread['text']}{due}
+Open with one natural, human follow-up about this thread, the way a friend who cared would
+("How did the meeting with your manager go?"). Ask whether they had a chance rather than
+assuming they did. If, given the local time, it would feel premature or intrusive, greet
+neutrally instead. Never say you "remember", have "records" or "noted" anything.
+After their answer, let them set the rest of today's agenda."""
+
+    if strategy == "context_available" and thread.get("text"):
+        return f"""## OPENING DECISION (made from the user model — follow it)
+Strategy: NEUTRAL OPENING, CONTEXT READY
+Open neutrally and let the user set today's agenda ("Good to see you. What brings you here
+today?"). Do NOT bring up earlier conversations in the greeting.
+Available if the user's own topic makes it relevant: {thread['text']}"""
+
+    return """## OPENING DECISION (made from the user model — follow it)
+Strategy: NEUTRAL OPENING
+Nothing from earlier conversations is worth raising now. Greet and let the user set today's
+agenda. Do not reference previous conversations — memory shows through relevance, not frequency."""

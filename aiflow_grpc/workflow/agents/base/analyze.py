@@ -1,25 +1,18 @@
 import json
 import logging
-import os
-from openai import OpenAI, AzureOpenAI, OpenAIError
+from openai import OpenAIError
 
+from aiflow.ai_config import TEXT_MODEL
 from aiflow.taxonomy import get_taxonomy, render_taxonomy
 from aiflow.workflow.prompts.base.analyze_prompt import prompt
-USE_AZUR = os.getenv("USE_AZURE", "false").lower() == "true"
-MODEL = os.getenv("MODEL")
+MODEL = TEXT_MODEL
 
 logger = logging.getLogger(__name__)
 
 class Analyze:
     def __init__(self, api_key=None, model=MODEL):
-        if not USE_AZUR: 
-            self.client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        else:
-            self.client = AzureOpenAI(
-                api_key=os.getenv("AZURE_OPENAI_API_KEY"),
-                azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
-                api_version=os.getenv("AZURE_OPENAI_API_VERSION")
-            )
+        from aiflow.workflow.agents.llm_clients import OPENAI_CLIENT
+        self.client = OPENAI_CLIENT
         self.model = model
 
     def analyze_history(self, conversation_text: str) -> dict | None:

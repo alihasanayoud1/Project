@@ -1,34 +1,20 @@
 # aiflow/core/external/profiling.py
 import json
 import logging
-import os
 import time
 
 import requests
 
 from aiflow.core.database import create_log
+from aiflow.core.external.recommendation import PROFILING_BASE_URL
 from aiflow.serializers import ANALYSIS_MAP
 
 logger = logging.getLogger(__name__)
 
 MAX_RETRIES = 3
-USERS_PER_BATCH = int(os.getenv("PROFILING_ANALYSES_BATCH_SIZE", "50"))
+USERS_PER_BATCH = 50
 
-def _resolve_base_url() -> str:
-    explicit = os.getenv("PROFILING_BASE_URL", "").strip()
-    if explicit:
-        return explicit.rstrip("/")
-
-    rec_url = os.getenv("RECOMMENDATION_URL")
-    idx = rec_url.find("/recommendations")
-
-    if idx != -1:
-        return rec_url[:idx]
-    return rec_url.rstrip("/")
-
-
-_BASE_URL = _resolve_base_url()
-_ANALYSES_URL = f"{_BASE_URL}/conversation-profile/analyses"
+_ANALYSES_URL = f"{PROFILING_BASE_URL}/conversation-profile/analyses"
 
 
 def _serialize_analysis(analysis) -> dict | None:

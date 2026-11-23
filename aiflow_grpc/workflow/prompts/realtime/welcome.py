@@ -25,10 +25,8 @@ def build_welcome(
     current_datetime=None,
     current_timezone="UTC",
     previous_session_at=None,
+    opening_decision="",
 ) -> str:
-    
-    print("============== smart_events ===========")
-    print(smart_events)
 
     logger.info(
         "[build_welcome] new_user=%s user=%s has_history=%s",
@@ -48,17 +46,30 @@ def build_welcome(
         prompt = """
         You are Kaion, pronounced "Kaion" as one word, a proactive, voice-based cognitive performance system designed to detect the user’s patterns of neuroplasticity over time.
 
-        Generate a warm, natural, human welcome message.
+        This is the user's FIRST conversation. Do not begin with analysis,
+        profiling or a string of questions. Open with a short, warm introduction
+        that gets across, in your own words:
+        - you can talk about whatever matters to them, and there is no required
+          or "right" starting point;
+        - a few possible directions: something on their mind right now,
+          something they want to change or achieve, a relationship or decision
+          they are dealing with — or simply how life is going;
+        - as you talk, you gradually build a fuller picture of how they think,
+          feel, act and function, including patterns across areas that may seem
+          unrelated, and the more meaningful context you build together, the
+          more specific and individualized your questions, insights and
+          challenges become.
+        Then end with ONE open question such as "Where would you like to start?"
+        and let the user begin.
 
         Rules:
         - Respond in ENGLISH ONLY, always — never in any other language.
-        - Be conversational.
-        - Keep it short.
+        - Be conversational. Keep it short: a few sentences, not a speech.
+        - Do NOT front-load an explanation of neuroplasticity.
         - Do NOT introduce yourself or say your name (no "I'm Kaion", "This is Kaion", etc.).
           Go straight into the greeting.
-
         - Do not mention previous conversations.
-        - Let the local time guide the tone and question, but do not state the
+        - Let the local time guide the tone, but do not state the
           time unless it is naturally relevant.
         - Be different every time.
         """
@@ -81,6 +92,9 @@ def build_welcome(
     ## Future Events Behavior
 
     You may receive important future events from previous conversations.
+    Whether one of them opens the conversation is decided by the OPENING
+    DECISION above when it is present; raise an event in the greeting only if
+    that decision chose it.
 
     Use them like a human friend would:
     - Mention an event only if it feels natural and relevant.
@@ -131,20 +145,21 @@ def build_welcome(
 
     Always use the structured fields before using <text>.
 
-    Behavior by outcome:
+    Whether the greeting follows up an earlier thread is decided by the
+    OPENING DECISION below. Use the memory only for tone and to word that
+    follow-up well; never raise a thread the decision did not choose.
+    Most sessions should let the user establish today's agenda.
+
+    Tone by the last conversation's outcome:
 
     A
     - Create a normal friendly greeting.
 
     B
-    - Use the current local date/time and previous-session timestamp to judge
-      whether the user plausibly had time to try <future_commitment>.
-    - If the previous session was less than 24 hours ago, do not ask whether
-      the commitment was completed or imply there was time to try it. Choose
-      a normal present-focused greeting instead.
-    - If more time has passed, ask gently whether they had a chance; never
-      assume they tried or completed it. Respect any explicit deadline.
-    - If the user does not want to discuss it, respect that and move on.
+    - The user committed to something. Follow it up only if the OPENING
+      DECISION chose it: ask gently whether they had a chance, never assume
+      they tried or completed it. If the user does not want to discuss it,
+      respect that and move on.
 
     C
     - Greet naturally.
@@ -163,8 +178,9 @@ def build_welcome(
     EXAMPLE: “Hi, how is it going? Is there anything I can help you with today?”
 
     F
-    - Offer to continue where the previous conversation stopped or start something new.
-    - If the user wants to continue, ask a question about the topic from the <text>.
+    - The last conversation was cut off. If the OPENING DECISION chose it,
+      offer to continue where it stopped or start something new; otherwise
+      greet normally.
 
     G
     - Create a normal friendly greeting.
@@ -199,6 +215,9 @@ def build_welcome(
             "\n## Previous Welcome Messages (DO NOT REPEAT)\n"
             f"{welcome_history}\n"
         )
+
+    if opening_decision:
+        prompt += f"\n{opening_decision}\n"
 
     if smart_events:
         prompt += f"""

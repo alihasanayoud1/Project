@@ -3,7 +3,8 @@ from rest_framework import serializers
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from aiflow.models import  UserSession, Analysis, UserProfile
 from rest_framework import serializers
-from aiflow.models import UserSession, Analysis, History, SessionTopic, SmartEvent, EventStatus
+from django.db.models import Prefetch
+from aiflow.models import UserSession, Analysis, History, SessionTopic, SmartEvent, EventStatus, ChatMessage, ChatMessageType
 from aiflow.taxonomy.loader import get_taxonomy
 import json
 
@@ -73,10 +74,50 @@ class InitSessionSerializer(serializers.Serializer):
         return value
 
 
+def turn_text_messages_prefetch():
+    """User/bot ChatMessage rows of each History turn, in order, as
+    history.text_messages (one query for a whole page of turns)."""
+    return Prefetch(
+        "messages",
+        queryset=ChatMessage.objects.filter(
+            message_type__in=[ChatMessageType.USER, ChatMessageType.BOT]
+        ).order_by("created_at", "position", "id"),
+        to_attr="text_messages",
+    )
+
+
 class HistoryItemSerializer(serializers.ModelSerializer):
+    """One item per turn, same fields as always. The texts are read from the
+    turn's ChatMessage rows; turns without them (sessions saved before
+    ChatMessage, hidden opener turns) use the History row's own text."""
+
+    user_text = serializers.SerializerMethodField()
+    assistant_text = serializers.SerializerMethodField()
+
     class Meta:
         model = History
         fields = ["id", "user_text", "assistant_text", "topic_category", "agent_name", "created_at"]
+
+    def _text_messages(self, obj):
+        if not hasattr(obj, "text_messages"):
+            obj.text_messages = list(
+                obj.messages.filter(
+                    message_type__in=[ChatMessageType.USER, ChatMessageType.BOT]
+                ).order_by("created_at", "position", "id")
+            )
+        return obj.text_messages
+
+    def _joined(self, obj, message_type, separator, fallback):
+        parts = [m.content for m in self._text_messages(obj) if m.message_type == message_type]
+        return separator.join(parts) if parts else fallback
+
+    def get_user_text(self, obj):
+        return self._joined(obj, ChatMessageType.USER, "\n", obj.user_text)
+
+    def get_assistant_text(self, obj):
+        # Bot text is stored in pieces split around tool calls; joined back
+        # the way the reply was streamed.
+        return self._joined(obj, ChatMessageType.BOT, "\n\n", obj.assistant_text)
 
 
 class UserSessionAnalyzeSerializer(serializers.ModelSerializer):
@@ -91,7 +132,11 @@ class UserSessionAnalyzeSerializer(serializers.ModelSerializer):
         # prefetch, so fall back to a direct query there.
         if "history_set" in getattr(obj, "_prefetched_objects_cache", {}):
             return HistoryItemSerializer(obj.history_set.all(), many=True).data
-        qs = obj.history_set.filter(is_harmful=False).order_by("created_at")
+        qs = (
+            obj.history_set.filter(is_harmful=False)
+            .order_by("created_at")
+            .prefetch_related(turn_text_messages_prefetch())
+        )
         return HistoryItemSerializer(qs, many=True).data
 
     class Meta:

@@ -120,8 +120,122 @@ function toggleLog(id) {
 }
 </script>
 
+{% if messages_timeline %}
+<style>
+    /* ================= CONVERSATION TIMELINE ================= */
+    .tl-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tl-chip { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .tl-chip.user  { background: #dbeafe; color: #1d4ed8; }
+    .tl-chip.bot   { background: #ede9fe; color: #6d28d9; }
+    .tl-chip.tool  { background: #dcfce7; color: #15803d; }
+    .tl-chip.error { background: #fee2e2; color: #b91c1c; }
+
+    .timeline { display: flex; flex-direction: column; gap: 10px; }
+    .tl-turn {
+        text-align: center; color: #94a3b8; font-size: 11px; letter-spacing: .05em;
+        border-top: 1px dashed #e2e8f0; margin-top: 6px; padding-top: 6px;
+    }
+    .tl-row { display: flex; }
+    .tl-row.user { justify-content: flex-end; }
+    .tl-row.bot { justify-content: flex-start; }
+    .tl-row.tool, .tl-row.error { justify-content: center; }
+
+    .tl-msg { max-width: 72%; border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 1.5; }
+    .tl-msg .tl-head { display: flex; gap: 8px; align-items: center; font-size: 11px; font-weight: 600; margin-bottom: 4px; }
+    .tl-msg .tl-time { font-weight: 400; color: #94a3b8; margin-left: auto; }
+    .tl-msg .tl-body { white-space: pre-wrap; word-break: break-word; }
+
+    .tl-msg.user  { background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
+    .tl-msg.user .tl-time { color: #bfdbfe; }
+    .tl-msg.bot   { background: #f5f3ff; border: 1px solid #ddd6fe; color: #1e1b4b; border-bottom-left-radius: 4px; }
+    .tl-msg.tool  { width: 72%; background: #f0fdf4; border: 1px solid #bbf7d0; border-left: 4px solid #16a34a; border-radius: 8px; }
+    .tl-msg.error { width: 72%; background: #fef2f2; border: 1px solid #fecaca; border-left: 4px solid #dc2626; border-radius: 8px; color: #7f1d1d; }
+
+    .tl-tag { padding: 1px 7px; border-radius: 8px; font-size: 10px; font-weight: 700; }
+    .tl-tag.warn { background: #fef3c7; color: #92400e; }
+    .tl-tag.danger { background: #dc2626; color: #fff; }
+    .tl-tag.ok { background: #16a34a; color: #fff; }
+    .tl-tag.muted { background: #e2e8f0; color: #475569; }
+    .tl-msg details { margin-top: 6px; }
+    .tl-msg summary { cursor: pointer; font-size: 12px; color: #15803d; }
+    .tl-msg.error summary { color: #b91c1c; }
+</style>
+
+<div class="section history">
+<h2>Conversation</h2>
+<div class="tl-legend">
+    <span class="tl-chip user">👤 User · {{ message_counts.user }}</span>
+    <span class="tl-chip bot">🤖 Bot · {{ message_counts.bot }}</span>
+    <span class="tl-chip tool">🔧 Tool · {{ message_counts.tool }}</span>
+    <span class="tl-chip error">⚠️ Error · {{ message_counts.error }}</span>
+</div>
+
+<div class="timeline">
+{% for m in messages_timeline %}
+    {% ifchanged m.turn_id %}{% if m.turn_id %}<div class="tl-turn">TURN {{ m.turn_id }}</div>{% endif %}{% endifchanged %}
+
+    <div class="tl-row {{ m.message_type }}">
+    {% if m.message_type == "user" %}
+        <div class="tl-msg user">
+            <div class="tl-head">
+                👤 User
+                {% if m.history.is_harmful %}<span class="tl-tag danger">⚠️ Harmful</span>{% endif %}
+                {% if m.history.guardrail %}<span class="tl-tag warn">{{ m.history.guardrail.guardrail_id }} · Risk {{ m.history.guardrail.risk_score }}</span>{% endif %}
+                <span class="tl-time">{{ m.created_at|date:"H:i:s" }}</span>
+            </div>
+            <div class="tl-body">{{ m.content }}</div>
+        </div>
+
+    {% elif m.message_type == "bot" %}
+        <div class="tl-msg bot">
+            <div class="tl-head">
+                🤖 {{ m.metadata.agent|default:"KAION" }}
+                {% if m.metadata.interrupted %}<span class="tl-tag warn">Interrupted</span>{% endif %}
+                <span class="tl-time">{{ m.created_at|date:"H:i:s" }}</span>
+            </div>
+            <div class="tl-body">{{ m.content }}</div>
+        </div>
+
+    {% elif m.message_type == "tool" %}
+        <div class="tl-msg tool">
+            <div class="tl-head">
+                🔧 Tool: <code>{{ m.tool_name }}</code>
+                {% if m.metadata.status == "completed" %}<span class="tl-tag ok">Completed</span>
+                {% elif m.metadata.status == "incomplete" %}<span class="tl-tag warn">Did not finish</span>
+                {% else %}<span class="tl-tag muted">{{ m.metadata.status|default:"-" }}</span>{% endif %}
+                <span class="tl-time">{{ m.created_at|date:"H:i:s" }}</span>
+            </div>
+            {% if m.input_pretty %}
+            <details><summary>Input</summary><pre class="json-box">{{ m.input_pretty }}</pre></details>
+            {% endif %}
+            {% if m.output_pretty %}
+            <details><summary>Output</summary><pre class="json-box">{{ m.output_pretty }}</pre></details>
+            {% endif %}
+        </div>
+
+    {% elif m.message_type == "error" %}
+        <div class="tl-msg error">
+            <div class="tl-head">
+                ⚠️ Error{% if m.error_code %}: <code>{{ m.error_code }}</code>{% endif %}
+                {% if m.metadata.fatal %}<span class="tl-tag danger">Session closed</span>{% endif %}
+                <span class="tl-time">{{ m.created_at|date:"H:i:s" }}</span>
+            </div>
+            <div class="tl-body">{{ m.content }}</div>
+            {% if m.details_pretty %}
+            <details><summary>Details</summary><pre class="json-box">{{ m.details_pretty }}</pre></details>
+            {% endif %}
+        </div>
+    {% endif %}
+    </div>
+{% endfor %}
+</div>
+</div>
+{% else %}
 <div class="section history">
 <h2>Chat History</h2>
+<p style="margin-top:-8px;color:#94a3b8;font-size:12px;">
+    This session was saved before step-by-step messages existed, so it is shown per turn.
+</p>
 
 <table class="adminlist">
     <thead>
@@ -201,80 +315,7 @@ function toggleLog(id) {
     </tbody>
 </table>
 </div>
-
-<!-- ================= TOOL LOGS ================= -->
-<div class="section tools">
-<h2>Tool Logs</h2>
-
-<table class="adminlist">
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Log</th>
-            <th>Time</th>
-        </tr>
-    </thead>
-
-    <tbody>
-    {% for log in logs_tool %}
-        <tr class="log-row" onclick="toggleLog('tool-{{ log.id }}')">
-            <td>{{ log.name }}</td>
-            <td>
-                <div class="log-preview">
-                    {{ log.value|default:"-"|truncatechars:70 }}
-                </div>
-                <div id="tool-{{ log.id }}" class="log-details">
-                    <div><strong>Value</strong></div>
-                    <pre class="json-box">{{ log.value }}</pre>
-                </div>
-            </td>
-            <td>{{ log.created_at }}</td>
-        </tr>
-    {% empty %}
-        <tr><td colspan="3">No tool logs</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
-
-<div class="section errors">
-<h2>Error Logs</h2>
-
-<table class="adminlist">
-    <thead>
-        <tr>
-            <th>Name</th>
-            <th>Error</th>
-            <th>Time</th>
-        </tr>
-    </thead>
-
-    <tbody>
-    {% for log in logs_error %}
-        <tr class="log-row" onclick="toggleLog('error-{{ log.id }}')">
-            <td>{{ log.name }}</td>
-
-            <td>
-                <div class="log-preview">
-                    {{ log.value|default:"-"|truncatechars:70 }}
-                </div>
-
-                <div id="error-{{ log.id }}" class="log-details">
-                    <div><strong>Error Value</strong></div>
-                    <pre class="json-box">{{ log.value }}</pre>
-
-                    
-                </div>
-            </td>
-
-            <td>{{ log.created_at }}</td>
-        </tr>
-    {% empty %}
-        <tr><td colspan="3">No error logs</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
+{% endif %}
 
 <!-- BACK -->
 <p>

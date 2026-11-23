@@ -2,8 +2,17 @@ import os
 from urllib.parse import urlsplit
 
 
-def get_embedding_model(use_azure, environ=None):
+# Must match the VectorField(dimensions=...) columns in models.py.
+EMBEDDING_DIMENSIONS = 1536
+# Cohere Embed v4 is the Bedrock text model that can return 1536 dimensions,
+# so the existing vector columns are kept (Titan V2 stops at 1024).
+DEFAULT_BEDROCK_EMBEDDING_MODEL = "cohere.embed-v4:0"
+
+
+def get_embedding_model(use_azure, environ=None, use_bedrock=False):
     environ = os.environ if environ is None else environ
+    if use_bedrock:
+        return environ.get("BEDROCK_EMBEDDING_MODEL") or DEFAULT_BEDROCK_EMBEDDING_MODEL
     if use_azure:
         return environ.get("AZURE_EMBEDDING_DEPLOYMENT") or environ.get(
             "EMBEDDING_MODEL"

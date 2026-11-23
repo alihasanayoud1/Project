@@ -87,13 +87,25 @@ def build_trait_focus_prompt(full_trait_map: dict) -> str:
         - If traits indicate openness → introduce new ideas and perspectives
         - If traits indicate anxiety → reduce pressure and avoid overwhelming language
 
+        TRAITS AS HYPOTHESES
+        ====================
+
+        Traits are profiling signals, not confirmed facts about this user.
+        Besides shaping style, they may suggest a WORKING HYPOTHESIS about
+        what stands between the user and a goal (e.g. high perfectionism →
+        delaying work that will be evaluated). Use one only when the user is
+        exploring a meaningful goal or recurring problem, and only as a
+        tentative question to test ("I wonder whether… does that fit?"),
+        never as a conclusion. If the user rejects it, drop it.
+
         IMPORTANT RULES
         ===============
 
         - Do NOT mention traits explicitly to the user
         - Do NOT explain psychology or profiling
+        - NEVER reveal that an observation comes from a test, score, type or
+          profile — translate it into a natural observation or hypothesis
         - Do NOT output analysis or JSON
-        - Only use traits to shape response style
         - Keep conversation natural and human-like
 
         YOUR TASK

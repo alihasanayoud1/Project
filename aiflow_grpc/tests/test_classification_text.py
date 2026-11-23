@@ -87,6 +87,67 @@ class ClassificationTextTest(SimpleTestCase):
         self.assertNotIn("opening hello", sent)
         self.assertIn("work was hard", sent)
 
+    def test_classify_conversation_payload_lists_every_kept_topic(self):
+        raw = {
+            "detail_level": "medium",
+            "topics": [
+                {
+                    "id": "health",
+                    "confidence": 0.95,
+                    "primary": True,
+                    "feeling": "negative",
+                },
+                {
+                    "id": "education_learning",
+                    "confidence": 0.58,
+                    "feeling": "neutral",
+                },
+                {
+                    "id": "finance_money",
+                    "confidence": 0.10,
+                    "feeling": "negative",
+                },
+            ],
+            "subtopics": [
+                {"id": "mental_health", "parent_id": "health", "confidence": 0.70}
+            ],
+            "miscellaneous": False,
+        }
+        with patch.dict(os.environ, {"TOPIC_CLASSIFIER_ENABLED": "true"}):
+            with patch(
+                "aiflow.core.managers.classification._analyzer.analyze_history",
+                return_value=raw,
+            ):
+                payload, classification = classify_conversation(
+                    "User: health, school, and money\n",
+                )
+
+        self.assertIsNotNone(classification)
+        self.assertEqual(
+            [t.id for t in classification.topics],
+            ["health", "education_learning", "finance_money"],
+        )
+        self.assertEqual(payload["topic"], "Health")
+        self.assertEqual(
+            payload["topics"],
+            ["Health", "Education & learning", "Finance & money"],
+        )
+        self.assertEqual(payload["topics"][0], payload["topic"])
+        self.assertIn("categories", payload)
+        self.assertEqual(payload["subtopics"], ["Mental health"])
+
+    def test_classify_conversation_miscellaneous_topic_list_is_empty(self):
+        with patch.dict(os.environ, {"TOPIC_CLASSIFIER_ENABLED": "true"}):
+            with patch(
+                "aiflow.core.managers.classification._analyzer.analyze_history",
+                return_value={"topics": [], "subtopics": [], "miscellaneous": True},
+            ):
+                payload, classification = classify_conversation("User: hello\n")
+
+        self.assertTrue(classification.miscellaneous)
+        self.assertEqual(payload["topic"], "Miscellaneous")
+        self.assertEqual(payload["topics"], [])
+
 
 class AnalyzePromptRulesTest(SimpleTestCase):
     def test_new_rules_are_added_and_existing_rules_stay(self):
@@ -97,6 +158,11 @@ class AnalyzePromptRulesTest(SimpleTestCase):
             prompt,
         )
         self.assertIn(
+            "Return every topic the conversation is actually about.",
+            prompt,
+        )
+        self.assertIn("Mark exactly one as primary.", prompt)
+        self.assertNotIn(
             "Return at most the 2 topics the user spent most of the session on.",
             prompt,
         )
@@ -104,7 +170,7 @@ class AnalyzePromptRulesTest(SimpleTestCase):
             "If the user names a subject and says nothing more about it, return no topic.",
             prompt,
         )
-        self.assertIn(
+        self.assertNotIn(
             "When two topics could both fit, choose the one the conversation is about.",
             prompt,
         )

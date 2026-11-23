@@ -21,7 +21,34 @@ def _save_kpi_feedback(user_id, session_key, kpi_dimension, agreement, feedback,
         feedback=feedback,
         requested_change=requested_change,
     )
+    if latest_kpi is not None:
+        _mirror_to_user_data(user_id, session, latest_kpi, kpi_dimension, agreement, feedback, requested_change)
     return record.id
+
+
+def _mirror_to_user_data(user_id, session, kpi, kpi_dimension, agreement, feedback, requested_change):
+    # Also log it on the unified UserData feedback so the admin sees all of a
+    # user's feedback in one place. KpiFeedback stays the primary record.
+    from aiflow.core.database.user_data import record_feedback, sync_kpi_result
+    from aiflow.models import UserData, UserDataFeedbackChannel, UserDataType
+
+    try:
+        sync_kpi_result(kpi)
+        row = UserData.objects.get(
+            user_id=user_id, data_type=UserDataType.KPI_RESULT, key=kpi.calculation_date.isoformat()
+        )
+        record_feedback(
+            user_id,
+            row.pk,
+            agreement,
+            comment=feedback,
+            aspect=kpi_dimension,
+            suggested_value=requested_change or None,
+            session=session,
+            channel=UserDataFeedbackChannel.KPI_FEEDBACK_TOOL,
+        )
+    except Exception:
+        logger.exception("Failed to mirror KPI feedback to UserData (user_id=%s)", user_id)
 
 
 @function_tool
