@@ -7,7 +7,7 @@ import time
 import requests
 
 from aiflow.core.database import create_log
-from aiflow.serializers import ANALYSIS_MAP
+from aiflow.serializers import ANALYSIS_MAP, analysis_type
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,7 @@ def _serialize_analysis(analysis) -> dict | None:
         "id": analysis.id,
         "userId": analysis.user_id,
         "analysisKey": analysis_key,
+        "analysisType": analysis_type(getattr(analysis, "source", None)),
         "createdAt": created_at.isoformat() if created_at else None,
         "basePromptResult": raw,
         "accumulatedResult": acc,

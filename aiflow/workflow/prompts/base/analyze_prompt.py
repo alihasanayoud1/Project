@@ -27,15 +27,19 @@ Instructions:
 - "subtopics": items from the ALLOWED SUBTOPICS list. Each item is
   {{"id": <subtopic id>, "parent_id": <its parent topic id>, "confidence": <0..1>}}.
   Only include a subtopic when its parent topic is also in "topics".
-- "miscellaneous": true only when no topic in the list fits; then "topics" and
-  "subtopics" must be empty.
+- "miscellaneous": true only when the content is substantive and no topic fits,
+  including the broad topics; then "topics" and "subtopics" must be empty. Set
+  "miscellaneous" to false and leave "topics" and "subtopics" empty when the
+  conversation has no substantive theme.
 
 2. Rules:
 - Use ids exactly as written above. Any other value is discarded.
-- Never return both sides of an overlapping pair.
 - Confidence reflects how clearly the conversation is about that category.
 - Return every topic the conversation is actually about. Mark exactly one as primary.
-- If the user names a subject and says nothing more about it, return no topic. Then "topics" and "subtopics" must be empty and "miscellaneous" must be true.
+- Classify the user's meaning, including earlier user turns. Do not tag a topic that only KAION introduced.
+- Prefer a specific subtopic. If the topic fits and no specific subtopic does, use the subtopic whose id ends in __self.
+- Tag every independently substantive theme. Do not tag an incidental mention.
+- Use miscellaneous only when the content is substantive and no topic fits, including the broad topics. Set miscellaneous to false when the conversation has no substantive theme.
 
 3. Example output:
 {{
@@ -48,7 +52,7 @@ Instructions:
     ],
     "subtopics": [
         {{"id": "work_life_balance", "parent_id": "work_goals_challenges", "confidence": 0.70}},
-        {{"id": "mental_health", "parent_id": "health", "confidence": 0.66}}
+        {{"id": "exercise_fitness", "parent_id": "health", "confidence": 0.66}}
     ],
     "miscellaneous": false
 }}

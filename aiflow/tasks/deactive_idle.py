@@ -66,12 +66,25 @@ def deactivate_sessions_cron():
 
         # Same reason: idle sessions never reach close_session, so queue their
         # per-session analysis here. The task skips sessions that aren't ready.
+        # Last session mood and session outcome are separate tasks, not personality agents.
         from aiflow.tasks.analysis import generate_analysis_for_session
+        from aiflow.tasks.session_close import (
+            record_last_session_mood,
+            record_session_outcome,
+        )
         for key in session_keys:
             try:
                 generate_analysis_for_session.delay(key)
             except Exception:
                 logger.warning("Failed to queue session analysis (session_key=%s)", key)
+            try:
+                record_last_session_mood.delay(key)
+            except Exception:
+                logger.warning("Failed to queue last session mood (session_key=%s)", key)
+            try:
+                record_session_outcome.delay(key)
+            except Exception:
+                logger.warning("Failed to queue session outcome (session_key=%s)", key)
 
         create_log(
             session_key=None,
@@ -80,6 +93,15 @@ def deactivate_sessions_cron():
             log_type="CRON",
             name="Deactivate Sessions",
         )
+
+        # Idle sessions never reach finalize_session_analysis, so the record
+        # is queued on its own.
+        for key in session_keys:
+            try:
+                from aiflow.tasks.session_close import record_session_record
+                record_session_record.delay(key)
+            except Exception:
+                logger.warning("Failed to queue session record (session_key=%s)", key)
 
     except Exception as exc:
         logger.warning("Deactivate sessions CRON failed: %s", exc)

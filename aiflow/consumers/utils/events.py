@@ -11,6 +11,10 @@ from agents.realtime import RealtimeSessionEvent
 from agents.realtime.model_inputs import RealtimeModelSendRawMessage
 import os
 from aiflow.consumers.utils.reliability import reliability_store
+from aiflow.consumers.utils.rate_limit_retry import (
+    cancel_rate_limit_retry,
+    handle_response_done as handle_rate_limited_response,
+)
 from aiflow.consumers.utils.agent_mode import (
     on_agent_working,
     on_response_done,
@@ -31,7 +35,7 @@ from aiflow.core.database.messages import new_step
 from aiflow.core.database.tokens import save_response_token_usage_async
 from aiflow.models import ChatMessageType
 from aiflow.tasks.retranscribe import enqueue_retranscribe
-from aiflow.utils import get_pcm_duration, remove_silence_from_pcm
+from aiflow.utils import get_pcm_duration
 GPT_MODEL= os.getenv("GPT_MODEL")
 logger = logging.getLogger(__name__)
 
@@ -678,6 +682,15 @@ async def serialize_event(session, event: RealtimeSessionEvent) -> dict[str, Any
                         await _track_transcript_event(session, server_event)
                     if server_type == "input_audio_buffer.speech_started":
                         _log_turn_timing(session, "speech_started")
+                        # The user's new input replaces a reply we were retrying.
+                        # The failure count is kept so repeated rate limits
+                        # still end in the "busy" message, not silence.
+                        cancel_rate_limit_retry(
+                            session, "user_speech_started", keep_budget=True,
+                        )
+                        # The user answers: a "how did the game go?" is no
+                        # longer waiting (game_events.py).
+                        session.game_question_open = False
                         await on_user_speech_started(session)
 
                     if server_type == "input_audio_buffer.speech_stopped":
@@ -732,15 +745,28 @@ async def serialize_event(session, event: RealtimeSessionEvent) -> dict[str, Any
                         _log_turn_timing(session, "response_done")
                         _log_response_end(session, server_event.get("response"))
                         session.response_in_progress = False
+                        # Before the agent mode update below: a rate-limited
+                        # reply is retried and keeps the agent "thinking".
+                        await handle_rate_limited_response(
+                            session, server_event.get("response")
+                        )
                         # A KPS-mode switch cancelled the reply that just
                         # ended; now KAION can open in the new mode.
+                        # A screen switch cancelled the reply that just
+                        # ended; now KAION can open the new screen, or ask
+                        # how the screen it left went.
                         if getattr(session, "pending_mode_reply", False):
                             session.pending_mode_reply = False
+                            mode_events = getattr(
+                                session, "pending_mode_reply_events", None
+                            ) or [{"type": "response.create"}]
+                            session.pending_mode_reply_events = None
                             try:
                                 session.awaiting_mode_reply = True
-                                await session.session.model.send_event(
-                                    RealtimeModelSendRawMessage(message={"type": "response.create"})
-                                )
+                                for message in mode_events:
+                                    await session.session.model.send_event(
+                                        RealtimeModelSendRawMessage(message=message)
+                                    )
                             except Exception:
                                 response_idle_event = getattr(
                                     session, "response_idle_event", None
@@ -839,12 +865,9 @@ async def serialize_event(session, event: RealtimeSessionEvent) -> dict[str, Any
                             )
                     return
 
-                pcm_data = b"".join(session.audio_chunks_input)
-
-                clean_audio = remove_silence_from_pcm(
-                    pcm_data,
-                    sample_rate=24000,
-                )
+                # Saved as received (no silence trimming), so the stored
+                # recording reflects what actually reached the server.
+                clean_audio = b"".join(session.audio_chunks_input)
 
                 user_audio_length = get_pcm_duration(
                     clean_audio,

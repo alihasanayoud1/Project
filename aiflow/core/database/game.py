@@ -39,3 +39,23 @@ def find_closest_game(text: str):
         .annotate(distance=CosineDistance("embedding", query_embedding))
         .order_by("distance")[:4]
     ), False
+
+
+@sync_to_async
+def find_game_exact(*names: str):
+    """The active game whose name or key is one of `names`, or None. No
+    embedding search: used when the app says which game the user opened."""
+    query = Q()
+    for name in names:
+        name = (name or "").strip()
+        if name:
+            query |= (
+                Q(title__iexact=name)
+                | Q(title_en__iexact=name)
+                | Q(title_es__iexact=name)
+                | Q(game_key__iexact=name)
+                | Q(game_key__iexact=name.replace(" ", "_"))
+            )
+    if not query:
+        return None
+    return Game.objects.filter(is_active=True).filter(query).first()

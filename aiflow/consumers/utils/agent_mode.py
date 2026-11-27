@@ -99,6 +99,7 @@ def _agent_busy(consumer) -> bool:
         getattr(consumer, "response_in_progress", False)
         or getattr(consumer, "awaiting_mode_reply", False)
         or getattr(consumer, "pending_mode_reply", False)
+        or getattr(consumer, "rate_limit_retry_pending", False)
         or _tools_running(consumer)
     )
 

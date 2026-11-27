@@ -141,8 +141,9 @@ def get_or_create_user(user_id: int, token: str = None):
 
             user_obj, just_created = create_or_get_by_id()
             if just_created:
-                password_to_set = f"{user_obj.username}@12345"
-                user_obj.set_password(password_to_set)
+                # Logins are validated against the backend; a guessable
+                # password here would let anyone sign in to the dashboard.
+                user_obj.set_unusable_password()
                 user_obj.save()
             created = True
 
@@ -152,8 +153,9 @@ def get_or_create_user(user_id: int, token: str = None):
         else:
             user_obj, just_created = create_or_get_by_id()
             if just_created:
-                password_to_set = f"{user_obj.username}@12345"
-                user_obj.set_password(password_to_set)
+                # Logins are validated against the backend; a guessable
+                # password here would let anyone sign in to the dashboard.
+                user_obj.set_unusable_password()
                 user_obj.save()
             created = True
 
@@ -319,7 +321,9 @@ def update_user(data):
             "data": None
         }
 
-    if "username" in data:
+    changed = False
+
+    if data.get("username"):
         if User.objects.exclude(id=user.id).filter(username=data["username"]).exists():
             return {
                 "status": "error",
@@ -327,14 +331,20 @@ def update_user(data):
                 "data": None
             }
         user.username = data["username"]
+        changed = True
 
     if "email" in data:
         user.email = data["email"]
+        changed = True
 
-    if "password" in data:
+    if data.get("password"):
         user.set_password(data["password"])
+        changed = True
 
-    user.save()
+    # An update with nothing to change (the backend sends only user_id) is a
+    # no-op, not an error.
+    if changed:
+        user.save()
 
     return {
         "status": "updated",
@@ -346,12 +356,9 @@ def update_user(data):
 
 
 def create_user(data):
-    user = User.objects.filter(
-        id=data["user_id"]
-    ).first() or User.objects.filter(
-        username=data["username"]
-    ).first()
+    user_id = data["user_id"]
 
+    user = User.objects.filter(id=user_id).first()
     if user:
         return {
             "status": "exists",
@@ -361,14 +368,53 @@ def create_user(data):
             }
         }
 
+    # Same default as get_or_create_user; the real username is filled in from
+    # the login data on the user's first session. A username taken by another
+    # id falls back to the default instead of answering with that other user.
+    default_username = f"user_{user_id}"
+    username = data.get("username") or default_username
+    if User.objects.filter(username=username).exists():
+        username = default_username
+        if User.objects.filter(username=username).exists():
+            return {
+                "error": "username_conflict",
+                "status": "error",
+                "message": f"Username {username} belongs to another user",
+                "data": None
+            }
+
     user = User(
-        id=data["user_id"],
-        username=data["username"],
-        email=data.get("email", "")
+        id=user_id,
+        username=username,
+        email=data.get("email") or ""
     )
 
-    user.set_password(data["password"])
-    user.save()
+    # Chat never authenticates these users by password (logins are validated
+    # against the backend), so none is needed.
+    if data.get("password"):
+        user.set_password(data["password"])
+    else:
+        user.set_unusable_password()
+
+    try:
+        with transaction.atomic():
+            user.save(force_insert=True)
+    except IntegrityError:
+        if not User.objects.filter(id=user_id).exists():
+            return {
+                "error": "integrity_error",
+                "status": "error",
+                "message": "Could not create user",
+                "data": None
+            }
+        # Created at the same moment by a first chat session.
+        return {
+            "status": "exists",
+            "message": "User already exists",
+            "data": {
+                "user_id": user_id
+            }
+        }
 
     Token.objects.filter(user=user).delete()
     token_value = data.get("token")

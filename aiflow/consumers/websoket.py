@@ -9,13 +9,22 @@ from channels.layers import get_channel_layer
 from asgiref.sync import sync_to_async
 from aiflow.serializers import InitSessionSerializer
 from aiflow.core.managers.session import SessionManager
-from aiflow.consumers.utils.force_end_turn import force_end_turn
+from aiflow.consumers.utils.force_end_turn import force_end_turn, save_open_turn_on_disconnect
 from aiflow.consumers.utils.handlers import (
         handle_audio,
         handle_message,
         handle_init,
         handle_kps_mode,
+        handle_screen_mode,
+        apply_mode_instructions,
+        current_screen_mode,
         apply_kps_instructions,
+    )
+from aiflow.consumers.utils.game_events import (
+        GAME_EVENTS,
+        handle_game_event,
+        on_user_turn,
+        restore_game_context,
     )
 
 from aiflow.consumers.utils.events import serialize_event
@@ -27,6 +36,7 @@ from aiflow.consumers.utils.agent_mode import (
     stop_agent_mode,
 )
 from aiflow.consumers.utils.reliability import reliability_store
+from aiflow.consumers.utils.rate_limit_retry import cancel_rate_limit_retry
 from aiflow.consumers.utils.provider_faults import (
     is_provider_transport_reset,
     is_rate_limited,
@@ -93,6 +103,9 @@ class RealtimeWebSocketManager(AsyncWebsocketConsumer):
             self.reply_audio_started_at = None
             self.reply_audio_bytes = 0
             self.response_in_progress = False
+            self.rate_limit_retries = 0
+            self.rate_limit_retry_pending = False
+            self.rate_limit_retry_task = None
             self.response_idle_event = asyncio.Event()
             self.response_idle_event.set()
             self.message_send_lock = asyncio.Lock()
@@ -112,7 +125,11 @@ class RealtimeWebSocketManager(AsyncWebsocketConsumer):
             self.pending_saves = set()
             self.last_save_task = None
             self.kps_mode = False
+            self.game_mode = False
+            self.current_game = None          # {"key", "name"} while a game is open
+            self.game_question_open = False   # "how did the game go?" not answered yet
             self.pending_mode_reply = False
+            self.pending_mode_reply_events = None
             self.awaiting_mode_reply = False
             self.user_id = None
             self.answer_id = None
@@ -226,6 +243,7 @@ class RealtimeWebSocketManager(AsyncWebsocketConsumer):
         self.session_active = False
         self.session_ready.clear()
         stop_agent_mode(self)
+        cancel_rate_limit_retry(self, "disconnect")
 
         # Free the session for a reconnect before anything slow (closing the
         # provider connection can take seconds): until then a reconnect is
@@ -265,6 +283,18 @@ class RealtimeWebSocketManager(AsyncWebsocketConsumer):
                 await self.event_task
             except asyncio.CancelledError:
                 pass
+
+        # With provider events stopped, keep the user's last words (and any
+        # partial reply) that would otherwise be lost with the connection.
+        # The save is queued and awaited by _await_pending_saves below.
+        if self.session_key:
+            try:
+                await save_open_turn_on_disconnect(self)
+            except Exception:
+                logger.exception(
+                    "Could not save open turn on disconnect (session_key=%s)",
+                    self.session_key,
+                )
 
         if self.session:
             try:
@@ -378,7 +408,10 @@ class RealtimeWebSocketManager(AsyncWebsocketConsumer):
                     return
                 if msg_type in ("kps_start", "kps_end"):
                     await handle_kps_mode(self, enable=msg_type == "kps_start")
+                elif msg_type in GAME_EVENTS:
+                    await handle_game_event(self, msg_type, msg)
                 elif msg_type == "message":
+                    on_user_turn(self)
                     await handle_message(self, msg)
                 else:
                     await self.send_error_event(message=f"Unknown message type: {msg_type}", code="unknown_message_type")
@@ -678,18 +711,26 @@ class RealtimeWebSocketManager(AsyncWebsocketConsumer):
         self.session_context = new_context
         self.session_active = True
         self.pending_mode_reply = False
+        self.pending_mode_reply_events = None
 
-        # The rebuilt provider session starts with the plain chat prompt; keep
-        # the KPS block while the app is on the KPS screen.
-        if self.kps_mode:
+        # The rebuilt provider session starts with the plain chat prompt and
+        # without the conversation's notes: keep the KPS block, or tell KAION
+        # again that the user is on the games page.
+        screen = current_screen_mode(self)
+        if screen:
             try:
-                await apply_kps_instructions(self.session, True)
+                if screen == "game":
+                    await restore_game_context(self)
+                else:
+                    await apply_mode_instructions(self.session, screen)
             except Exception:
                 logger.exception(
-                    "Failed restoring KPS prompt after provider rebuild (session_key=%s)",
-                    self.session_key,
+                    "Failed restoring %s context after provider rebuild (session_key=%s)",
+                    screen.upper(), self.session_key,
                 )
                 self.kps_mode = False
+                self.game_mode = False
+                self.current_game = None
 
         if reliability_store.enabled and self.session_key:
             for chunk_id, audio_bytes in await reliability_store.pop_pending_chunks(self.session_key, self.turn_id):

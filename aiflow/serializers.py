@@ -4,11 +4,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from aiflow.models import  UserSession, Analysis, UserProfile
 from rest_framework import serializers
 from django.db.models import Prefetch
-from aiflow.models import UserSession, Analysis, History, SessionTopic, SmartEvent, EventStatus, ChatMessage, ChatMessageType
+from aiflow.models import UserSession, Analysis, AnalysisSource, History, SessionTopic, SmartEvent, EventStatus, ChatMessage, ChatMessageType
 from aiflow.taxonomy.loader import get_taxonomy
 import json
-
-
 
 
 import logging
@@ -48,6 +46,20 @@ ALL_ANALYSIS_KEYS = [
 ANALYSIS_KEY_TO_NAMES: dict[str, list[str]] = {}
 for _display_name, _key in ANALYSIS_MAP.items():
     ANALYSIS_KEY_TO_NAMES.setdefault(_key, []).append(_display_name)
+
+# Analysis.source -> analysisType in API responses: which run produced the row.
+#   daily          nightly batch over all of the day's sessions
+#   session_close  run once for a single session when it closed
+ANALYSIS_TYPE_MAP = {
+    AnalysisSource.DAILY: "daily",
+    AnalysisSource.SESSION: "session_close",
+}
+ANALYSIS_TYPES = list(ANALYSIS_TYPE_MAP.values())
+
+
+def analysis_type(source) -> str | None:
+    """analysisType for an Analysis.source value (None if unknown)."""
+    return ANALYSIS_TYPE_MAP.get(source)
 
 
 class InitSessionSerializer(serializers.Serializer):
@@ -197,6 +209,7 @@ class AnalysisSerializer(serializers.ModelSerializer):
             "id": data["id"],
             "userId": data["user"],
             "analysisKey": ANALYSIS_MAP.get(data["name"]),
+            "analysisType": analysis_type(data.get("source")),
             "displayName": data["name"],
             "createdAt": data["created_at"],
             "basePromptResult": raw,
@@ -210,22 +223,13 @@ class UserManageSerializer(serializers.Serializer):
     action = serializers.ChoiceField(choices=ACTIONS)
     user_id = serializers.IntegerField(required=True)
 
-    username = serializers.CharField(required=False)
-    email = serializers.EmailField(required=False)
-    password = serializers.CharField(required=False, write_only=True)
-    token = serializers.CharField(required=False, write_only=True)
-    def validate(self, data):
-        action = data["action"]
-
-        if action == "create":
-            if not data.get("username") or not data.get("password"):
-                raise serializers.ValidationError("username and password required")
-
-        if action == "update":
-            if not any(k in data for k in ["username", "email", "password"]):
-                raise serializers.ValidationError("nothing to update")
-
-        return data
+    # Only user_id is required. The backend syncs users with just their id;
+    # chat fills in username, email and name from the validated login on the
+    # user's first session (get_or_create_user), so nothing else is needed.
+    username = serializers.CharField(required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    password = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    token = serializers.CharField(required=False, allow_blank=True, write_only=True)
     
 
 from rest_framework import serializers
@@ -286,6 +290,7 @@ class AnalysisByUserSerializer(serializers.ModelSerializer):
             "id",
             "user",
             "name",
+            "source",
             "numeric_score",
             "created_at",
             "response",
@@ -321,6 +326,7 @@ class AnalysisByUserSerializer(serializers.ModelSerializer):
             "userId": instance.user_id,
             "email": instance.user.email,
             "analysisKey": ANALYSIS_MAP.get(instance.name),
+            "analysisType": analysis_type(instance.source),
             "displayName": instance.name,
             "numericScore": instance.numeric_score,
             "createdAt": instance.created_at,
@@ -340,6 +346,10 @@ class SessionTopicsFilterSerializer(serializers.Serializer):
         if not User.objects.filter(id=value).exists():
             raise serializers.ValidationError("User not found")
         return value
+
+
+def classification_id(session_key, topic_id, subtopic_id=""):
+    return "|".join((session_key or "", topic_id or "", subtopic_id or ""))
 
 
 class SessionTopicSerializer(serializers.ModelSerializer):
@@ -369,6 +379,24 @@ class SessionTopicSerializer(serializers.ModelSerializer):
         subtopic = get_taxonomy().subtopic(obj.subtopic_id)
         return subtopic.label if subtopic else obj.subtopic_id
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        session = self.context.get("session") or instance.session
+        subtopic_id = instance.subtopic_id or ""
+        data.update({
+            "Taxonomy_Classification_ID": classification_id(
+                session.session_key, instance.topic_id, subtopic_id
+            ),
+            "Taxonomy_Topic": data["topic_label"],
+            "Taxonomy_TopicCode": instance.topic_id,
+            "Taxonomy_Subtopic": data["subtopic_label"],
+            "Taxonomy_SubtopicCode": subtopic_id,
+            "Taxonomy_TopicConfidence": data["confidence"],
+            "Taxonomy_SessionID": session.session_key,
+            "Taxonomy_UserID": session.user_id,
+        })
+        return data
+
 
 class SessionTopicsSerializer(serializers.ModelSerializer):
     session_id = serializers.CharField(source="session_key")
@@ -382,7 +410,11 @@ class SessionTopicsSerializer(serializers.ModelSerializer):
         # Ordering is baked into the Prefetch queryset in SessionTopicsAPI.get;
         # chaining .order_by() here would bypass the prefetch cache and
         # reintroduce a per-session query.
-        return SessionTopicSerializer(obj.topics.all(), many=True).data
+        return SessionTopicSerializer(
+            obj.topics.all(),
+            many=True,
+            context={**self.context, "session": obj},
+        ).data
 
 
 class SmartEventFilterSerializer(serializers.Serializer):

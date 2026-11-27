@@ -2,7 +2,9 @@
 
 The model decides which categories fit; this module only guarantees the result is
 structurally legal: known ids, subtopics under their parent, exactly one primary,
-colliding ids never stored together, and Miscellaneous as a residual.
+the broad ``__self`` subtopic when a kept topic has no subtopic, and Miscellaneous
+only as an explicit residual. With no surviving topics, only JSON true is
+Miscellaneous. An explicit false, a missing flag, or any other value is no tag.
 
 No semantic rules live here. Nothing inspects the conversation text.
 """
@@ -136,30 +138,6 @@ def apply_allowlist(payload, taxonomy):
     return list(topics.values()), list(subtopics.values())
 
 
-def enforce_exclusivity(topics, subtopics, taxonomy):
-    """Never store both sides of a declared collision pair.
-
-    The survivor is the model's own higher-ranked choice: primary first, then
-    confidence. Code picks no favourite between two categories.
-    """
-    ranked = {t.id: (t.is_primary, t.confidence) for t in topics}
-    ranked.update({s.id: (False, s.confidence) for s in subtopics})
-
-    dropped = set()
-    for collision in taxonomy.collisions:
-        if collision.a in dropped or collision.b in dropped:
-            continue
-        if collision.a not in ranked or collision.b not in ranked:
-            continue
-        loser = collision.b if ranked[collision.a] >= ranked[collision.b] else collision.a
-        dropped.add(loser)
-
-    return (
-        [t for t in topics if t.id not in dropped],
-        [s for s in subtopics if s.id not in dropped],
-    )
-
-
 def repair_parents(topics, subtopics, taxonomy):
     """A subtopic implies its parent topic, so add any parent the model omitted."""
     present = {t.id for t in topics}
@@ -182,12 +160,11 @@ def repair_parents(topics, subtopics, taxonomy):
     return repaired, subtopics
 
 
-def apply_limits(topics, subtopics, limits):
+def apply_limits(topics, subtopics):
     """Rank every remaining topic and mark exactly one primary when any survive.
 
     Every topic that reached this step is kept. Subtopics whose parent was
-    removed are dropped, then surviving subtopics are sorted by confidence
-    and capped at limits.max_subtopics.
+    removed are dropped, then every surviving subtopic is sorted by confidence.
     """
     ordered = sorted(
         topics,
@@ -213,19 +190,63 @@ def apply_limits(topics, subtopics, limits):
         key=lambda s: s.confidence,
         reverse=True,
     )
-    return kept, surviving[: limits.max_subtopics]
+    return kept, surviving
 
 
-def apply_miscellaneous(topics, subtopics):
-    """Miscellaneous is a residual: it fires only when nothing else survived."""
+def ensure_broad_subtopics(topics, subtopics, taxonomy):
+    """Attach ``{topic_id}__self`` when a kept topic has no surviving subtopic."""
+    covered = {subtopic.parent_id for subtopic in subtopics}
+    ensured = list(subtopics)
+    for topic in topics:
+        if topic.id in covered:
+            continue
+        broad_id = f"{topic.id}__self"
+        if taxonomy.subtopic(broad_id) is None:
+            continue
+        ensured.append(
+            SubtopicTag(
+                id=broad_id,
+                parent_id=topic.id,
+                confidence=topic.confidence,
+            )
+        )
+        covered.add(topic.id)
+    return topics, ensured
+
+
+def _miscellaneous_explicitly_true(payload):
+    """True only for JSON true. The string "true" is not true; a missing key is not true."""
+    return (
+        isinstance(payload, dict)
+        and "miscellaneous" in payload
+        and payload["miscellaneous"] is True
+    )
+
+
+def apply_miscellaneous(topics, subtopics, payload):
+    """Decide the miscellaneous flag without reading conversation text.
+
+    Any surviving topic clears the flag. With no topics, only an explicit true
+    is Miscellaneous. A missing flag, an explicit false, or any other value is
+    no tag.
+    """
     if topics:
         return topics, subtopics, False
-    return [], [], True
+    if _miscellaneous_explicitly_true(payload):
+        return [], [], True
+    return [], [], False
 
 
-def derive_groupings(topics, taxonomy):
+def derive_groupings(topics, taxonomy, miscellaneous=False):
+    """Groupings of the surviving topics, in first-seen order.
+
+    Explicit Miscellaneous maps to that grouping. A no-tag result maps to
+    nothing, so a later save does not stamp turns as miscellaneous.
+    """
     if not topics:
-        return (taxonomy.miscellaneous_id,)
+        if miscellaneous:
+            return (taxonomy.miscellaneous_id,)
+        return ()
     ordered = []
     for topic in topics:
         if topic.grouping not in ordered:
@@ -239,15 +260,28 @@ def validate(payload, taxonomy):
         payload = {}
 
     topics, subtopics = apply_allowlist(payload, taxonomy)
-    topics, subtopics = enforce_exclusivity(topics, subtopics, taxonomy)
     topics, subtopics = repair_parents(topics, subtopics, taxonomy)
-    topics, subtopics = apply_limits(topics, subtopics, taxonomy.limits)
-    topics, subtopics, miscellaneous = apply_miscellaneous(topics, subtopics)
+    topics, subtopics = apply_limits(topics, subtopics)
+    topics, subtopics, miscellaneous = apply_miscellaneous(topics, subtopics, payload)
+    if miscellaneous:
+        # Explicit residual: the miscellaneous topic and its dashed __self label.
+        # Confidence 0 stands in when the model gave no confidence.
+        misc = taxonomy.topic(taxonomy.miscellaneous_id)
+        topics = [
+            TopicTag(
+                id=misc.id,
+                grouping=misc.grouping,
+                confidence=MISSING_CONFIDENCE,
+                is_primary=True,
+            )
+        ]
+        subtopics = []
+    topics, subtopics = ensure_broad_subtopics(topics, subtopics, taxonomy)
 
     return Classification(
         version=taxonomy.version,
         topics=tuple(topics),
         subtopics=tuple(subtopics),
         miscellaneous=miscellaneous,
-        groupings=derive_groupings(topics, taxonomy),
+        groupings=derive_groupings(topics, taxonomy, miscellaneous),
     )

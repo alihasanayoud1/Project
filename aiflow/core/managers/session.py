@@ -1,4 +1,5 @@
 import os
+import json
 import logging
 from pathlib import Path
 import asyncio
@@ -66,10 +67,26 @@ TRANSCRIPTION_LANGUAGE = os.environ.get("TRANSCRIPTION_LANGUAGE", "en")
 TRANSCRIPTION_PROMPT = os.environ.get("TRANSCRIPTION_PROMPT","Transcribe this audio accurately in english ONLY")
 GPT_MODEL = os.getenv("GPT_MODEL", "gpt-realtime-2")
 VAD_TYPE = os.environ.get("VAD_TYPE", "semantic_vad")
-VAD_PREFIX_PADDING_MS = int(os.environ.get("VAD_PREFIX_PADDING_MS", 250))
+# server_vad settings (ignored by semantic_vad). Same for every connection path.
+VAD_THRESHOLD = float(os.environ.get("VAD_THRESHOLD", 0.5))
+VAD_PREFIX_PADDING_MS = int(os.environ.get("VAD_PREFIX_PADDING_MS", 300))
 VAD_SILENCE_DURATION_MS = int(os.environ.get("VAD_SILENCE_DURATION_MS", 800))
 VAD_INTERRUPT_RESPONSE = str_to_bool(os.environ.get("VAD_INTERRUPT_RESPONSE", "True"))
 VAD_CREATE_RESPONSE = str_to_bool(os.environ.get("VAD_CREATE_RESPONSE", "True"))
+
+
+def _turn_detection():
+    """Build turn_detection from the VAD_* settings and log the config sent."""
+    turn_detection = build_turn_detection(
+        VAD_TYPE,
+        threshold=VAD_THRESHOLD,
+        silence_duration_ms=VAD_SILENCE_DURATION_MS,
+        prefix_padding_ms=VAD_PREFIX_PADDING_MS,
+        interrupt_response=VAD_INTERRUPT_RESPONSE,
+        create_response=VAD_CREATE_RESPONSE,
+    )
+    logging.getLogger(__name__).info("Turn detection config: %s", json.dumps(turn_detection))
+    return turn_detection
 VOICE_NAME=os.environ.get("VOICE_NAME", "alloy")
 REALTIME_CONNECT_TIMEOUT_SECONDS = float(os.getenv("REALTIME_CONNECT_TIMEOUT_SECONDS", "10"))
 REALTIME_START_MESSAGE_TIMEOUT_SECONDS = float(os.getenv("REALTIME_START_MESSAGE_TIMEOUT_SECONDS", "10"))
@@ -447,14 +464,7 @@ class SessionManager:
                         "model": TRANSCRIPTION_MODEL,
                         "language": TRANSCRIPTION_LANGUAGE,
                     },
-                    "turn_detection": build_turn_detection(
-                        VAD_TYPE,
-                        threshold=0.5,
-                        silence_duration_ms=600,
-                        prefix_padding_ms=300,
-                        interrupt_response=VAD_INTERRUPT_RESPONSE,
-                        create_response=VAD_CREATE_RESPONSE,
-                    ),
+                    "turn_detection": _turn_detection(),
                     "input_audio_format": "pcm16",
                 },
             }
@@ -524,14 +534,7 @@ class SessionManager:
                         "model": TRANSCRIPTION_MODEL,
                         "language": TRANSCRIPTION_LANGUAGE,
                     },
-                    "turn_detection": build_turn_detection(
-                        VAD_TYPE,
-                        threshold=0.65,
-                        silence_duration_ms=450,
-                        prefix_padding_ms=250,
-                        interrupt_response=VAD_INTERRUPT_RESPONSE,
-                        create_response=VAD_CREATE_RESPONSE,
-                    ),
+                    "turn_detection": _turn_detection(),
                 },
             }
 
@@ -603,14 +606,7 @@ class SessionManager:
                             "model": TRANSCRIPTION_MODEL,
                             "language": TRANSCRIPTION_LANGUAGE,
                         },
-                        "turn_detection": build_turn_detection(
-                            VAD_TYPE,
-                            threshold=0.65,
-                            silence_duration_ms=450,
-                            prefix_padding_ms=250,
-                            interrupt_response=VAD_INTERRUPT_RESPONSE,
-                            create_response=VAD_CREATE_RESPONSE,
-                        ),
+                        "turn_detection": _turn_detection(),
                     },
                 }
 
@@ -624,14 +620,7 @@ class SessionManager:
                             "model": TRANSCRIPTION_MODEL,
                             "language": TRANSCRIPTION_LANGUAGE,
                         },
-                        "turn_detection": build_turn_detection(
-                            VAD_TYPE,
-                            threshold=0.5,
-                            silence_duration_ms=600,
-                            prefix_padding_ms=300,
-                            interrupt_response=VAD_INTERRUPT_RESPONSE,
-                            create_response=VAD_CREATE_RESPONSE,
-                        ),
+                        "turn_detection": _turn_detection(),
                         "input_audio_format": "pcm16",
                     },
                 }

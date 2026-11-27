@@ -13,6 +13,24 @@ from agents.realtime.model_inputs import RealtimeModelSendRawMessage
 
 logger = logging.getLogger(__name__)
 KPS_MODE_PROMPT = prompt_module("kps").KPS_MODE_PROMPT
+KPS_END_PROMPT = prompt_module("kps").KPS_END_PROMPT
+KPS_START_NOTE = prompt_module("kps").KPS_START_NOTE
+KPS_END_NOTE = prompt_module("kps").KPS_END_NOTE
+# App screens that put a block on top of the system prompt. Games put nothing
+# there: their guidance is sent into the conversation on each games event
+# (game_events.py). One screen at a time: entering one leaves the other.
+SCREEN_MODE_PROMPTS = {"kps": KPS_MODE_PROMPT}
+# On leaving a screen KAION asks how it went: this block is put on top of the
+# prompt of that one reply only (response.instructions), not of the session.
+SCREEN_END_PROMPTS = {"kps": KPS_END_PROMPT}
+# A system note put into the conversation right before that reply: (mode,
+# entering?) -> text. The model follows a fresh note in the conversation far
+# better than a block on top of a long prompt, and it stops it from answering
+# the last thing said instead of the screen change.
+SCREEN_EVENT_NOTES = {
+    ("kps", True): KPS_START_NOTE,
+    ("kps", False): KPS_END_NOTE,
+}
 
 
 async def handle_audio(session, msg):
@@ -130,8 +148,9 @@ async def handle_message(session, msg):
             )
 
 
-async def apply_kps_instructions(realtime_session, enable: bool):
-    """Add or remove the KPS block in the current agent's system prompt.
+async def apply_mode_instructions(realtime_session, mode):
+    """Put the block of screen `mode` ("kps") on top of the current agent's
+    system prompt, or none for a mode without one (None, "game").
 
     update_agent re-sends the session's base settings (voice, VAD,
     transcription) with the agent's instructions and tools, so only the prompt
@@ -141,27 +160,102 @@ async def apply_kps_instructions(realtime_session, enable: bool):
     base = getattr(agent, "base_instructions", None)
     if base is None:
         base = agent.base_instructions = agent.instructions
-    agent.instructions = KPS_MODE_PROMPT + "\n\n" + base if enable else base
+    block = SCREEN_MODE_PROMPTS.get(mode)
+    agent.instructions = block + "\n\n" + base if block else base
     await realtime_session.update_agent(agent)
 
 
-async def request_mode_reply(session):
-    """Ask the model to speak without a user message (KPS opener)."""
-    session.awaiting_mode_reply = True
-    await session.session.model.send_event(
-        RealtimeModelSendRawMessage(message={"type": "response.create"})
+async def apply_kps_instructions(realtime_session, enable: bool):
+    """Add or remove the KPS block (kept for existing callers)."""
+    await apply_mode_instructions(realtime_session, "kps" if enable else None)
+
+
+def current_screen_mode(session):
+    """The active screen: "kps", "game" (games page) or None."""
+    if getattr(session, "game_mode", False):
+        return "game"
+    if getattr(session, "kps_mode", False):
+        return "kps"
+    return None
+
+
+def _set_screen_mode(session, mode):
+    session.kps_mode = mode == "kps"
+    session.game_mode = mode == "game"
+    if mode != "game":
+        session.current_game = None
+        session.game_question_open = False
+
+
+def screen_end_reply_message(realtime_session, mode):
+    """response.create for KAION's reply after leaving screen `mode`: the
+    closing block on top of the agent's prompt, for this one response only.
+    The SDK sends a raw message's `other_data` as the event's fields."""
+    block = SCREEN_END_PROMPTS.get(mode)
+    if not block:
+        return {"type": "response.create"}
+    agent = realtime_session._current_agent
+    base = getattr(agent, "base_instructions", None) or agent.instructions
+    return {
+        "type": "response.create",
+        "other_data": {"response": {"instructions": block + "\n\n" + base}},
+    }
+
+
+def screen_event_note(mode, enable):
+    """conversation.item.create with the system note for entering/leaving
+    screen `mode`, or None if there is none."""
+    note = SCREEN_EVENT_NOTES.get((mode, enable))
+    if not note:
+        return None
+    return {
+        "type": "conversation.item.create",
+        "other_data": {
+            "item": {
+                "type": "message",
+                "role": "system",
+                "content": [{"type": "input_text", "text": note}],
+            }
+        },
+    }
+
+
+def screen_reply_events(realtime_session, mode, enable):
+    """The raw events for KAION's reply to a screen change: the system note,
+    then response.create (with the closing block when leaving)."""
+    response = (
+        {"type": "response.create"} if enable
+        else screen_end_reply_message(realtime_session, mode)
     )
+    note = screen_event_note(mode, enable)
+    return [note, response] if note else [response]
 
 
-async def handle_kps_mode(session, enable: bool):
-    """Move the conversation onto or off the KPS screen ("kps_start"/"kps_end").
+async def request_mode_reply(session, events=None):
+    """Ask the model to speak without a user message (screen opener, or the
+    question after leaving a screen). `events` are raw messages sent in
+    order; the last one is the response.create."""
+    session.awaiting_mode_reply = True
+    for message in events or [{"type": "response.create"}]:
+        await session.session.model.send_event(
+            RealtimeModelSendRawMessage(message=message)
+        )
+
+
+async def handle_screen_mode(session, mode: str, enable: bool):
+    """Move the conversation onto or off the KPS screen ("kps_start" /
+    "kps_end"). The games events are handled in game_events.py.
 
     Same socket, provider session and agent: KAION keeps the conversation and
-    its prompt (which already holds the user's NPS/KPI snapshot). The KPS block
-    is added to / removed from the system prompt (apply_kps_instructions).
+    its prompt; only the screen's block is added to / removed from the top of
+    the system prompt (apply_mode_instructions). KAION speaks first both on
+    entering a screen (opener) and on leaving it (asks how it went).
     """
-    ack = {"type": "kps_started" if enable else "kps_ended"}
-    if session.kps_mode == enable:
+    ack = {"type": f"{mode}_started" if enable else f"{mode}_ended"}
+    current = current_screen_mode(session)
+    target = mode if enable else (None if current == mode else current)
+    if target == current:
+        # Already there, or leaving a screen that is not the active one.
         await session._send_client_event(ack)
         return
 
@@ -170,37 +264,43 @@ async def handle_kps_mode(session, enable: bool):
         if getattr(session, "response_in_progress", False):
             await handle_client_interrupt(session)
 
-        await apply_kps_instructions(session.session, enable)
-        session.kps_mode = enable
+        await apply_mode_instructions(session.session, target)
+        _set_screen_mode(session, target)
         logger.info(
-            "KPS mode %s (session_key=%s)",
-            "started" if enable else "ended", session.session_key,
+            "%s mode %s (session_key=%s)",
+            mode.upper(), "started" if enable else "ended", session.session_key,
         )
 
         await session._send_client_event(ack)
 
-        if enable:
-            # KAION speaks first on the KPS screen. If the cancelled reply is
-            # still closing, the provider would reject a new response, so it
-            # is requested on that reply's response.done instead (events.py).
-            if getattr(session, "response_in_progress", False):
-                session.pending_mode_reply = True
-            else:
-                await request_mode_reply(session)
+        # KAION speaks first: the new screen's opener, or, after leaving a
+        # screen, a question about how it went. If the cancelled reply is
+        # still closing, the provider would reject a new response, so it is
+        # requested on that reply's response.done instead (events.py).
+        events = screen_reply_events(session.session, mode, enable)
+        if getattr(session, "response_in_progress", False):
+            session.pending_mode_reply = True
+            session.pending_mode_reply_events = events
         else:
-            # KAION waits for the user after leaving the KPS screen.
             session.pending_mode_reply = False
+            session.pending_mode_reply_events = None
+            await request_mode_reply(session, events)
 
     except Exception as e:
         logger.exception(
-            "KPS mode change failed (session_key=%s enable=%s)",
-            session.session_key, enable,
+            "%s mode change failed (session_key=%s enable=%s)",
+            mode.upper(), session.session_key, enable,
         )
         await session.send_error_event(
-            message="KPS mode change failed",
-            code="kps_mode_failed",
+            message=f"{mode.upper()} mode change failed",
+            code=f"{mode}_mode_failed",
             details=str(e),
         )
+
+
+async def handle_kps_mode(session, enable: bool):
+    """The KPS screen ("kps_start"/"kps_end"); kept for existing callers."""
+    await handle_screen_mode(session, "kps", enable)
 
 
 async def _release_failed_connect(session):

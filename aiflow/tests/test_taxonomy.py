@@ -5,6 +5,7 @@ import json
 from django.test import SimpleTestCase
 
 from aiflow.taxonomy.loader import CATEGORIES_PATH, TaxonomyError, _build, get_taxonomy
+from aiflow.taxonomy.render import render_taxonomy
 
 
 def _raw():
@@ -34,11 +35,14 @@ class TaxonomyFileTest(SimpleTestCase):
         self.assertEqual(len(self.taxonomy.topics), expected["topics"])
         self.assertEqual(len(self.taxonomy.subtopics), expected["subtopics"])
 
-    def test_collisions_reference_known_ids(self):
-        known = {t.id for t in self.taxonomy.topics} | {s.id for s in self.taxonomy.subtopics}
-        for collision in self.taxonomy.collisions:
-            self.assertIn(collision.a, known)
-            self.assertIn(collision.b, known)
+    def test_collision_pairs_are_not_loaded(self):
+        raw = _raw()
+        self.assertNotIn("collisions", raw)
+        self.assertFalse(hasattr(self.taxonomy, "collisions"))
+        self.assertFalse(hasattr(self.taxonomy, "miscellaneous_definition"))
+        for topic in raw["topics"]:
+            self.assertNotIn("hint", topic)
+        self.assertFalse(hasattr(self.taxonomy.topics[0], "hint"))
 
     def test_miscellaneous_is_a_main_topic(self):
         topic = self.taxonomy.topic(self.taxonomy.miscellaneous_id)
@@ -58,11 +62,14 @@ class TaxonomyFileTest(SimpleTestCase):
 
     def test_september_2026_list_is_the_loaded_taxonomy(self):
         """Every main topic has the diagram's dashed self box, plus real children."""
-        self.assertEqual(self.taxonomy.version, "1.2.0")
+        raw = _raw()
+        self.assertEqual(self.taxonomy.version, "1.3.0")
+        self.assertEqual(raw["version"], "1.3.0")
+        self.assertNotIn("limits", raw)
+        self.assertNotIn("collisions", raw)
+        self.assertFalse(hasattr(self.taxonomy, "limits"))
         self.assertEqual(len(self.taxonomy.topics), 24)
-        self.assertEqual(len(self.taxonomy.subtopics), 57)
-        self.assertEqual(self.taxonomy.limits.min_confidence, 0.55)
-        self.assertEqual(self.taxonomy.limits.max_topics, 2)
+        self.assertEqual(len(self.taxonomy.subtopics), 67)
         self.assertEqual(self.taxonomy.topic("philosophy_ethics").grouping, "abstract")
         self.assertEqual(self.taxonomy.topic("about_kaion").grouping, "miscellaneous")
         self.assertEqual(
@@ -75,14 +82,73 @@ class TaxonomyFileTest(SimpleTestCase):
                 "general",
                 "games_activities",
                 "neuroplasticity_scores",
+                "exploration",
                 "brain_neuroplasticity__self",
             ],
+        )
+        self.assertEqual(
+            [s.id for s in self.taxonomy.subtopics_of("health")],
+            [
+                "physical_health",
+                "mental_health",
+                "nutrition_food",
+                "sleep_rest",
+                "exercise_fitness",
+                "health__self",
+            ],
+        )
+        self.assertEqual(
+            [s.id for s in self.taxonomy.subtopics_of("life_events_transitions")],
+            [
+                "moving_relocation",
+                "bereavement_grief",
+                "life_events_transitions__self",
+            ],
+        )
+        self.assertEqual(
+            [s.id for s in self.taxonomy.subtopics_of("lifestyle_daily_living")],
+            [
+                "pets",
+                "daily_chores",
+                "living_situation_housing_transportation",
+                "renovations_home_improvement_repairs",
+                "organization_decluttering",
+                "daily_routines_habits",
+                "lifestyle_daily_living__self",
+            ],
+        )
+        self.assertEqual(
+            [s.id for s in self.taxonomy.subtopics_of("technology_ai")],
+            ["social_media_online_life", "technology_ai__self"],
         )
         self.assertEqual(
             [s.id for s in self.taxonomy.subtopics_of("society_culture")],
             ["gender_roles_and_stereotypes", "society_culture__self"],
         )
-        self.assertEqual(len(self.taxonomy.collisions), 4)
+        self.assertFalse(hasattr(self.taxonomy, "collisions"))
+        self.assertFalse(hasattr(self.taxonomy, "miscellaneous_definition"))
+
+        expected_parents = {
+            "clients_customers": "professional_relationships",
+            "sleep_rest": "health",
+            "exercise_fitness": "health",
+            "exploration": "brain_neuroplasticity",
+            "moving_relocation": "life_events_transitions",
+            "bereavement_grief": "life_events_transitions",
+            "renovations_home_improvement_repairs": "lifestyle_daily_living",
+            "organization_decluttering": "lifestyle_daily_living",
+            "daily_routines_habits": "lifestyle_daily_living",
+            "social_media_online_life": "technology_ai",
+        }
+        self.assertEqual(len(expected_parents), 10)
+        for subtopic_id, parent_id in expected_parents.items():
+            subtopic = self.taxonomy.subtopic(subtopic_id)
+            self.assertIsNotNone(subtopic, subtopic_id)
+            self.assertEqual(subtopic.parent_id, parent_id, subtopic_id)
+
+        for subtopic in self.taxonomy.subtopics:
+            self.assertIsInstance(subtopic.guidance, str, subtopic.id)
+            self.assertTrue(subtopic.guidance.strip(), subtopic.id)
 
         children = {}
         for subtopic in self.taxonomy.subtopics:
@@ -90,6 +156,17 @@ class TaxonomyFileTest(SimpleTestCase):
         for topic in self.taxonomy.topics:
             ids = children[topic.id]
             self.assertEqual(ids[-1], f"{topic.id}__self")
+
+    def test_rendered_block_includes_guidance_without_a_second_rule_list(self):
+        text = render_taxonomy(self.taxonomy)
+        self.assertIn(
+            "LIMITS: return every main topic that fits and every subtopic that fits.",
+            text,
+        )
+        self.assertNotIn("OVERLAPPING PAIRS", text)
+        self.assertNotIn("CLASSIFICATION PRINCIPLES:", text)
+        sleep_lines = [line for line in text.splitlines() if "sleep_rest" in line]
+        self.assertTrue(any("Distinguish:" in line for line in sleep_lines), sleep_lines)
 
 
 class TaxonomyValidationTest(SimpleTestCase):
@@ -122,6 +199,6 @@ class TaxonomyValidationTest(SimpleTestCase):
 
     def test_missing_field_is_rejected(self):
         raw = _raw()
-        del raw["limits"]
+        del raw["version"]
         with self.assertRaises(TaxonomyError):
             _build(raw)

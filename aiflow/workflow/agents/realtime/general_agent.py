@@ -48,6 +48,7 @@ _PROMPT_PARTS = {
     "RADICAL": ("radical", "RADICAL"),
     "GUARDRAILS": ("guardrails", "GUARDRAILS"),
     "KPS_MODE_PROMPT": ("kps", "KPS_MODE_PROMPT"),
+    "KPS_END_PROMPT": ("kps", "KPS_END_PROMPT"),
     "SMART_EVEANT_PROMOT": ("smart_event", "SMART_EVEANT_PROMOT"),
     "SMART_EVENT_FOLLOW_UP": ("smart_event", "SMART_EVENT_FOLLOW_UP"),
     "SMART_EVENT_COMPACT": ("smart_event", "SMART_EVENT_COMPACT"),
@@ -84,6 +85,7 @@ LANGUGE = _DEFAULT_PROMPTS.LANGUGE
 RADICAL = _DEFAULT_PROMPTS.RADICAL
 GUARDRAILS = _DEFAULT_PROMPTS.GUARDRAILS
 KPS_MODE_PROMPT = _DEFAULT_PROMPTS.KPS_MODE_PROMPT
+KPS_END_PROMPT = _DEFAULT_PROMPTS.KPS_END_PROMPT
 SMART_EVEANT_PROMOT = _DEFAULT_PROMPTS.SMART_EVEANT_PROMOT
 SMART_EVENT_FOLLOW_UP = _DEFAULT_PROMPTS.SMART_EVENT_FOLLOW_UP
 SMART_EVENT_COMPACT = _DEFAULT_PROMPTS.SMART_EVENT_COMPACT
@@ -209,12 +211,14 @@ class PromptTooLongError(Exception):
 
 
 def _prompt_token_limit() -> int:
-    """Token budget for the prompt. Reserves room for the KPS block, which
-    apply_kps_instructions adds later without re-checking the size."""
+    """Token budget for the prompt. Reserves room for the larger KPS block
+    (the screen's, or the one-reply block after leaving it), which is added
+    later without re-checking the size. Games add nothing to the prompt."""
+    screen_blocks = [block for block in (KPS_MODE_PROMPT, KPS_END_PROMPT) if block]
     hard_limit = (
         PROVIDER_INSTRUCTIONS_TOKEN_LIMIT
         - PROMPT_TOKEN_SAFETY_MARGIN
-        - _count_tokens(KPS_MODE_PROMPT + "\n\n")
+        - max((_count_tokens(block + "\n\n") for block in screen_blocks), default=0)
     )
     return min(MAX_PROMPT_TOKENS, hard_limit) if MAX_PROMPT_TOKENS > 0 else hard_limit
 

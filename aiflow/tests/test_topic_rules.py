@@ -18,7 +18,7 @@ class RuleEngineTest(TestCase):
     def _ids(self, classification):
         return [t.id for t in classification.topics]
 
-    def test_collision_pair_reduces_to_the_model_s_higher_choice(self):
+    def test_work_life_balance_and_lifestyle_are_both_kept(self):
         # work_life_balance is a subtopic; lifestyle_daily_living is a main topic.
         result = validate(
             {
@@ -31,10 +31,21 @@ class RuleEngineTest(TestCase):
             },
             self.taxonomy,
         )
-        self.assertEqual(self._ids(result), ["work_goals_challenges"])
-        self.assertEqual([s.id for s in result.subtopics], ["work_life_balance"])
+        self.assertEqual(
+            self._ids(result),
+            ["work_goals_challenges", "lifestyle_daily_living"],
+        )
+        self.assertEqual(
+            [t.id for t in result.topics if t.is_primary],
+            ["work_goals_challenges"],
+        )
+        self.assertEqual(
+            [s.id for s in result.subtopics],
+            ["work_life_balance", "lifestyle_daily_living__self"],
+        )
+        self.assertFalse(result.miscellaneous)
 
-    def test_collision_survivor_follows_confidence_when_no_primary(self):
+    def test_higher_confidence_topic_is_primary_when_both_sides_are_kept(self):
         result = validate(
             {
                 "topics": [
@@ -46,10 +57,21 @@ class RuleEngineTest(TestCase):
             },
             self.taxonomy,
         )
-        self.assertEqual(self._ids(result), ["lifestyle_daily_living"])
-        self.assertEqual(result.subtopics, ())
+        self.assertEqual(
+            self._ids(result),
+            ["lifestyle_daily_living", "work_goals_challenges"],
+        )
+        self.assertEqual(
+            [t.id for t in result.topics if t.is_primary],
+            ["lifestyle_daily_living"],
+        )
+        self.assertEqual(
+            [s.id for s in result.subtopics],
+            ["work_life_balance", "lifestyle_daily_living__self"],
+        )
+        self.assertFalse(result.miscellaneous)
 
-    def test_learning_vs_education_collision_keeps_the_higher_side(self):
+    def test_job_learning_and_education_are_both_kept(self):
         # learning_training_job_development is a subtopic; education_learning is a main topic.
         result = validate(
             {
@@ -62,11 +84,19 @@ class RuleEngineTest(TestCase):
             },
             self.taxonomy,
         )
-        self.assertEqual(self._ids(result), ["work_goals_challenges"])
+        self.assertEqual(
+            self._ids(result),
+            ["work_goals_challenges", "education_learning"],
+        )
+        self.assertEqual(
+            [t.id for t in result.topics if t.is_primary],
+            ["work_goals_challenges"],
+        )
         self.assertEqual(
             [s.id for s in result.subtopics],
-            ["learning_training_job_development"],
+            ["learning_training_job_development", "education_learning__self"],
         )
+        self.assertFalse(result.miscellaneous)
 
     def test_orphan_subtopic_gets_its_parent(self):
         result = validate(
@@ -113,8 +143,18 @@ class RuleEngineTest(TestCase):
                 "finance_money",
             ],
         )
-        self.assertGreater(len(result.topics), self.taxonomy.limits.max_topics)
         self.assertEqual([t.id for t in result.topics if t.is_primary], ["health"])
+        self.assertEqual(
+            [s.id for s in result.subtopics],
+            [
+                "health__self",
+                "personal_relationships__self",
+                "education_learning__self",
+                "meaning_fulfillment__self",
+                "leisure__self",
+                "finance_money__self",
+            ],
+        )
 
     def test_low_confidence_topics_are_kept(self):
         result = validate(
@@ -126,7 +166,7 @@ class RuleEngineTest(TestCase):
         self.assertTrue(result.topics[0].is_primary)
         self.assertFalse(result.miscellaneous)
 
-    def test_second_topic_outside_the_margin_is_kept(self):
+    def test_lower_confidence_second_topic_is_kept(self):
         result = validate(
             {
                 "topics": [
@@ -140,13 +180,15 @@ class RuleEngineTest(TestCase):
         self.assertTrue(result.topics[0].is_primary)
         self.assertFalse(result.topics[1].is_primary)
 
-    def test_unknown_ids_are_discarded(self):
+    def test_unknown_ids_are_no_tag(self):
         result = validate(
             {"topics": [{"id": "totally_made_up", "confidence": 0.99, "primary": True}]},
             self.taxonomy,
         )
         self.assertEqual(result.topics, ())
-        self.assertTrue(result.miscellaneous)
+        self.assertEqual(result.subtopics, ())
+        self.assertFalse(result.miscellaneous)
+        self.assertEqual(result.groupings, ())
 
     def test_miscellaneous_never_co_occurs_with_a_topic(self):
         result = validate(
@@ -159,12 +201,12 @@ class RuleEngineTest(TestCase):
         self.assertFalse(result.miscellaneous)
         self.assertEqual(self._ids(result), ["health"])
 
-    def test_empty_payload_is_miscellaneous_alone(self):
+    def test_empty_payload_is_no_tag(self):
         result = validate({}, self.taxonomy)
-        self.assertTrue(result.miscellaneous)
+        self.assertFalse(result.miscellaneous)
         self.assertEqual(result.topics, ())
         self.assertEqual(result.subtopics, ())
-        self.assertEqual(result.groupings, ("miscellaneous",))
+        self.assertEqual(result.groupings, ())
 
     def test_missing_confidence_does_not_crash(self):
         result = validate(
@@ -203,7 +245,7 @@ class RuleEngineTest(TestCase):
                         "id": "finance_money",
                         "confidence": 0.20,
                         "feeling": "negative",
-                        "outcome_note": "should be dropped with the topic",
+                        "outcome_note": "kept with the lower-confidence topic",
                     },
                 ]
             },
@@ -216,13 +258,13 @@ class RuleEngineTest(TestCase):
         self.assertEqual(result.topics[1].feeling, "negative")
         self.assertEqual(
             result.topics[1].outcome_note,
-            "should be dropped with the topic",
+            "kept with the lower-confidence topic",
         )
         as_dict = result.as_dict()["topics"]
         self.assertEqual(as_dict[0]["feeling"], "positive")
         self.assertEqual(as_dict[0]["outcome_note"], "morning runs finally stuck")
         self.assertEqual(as_dict[1]["feeling"], "negative")
-        self.assertEqual(as_dict[1]["outcome_note"], "should be dropped with the topic")
+        self.assertEqual(as_dict[1]["outcome_note"], "kept with the lower-confidence topic")
 
     def test_unknown_feeling_is_dropped_unknown_outcome_is_stripped(self):
         result = validate(
@@ -280,7 +322,53 @@ class RuleEngineTest(TestCase):
             [t.id for t in result.topics if t.is_primary],
             ["work_goals_challenges"],
         )
-        self.assertEqual([s.id for s in result.subtopics], ["parenting"])
+        self.assertEqual(
+            [s.id for s in result.subtopics],
+            ["parenting", "work_goals_challenges__self"],
+        )
+
+    def test_topic_without_a_specific_subtopic_receives_self(self):
+        result = validate(
+            {"topics": [{"id": "health", "confidence": 0.8, "primary": True}]},
+            self.taxonomy,
+        )
+        self.assertEqual(self._ids(result), ["health"])
+        self.assertEqual([s.id for s in result.subtopics], ["health__self"])
+        self.assertEqual(result.subtopics[0].parent_id, "health")
+        self.assertEqual(result.subtopics[0].confidence, 0.8)
+        self.assertFalse(result.miscellaneous)
+
+    def test_explicit_false_miscellaneous_stays_empty(self):
+        result = validate({"miscellaneous": False}, self.taxonomy)
+        self.assertEqual(result.topics, ())
+        self.assertEqual(result.subtopics, ())
+        self.assertFalse(result.miscellaneous)
+        self.assertEqual(result.groupings, ())
+
+    def test_non_boolean_miscellaneous_is_no_tag(self):
+        for payload in (
+            {"miscellaneous": "true"},
+            {"miscellaneous": "false"},
+            {"miscellaneous": None},
+            {"topics": []},
+        ):
+            result = validate(payload, self.taxonomy)
+            self.assertFalse(result.miscellaneous, payload)
+            self.assertEqual(result.topics, (), payload)
+            self.assertEqual(result.subtopics, (), payload)
+            self.assertEqual(result.groupings, (), payload)
+
+    def test_explicit_true_miscellaneous_with_no_topics(self):
+        result = validate({"miscellaneous": True}, self.taxonomy)
+        self.assertTrue(result.miscellaneous)
+        self.assertEqual([t.id for t in result.topics], ["miscellaneous"])
+        self.assertEqual(result.topics[0].grouping, "miscellaneous")
+        self.assertEqual(result.topics[0].confidence, 0.0)
+        self.assertTrue(result.topics[0].is_primary)
+        self.assertEqual([s.id for s in result.subtopics], ["miscellaneous__self"])
+        self.assertEqual(result.subtopics[0].parent_id, "miscellaneous")
+        self.assertEqual(result.subtopics[0].confidence, 0.0)
+        self.assertEqual(result.groupings, ("miscellaneous",))
 
     def test_subtopic_is_dropped_when_its_parent_does_not_survive(self):
         kept, surviving = apply_limits(
@@ -299,7 +387,7 @@ class RuleEngineTest(TestCase):
                     confidence=0.80,
                 )
             ],
-            self.taxonomy.limits,
         )
         self.assertEqual([t.id for t in kept], ["work_goals_challenges"])
-        self.assertEqual(surviving, [])
+        self.assertEqual([s.id for s in surviving], [])
+        self.assertTrue(kept[0].is_primary)

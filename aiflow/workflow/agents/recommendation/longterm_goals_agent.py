@@ -47,11 +47,11 @@ class InsightConsolidationAgent:
             }
         ]
 
-        from aiflow.workflow.agents.llm_clients import OPENAI_CLIENT
+        from aiflow.workflow.agents.llm_clients import OPENAI_CLIENT, temperature_options
         logger.info("Sending consolidation request to LLM")
         response = OPENAI_CLIENT.chat.completions.create(
             model=self.model_name,
-            temperature=self.temperature,
+            **temperature_options(self.model_name, self.temperature),
             messages=messages,
             response_format=self.response_format
         )

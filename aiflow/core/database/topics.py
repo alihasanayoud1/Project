@@ -26,7 +26,13 @@ def save_session_topics_sync(session_key, classification):
     """Replace this session's category rows and tag its turns with the grouping.
 
     Re-running for the same session is safe: rows are rewritten, not appended.
+    A successful no-tag result deletes this session's previous topic rows and
+    clears ``History.topic_category``. A ``None`` classification is a model
+    failure and is not saved, so existing rows stay.
     """
+    if classification is None:
+        return False
+
     try:
         session = UserSession.objects.get(session_key=session_key)
     except UserSession.DoesNotExist:
@@ -38,10 +44,15 @@ def save_session_topics_sync(session_key, classification):
         SessionTopic.objects.filter(session=session).delete()
         SessionTopic.objects.bulk_create(rows)
 
-        grouping = classification.groupings[0] if classification.groupings else None
-        category = _GROUPING_TO_TOPIC_CATEGORY.get(grouping)
-        if category:
-            History.objects.filter(session=session).update(topic_category=category)
+        history = History.objects.filter(session=session)
+        if classification.topics:
+            grouping = classification.groupings[0] if classification.groupings else None
+            category = _GROUPING_TO_TOPIC_CATEGORY.get(grouping)
+            if category:
+                history.update(topic_category=category)
+        else:
+            # Nullable column. A successful no-tag must not leave miscellaneous behind.
+            history.update(topic_category=None)
 
     return True
 
@@ -72,17 +83,6 @@ def _rows_for(session, classification):
         )
         for subtopic in classification.subtopics
     )
-    if not rows and classification.miscellaneous:
-        rows.append(
-            SessionTopic(
-                session=session,
-                topic_id="miscellaneous",
-                grouping="miscellaneous",
-                confidence=0.0,
-                is_primary=True,
-                taxonomy_version=classification.version,
-            )
-        )
     return rows
 
 

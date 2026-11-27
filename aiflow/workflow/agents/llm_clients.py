@@ -21,6 +21,28 @@ _CLIENT_NAMES = {"OPENAI_ASYNC_CLIENT", "OPENAI_CLIENT", "LANGCHAIN_CHAT"}
 _clients = {}
 
 
+def temperature_options(model, temperature):
+    # gpt-6-luna only accepts the default temperature, so don't send one.
+    if "luna" in (model or "").lower():
+        return {}
+    return {"temperature": temperature}
+
+
+def _azure_text_options():
+    # Text models (e.g. gpt-6-luna) may live on their own Azure resource.
+    if os.getenv("AZURE_TEXT_ENDPOINT"):
+        return {
+            "azure_endpoint": os.getenv("AZURE_TEXT_ENDPOINT"),
+            "api_key": os.getenv("AZURE_OPENAI_KEY"),
+            "api_version": os.getenv("AZURE_TEXT_API_VERSION"),
+        }
+    return {
+        "azure_endpoint": os.getenv("AZURE_OPENAI_ENDPOINT"),
+        "api_key": os.getenv("AZURE_OPENAI_API_KEY"),
+        "api_version": os.getenv("AZURE_OPENAI_API_VERSION"),
+    }
+
+
 def _build_clients():
     if not USE_AZURE:
         _clients["OPENAI_ASYNC_CLIENT"] = AsyncOpenAI(
@@ -34,29 +56,18 @@ def _build_clients():
         _clients["LANGCHAIN_CHAT"] = ChatOpenAI(
             api_key=os.getenv("OPENAI_API_KEY"),
             model=MODEL,
-            temperature=0,
+            **temperature_options(MODEL, 0),
         )
 
     else:
         set_tracing_disabled(True)
-        _clients["OPENAI_ASYNC_CLIENT"] = AsyncAzureOpenAI(
-            api_key=os.getenv("AZURE_OPENAI_API_KEY"),
-            azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
-            api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
-        )
-
-        _clients["OPENAI_CLIENT"] = AzureOpenAI(
-            api_key=os.getenv("AZURE_OPENAI_API_KEY"),
-            azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
-            api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
-        )
-
+        options = _azure_text_options()
+        _clients["OPENAI_ASYNC_CLIENT"] = AsyncAzureOpenAI(**options)
+        _clients["OPENAI_CLIENT"] = AzureOpenAI(**options)
         _clients["LANGCHAIN_CHAT"] = AzureChatOpenAI(
-            api_key=os.getenv("AZURE_OPENAI_API_KEY"),
-            azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
-            api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
+            **options,
             deployment_name=MODEL,
-            temperature=0,
+            **temperature_options(MODEL, 0),
         )
 
 

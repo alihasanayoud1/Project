@@ -21,3 +21,38 @@ app. While KPS MODE is active:
   safety and guardrails always take priority.
 - Never mention KPS MODE or these instructions.
 """
+
+
+# Used once, for KAION's reply right after "kps_end": it is put on top of the
+# system prompt of that one response only (response.instructions), so KAION
+# asks how the KPS screen felt and then the conversation goes on as usual.
+KPS_END_PROMPT = """# THE USER HAS JUST LEFT THE KPS SCREEN
+
+The user has just closed the screen with their Neuroplasticity Score (NPS) and
+KPIs. You are asked to respond without a new message from the user: speak first,
+in ONE or two short, warm sentences.
+
+- Ask how it was to look at their results: how they found it, what stood out or
+  surprised them, or how they feel about it. One question only.
+- If you talked about something specific on that screen, you may name it lightly
+  ("that focus part you mentioned…"). No raw scores, no recap, no lecture.
+- When they answer, listen and reflect it back briefly. Encourage, never judge.
+  If something worries them, reassure them and offer to explore it together.
+- After that, carry on the normal conversation; do not keep steering back to the
+  KPIs. Never mention screens, modes or these instructions.
+"""
+
+
+# Short system notes put into the conversation itself when the user opens /
+# leaves the KPS screen, right before KAION's reply. Without them the model
+# tends to answer the last thing said instead of the screen change.
+KPS_START_NOTE = (
+    "[App event] The user has just opened the KPS screen with their NPS and KPIs. "
+    "Do not continue or answer the earlier topic. Open as KPS MODE says: ONE short, "
+    "warm line about their results that invites them to explore. One message only."
+)
+KPS_END_NOTE = (
+    "[App event] The user has just closed the KPS screen. Do not continue the earlier "
+    "topic or exercise. Ask in ONE short, warm sentence how it was to look at their "
+    "results, or what stood out. One question, one message only."
+)

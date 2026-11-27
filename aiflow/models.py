@@ -176,11 +176,40 @@ class UserSession(models.Model):
         help_text="Set only when the session prompt was cut to fit the token limit: how many tokens "
                   "were removed, which data types were cut, and each reduction step.",
     )
+    last_session_mood = models.JSONField(
+        null=True, blank=True, default=dict,
+        help_text="Last session mood. Technical labels: start_mood_context, end_mood_context, "
+                  "start_mood_evidence_source_quote, end_mood_evidence_source_quote. "
+                  "Each label also stores a confidence from 0 to 1.",
+    )
+    session_emotional_change = models.JSONField(
+        null=True, blank=True, default=dict,
+        help_text="Emotional change from the start of the session to the end. "
+                  "Technical labels: emotional_change, emotional_change_source_quote. "
+                  "The label also stores emotional_change_confidence from 0 to 1.",
+    )
+    session_follow_up = models.JSONField(
+        null=True, blank=True, default=dict,
+        help_text="Follow-up judgments at session end. Technical labels: "
+                  "decision_action_readiness, decision_action_readiness_source_quote, "
+                  "coping_readiness, coping_readiness_source_quote, "
+                  "interpersonal_readiness, interpersonal_readiness_source_quote, "
+                  "readiness_willingness_change, readiness_willingness_change_source_quote. "
+                  "Each label also stores a confidence from 0 to 1.",
+    )
     analyses = models.ManyToManyField(Analysis, related_name='sessions', blank=True)
     is_analyses=models.BooleanField(default=False)
     # Set by the session-close analysis; is_analyses stays for the nightly cron.
     is_session_analyses = models.BooleanField(default=False)
     is_ready_for_analysis = models.BooleanField(default=False)
+    session_record = models.JSONField(
+        null=True, blank=True, default=dict,
+        help_text="Session record for the closed session. Technical labels: "
+                  "agency_gained, agency_gained_source_quote, "
+                  "cognitive_readiness, cognitive_readiness_source_quote, "
+                  "self_awareness, self_awareness_source_quote. "
+                  "Each label also stores a confidence from 0 to 1.",
+    )
     status = models.CharField(max_length=15,choices=SessionStatus.choices,default=SessionStatus.ACTIVE)
     total_user_audio_length=models.PositiveIntegerField(null=True, blank=True,default=0)
 
@@ -396,6 +425,12 @@ class ChatMessageType(models.TextChoices):
     BOT = "bot", "Bot message"
     TOOL = "tool", "Tool message"
     ERROR = "error", "Error message"
+
+
+class ChatErrorCode(models.TextChoices):
+    """Known ChatMessage.error_code values for ERROR rows. error_code stays a
+    free-text field (other codes are still stored as sent)."""
+    RATE_LIMIT = "rate_limit", "Provider rate limit"
 
 
 class ChatMessage(models.Model):

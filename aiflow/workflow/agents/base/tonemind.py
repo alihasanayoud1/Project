@@ -14,6 +14,7 @@ from aiflow.core.database import (
     save_user_mind_state
 )
 from aiflow.core.database.tokens import save_response_token_usage_async
+from aiflow.workflow.agents.llm_clients import temperature_options
 
 USE_AZUR = os.getenv("USE_AZURE", "false").lower() == "true"
 MODEL = os.getenv("MODEL")
@@ -34,7 +35,7 @@ class ToneMindAgent:
             self.llm = ChatOpenAI(
                 api_key=os.getenv("OPENAI_API_KEY"),
                 model=MODEL,
-                temperature=0
+                **temperature_options(MODEL, 0),
             )
         else:
             self.llm = AzureChatOpenAI(
@@ -42,7 +43,7 @@ class ToneMindAgent:
                 azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
                 api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
                 deployment_name=MODEL,
-                temperature=0
+                **temperature_options(MODEL, 0),
             )
 
         self.prompt = PromptTemplate(

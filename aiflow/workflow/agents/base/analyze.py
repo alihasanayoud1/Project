@@ -5,6 +5,7 @@ from openai import OpenAI, AzureOpenAI, OpenAIError
 
 from aiflow.taxonomy import get_taxonomy, render_taxonomy
 from aiflow.workflow.prompts.base.analyze_prompt import prompt
+from aiflow.workflow.agents.llm_clients import temperature_options
 USE_AZUR = os.getenv("USE_AZURE", "false").lower() == "true"
 MODEL = os.getenv("MODEL")
 
@@ -43,7 +44,7 @@ class Analyze:
                     {"role": "user", "content": conversation_text}
                 ],
                 response_format={"type": "json_object"},
-                temperature=0,
+                **temperature_options(self.model, 0),
             )
 
             return json.loads(response.choices[0].message.content)

@@ -5,35 +5,27 @@ def render_taxonomy(taxonomy):
     lines = ["ALLOWED MAIN TOPICS (use the id exactly):"]
     for topic in taxonomy.topics:
         line = f"- {topic.id} [{topic.grouping}] {topic.label}: {topic.definition}"
-        if topic.hint:
-            line += f" Disambiguation: {topic.hint}"
+        if topic.guidance:
+            line += f" Distinguish: {topic.guidance}"
         lines.append(line)
 
     lines.append("")
     lines.append("ALLOWED SUBTOPICS (only valid under their parent topic):")
     if taxonomy.subtopics:
         for subtopic in taxonomy.subtopics:
-            lines.append(
+            line = (
                 f"- {subtopic.id} (parent: {subtopic.parent_id}) {subtopic.label}: "
                 f"{subtopic.definition}"
             )
+            if subtopic.guidance:
+                line += f" Distinguish: {subtopic.guidance}"
+            lines.append(line)
     else:
         lines.append("- none")
 
-    if taxonomy.collisions:
-        lines.append("")
-        lines.append("OVERLAPPING PAIRS (never pick both; choose the better fit):")
-        for collision in taxonomy.collisions:
-            lines.append(f"- {collision.a} vs {collision.b}: {collision.hint}")
-
     lines.append("")
     lines.append(
-        f"FALLBACK: {taxonomy.miscellaneous_id} — {taxonomy.miscellaneous_definition} "
-        "Use it alone, only when no topic above fits."
-    )
-    lines.append("")
-    lines.append(
-        "LIMITS: return every main topic that fits, exactly one marked "
-        "primary, confidence between 0 and 1."
+        "LIMITS: return every main topic that fits and every subtopic that fits. "
+        "Mark exactly one topic primary. Confidence is between 0 and 1."
     )
     return "\n".join(lines)

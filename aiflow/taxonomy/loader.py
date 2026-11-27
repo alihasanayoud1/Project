@@ -28,7 +28,7 @@ class Topic:
     label: str
     grouping: str
     definition: str
-    hint: str
+    guidance: str = ""
 
 
 @dataclass(frozen=True)
@@ -37,21 +37,7 @@ class Subtopic:
     label: str
     parent_id: str
     definition: str
-
-
-@dataclass(frozen=True)
-class Collision:
-    a: str
-    b: str
-    hint: str
-
-
-@dataclass(frozen=True)
-class Limits:
-    max_topics: int
-    min_confidence: float
-    margin: float
-    max_subtopics: int
+    guidance: str = ""
 
 
 @dataclass(frozen=True)
@@ -60,11 +46,8 @@ class Taxonomy:
     groupings: tuple[str, ...]
     topics: tuple[Topic, ...]
     subtopics: tuple[Subtopic, ...]
-    collisions: tuple[Collision, ...]
-    limits: Limits
     miscellaneous_id: str
     miscellaneous_label: str
-    miscellaneous_definition: str
 
     def topic(self, topic_id):
         return self._topics_by_id.get(topic_id)
@@ -102,7 +85,7 @@ def _build(raw):
                 label=t["label"],
                 grouping=t["grouping"],
                 definition=t["definition"],
-                hint=t.get("hint", ""),
+                guidance=t.get("guidance", ""),
             )
             for t in raw["topics"]
         )
@@ -112,19 +95,9 @@ def _build(raw):
                 label=s["label"],
                 parent_id=s["parent_id"],
                 definition=s["definition"],
+                guidance=s.get("guidance", ""),
             )
             for s in raw["subtopics"]
-        )
-        collisions = tuple(
-            Collision(a=c["a"], b=c["b"], hint=c.get("hint", ""))
-            for c in raw["collisions"]
-        )
-        limits_raw = raw["limits"]
-        limits = Limits(
-            max_topics=int(limits_raw["max_topics"]),
-            min_confidence=float(limits_raw["min_confidence"]),
-            margin=float(limits_raw["margin"]),
-            max_subtopics=int(limits_raw["max_subtopics"]),
         )
         misc = raw["miscellaneous"]
         expected = raw["expected_counts"]
@@ -133,11 +106,8 @@ def _build(raw):
             groupings=groupings,
             topics=topics,
             subtopics=subtopics,
-            collisions=collisions,
-            limits=limits,
             miscellaneous_id=misc["id"],
             miscellaneous_label=misc["label"],
-            miscellaneous_definition=misc["definition"],
         )
     except (KeyError, TypeError, ValueError) as exc:
         raise TaxonomyError(f"categories.json is malformed: {exc}") from exc
@@ -176,14 +146,6 @@ def _validate(taxonomy, expected_counts):
             subtopic.parent_id in topic_ids,
             f"subtopic {subtopic.id} has unknown parent {subtopic.parent_id}",
         )
-    known = set(topic_ids) | set(subtopic_ids)
-    for collision in taxonomy.collisions:
-        _require(
-            collision.a in known and collision.b in known,
-            f"collision references unknown id: {collision.a} / {collision.b}",
-        )
-        _require(collision.a != collision.b, "collision pair references one id twice")
-
     _require(
         len(topic_ids) == int(expected_counts["topics"]),
         f"expected {expected_counts['topics']} topics, found {len(topic_ids)}",
@@ -192,12 +154,6 @@ def _validate(taxonomy, expected_counts):
         len(subtopic_ids) == int(expected_counts["subtopics"]),
         f"expected {expected_counts['subtopics']} subtopics, found {len(subtopic_ids)}",
     )
-
-    limits = taxonomy.limits
-    _require(limits.max_topics >= 1, "max_topics must be at least 1")
-    _require(0.0 <= limits.min_confidence <= 1.0, "min_confidence must be within 0..1")
-    _require(0.0 <= limits.margin <= 1.0, "margin must be within 0..1")
-    _require(limits.max_subtopics >= 0, "max_subtopics must not be negative")
 
 
 @lru_cache(maxsize=1)

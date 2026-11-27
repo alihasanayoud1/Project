@@ -46,6 +46,25 @@ def finalize_session_analysis(session_key: str):
         # The first turn is the synthetic opening; every consumer drops it.
         turns = messages[1:]
 
+        # Last session mood is its own step. A failure here leaves the session
+        # unchanged and the rest of session close still runs.
+        try:
+            from aiflow.workflow.last_session_mood import save as save_last_session_mood
+
+            save_last_session_mood(session, messages)
+        except Exception:
+            logger.exception("Last session mood failed (session_key=%s)", session_key)
+
+        # Emotional change and follow-up are one step with two model calls.
+        # A failure in one field leaves that field unchanged and the other
+        # still runs. The rest of session close still runs.
+        try:
+            from aiflow.workflow.session_outcome import save as save_session_outcome
+
+            save_session_outcome(session, messages)
+        except Exception:
+            logger.exception("Session outcome failed (session_key=%s)", session_key)
+
         # First, because the user's next session reads it and the steps below
         # are slow.
         synthesize_session(session, turns)
@@ -127,8 +146,74 @@ def finalize_session_analysis(session_key: str):
             except Exception:
                 logger.exception("Pattern topic backfill failed (session_key=%s)", session_key)
 
+        # Session record is its own step. A failure here leaves the field
+        # unchanged and the rest of session close still runs.
+        try:
+            from aiflow.workflow.session_record import save as save_session_record
+
+            save_session_record(session, messages)
+        except Exception:
+            logger.exception("Session record failed (session_key=%s)", session_key)
+
         logger.info("Session analysis finished (session_key=%s)", session_key)
 
+    finally:
+        connections.close_all()
+
+
+@shared_task
+def record_last_session_mood(session_key: str):
+    """Write last session mood for a session that never reaches close_session.
+
+    Idle deactivation is that path. A stored end_mood_context skips the model call.
+    """
+    from aiflow.workflow.last_session_mood import save as save_last_session_mood
+
+    try:
+        try:
+            session = UserSession.objects.get(session_key=session_key)
+        except UserSession.DoesNotExist:
+            logger.warning(
+                "Session missing, last session mood skipped (session_key=%s)",
+                session_key,
+            )
+            return
+        _conversation, messages = fetch_history_sync(session_key)
+        if not messages:
+            logger.info("No history for last session mood (session_key=%s)", session_key)
+            return
+        save_last_session_mood(session, messages)
+    except Exception:
+        logger.exception("Last session mood failed (session_key=%s)", session_key)
+    finally:
+        connections.close_all()
+
+
+@shared_task
+def record_session_outcome(session_key: str):
+    """Write emotional change and follow-up for a session that never reaches close_session.
+
+    Idle deactivation is that path. A stored field skips that model call.
+    A failure in one field leaves it unchanged and the other still runs.
+    """
+    from aiflow.workflow.session_outcome import save as save_session_outcome
+
+    try:
+        try:
+            session = UserSession.objects.get(session_key=session_key)
+        except UserSession.DoesNotExist:
+            logger.warning(
+                "Session missing, session outcome skipped (session_key=%s)",
+                session_key,
+            )
+            return
+        _conversation, messages = fetch_history_sync(session_key)
+        if not messages:
+            logger.info("No history for session outcome (session_key=%s)", session_key)
+            return
+        save_session_outcome(session, messages)
+    except Exception:
+        logger.exception("Session outcome failed (session_key=%s)", session_key)
     finally:
         connections.close_all()
 
@@ -323,5 +408,34 @@ def finalize_suspended_session(session_key: str):
         logger.info("Suspended session closed out (session_key=%s)", session_key)
     except Exception:
         logger.exception("Suspended session close-out failed (session_key=%s)", session_key)
+    finally:
+        connections.close_all()
+
+
+@shared_task
+def record_session_record(session_key: str):
+    """Write the session record for a session that never reaches close_session.
+
+    Idle deactivation is that path. Stored labels for all three judgments
+    skip the model call.
+    """
+    from aiflow.workflow.session_record import save as save_session_record
+
+    try:
+        try:
+            session = UserSession.objects.get(session_key=session_key)
+        except UserSession.DoesNotExist:
+            logger.warning(
+                "Session missing, session record skipped (session_key=%s)",
+                session_key,
+            )
+            return
+        _conversation, messages = fetch_history_sync(session_key)
+        if not messages:
+            logger.info("No history for session record (session_key=%s)", session_key)
+            return
+        save_session_record(session, messages)
+    except Exception:
+        logger.exception("Session record failed (session_key=%s)", session_key)
     finally:
         connections.close_all()

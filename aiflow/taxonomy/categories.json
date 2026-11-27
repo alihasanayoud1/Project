@@ -1,189 +1,159 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "expected_counts": {
     "topics": 24,
-    "subtopics": 57
+    "subtopics": 67
   },
   "groupings": ["professional", "personal", "abstract", "miscellaneous"],
-  "limits": {
-    "max_topics": 2,
-    "min_confidence": 0.55,
-    "margin": 0.15,
-    "max_subtopics": 3
-  },
   "miscellaneous": {
     "id": "miscellaneous",
     "label": "Miscellaneous",
-    "definition": "App support, logistics, small talk, or anything with no clear match in the list above."
+    "definition": "Substantive content that cannot reasonably be represented by any existing topic, including genuinely out-of-scope subjects for which no broader conceptual category provides an appropriate fit. A last resort after broad topics such as Lifestyle & daily living, Life events & transitions, Work goals & challenges, Health, Personal Relationships, and Society & culture; not app support, logistics, small talk, or an uncertainty bucket."
   },
   "topics": [
     {
       "id": "work_goals_challenges",
       "label": "Work goals & challenges",
       "grouping": "professional",
-      "definition": "Career aims, job pressures, performance, and how work is going overall.",
-      "hint": ""
+      "definition": "Career aims, job pressures, performance, and how work is going overall."
     },
     {
       "id": "professional_relationships",
       "label": "Professional Relationships",
       "grouping": "professional",
-      "definition": "Relationships with colleagues, managers, or subordinates at work.",
-      "hint": ""
+      "definition": "Relationships with colleagues, managers, subordinates, and clients or customers."
     },
     {
       "id": "personal_relationships",
       "label": "Personal Relationships",
       "grouping": "personal",
-      "definition": "Intimate, family, friendship, parenting, and other personal connections outside work.",
-      "hint": ""
+      "definition": "Intimate, family, friendship, parenting, and other personal connections outside work."
     },
     {
       "id": "health",
       "label": "Health",
       "grouping": "personal",
-      "definition": "Physical and mental wellbeing, symptoms, treatment, and health-related habits.",
-      "hint": "Distress, mood or symptoms belong here. Questions of purpose and worth belong under meaning_fulfillment."
+      "definition": "Physical health, mental health, nutrition, sleep, exercise, and a broad health fallback for other health-related experiences. Emotion alone is not mental health."
     },
     {
       "id": "brain_neuroplasticity",
       "label": "Brain neuroplasticity",
       "grouping": "personal",
-      "definition": "Brain function, neuroplasticity, cognitive change, KAION brain-training activities, and neuroplasticity scores.",
-      "hint": ""
+      "definition": "Neuroplasticity, brain training, neuroplasticity scores, and exploration related to cognitive flexibility or brain development."
     },
     {
       "id": "leisure",
       "label": "Leisure",
       "grouping": "personal",
-      "definition": "Free-time activities including hobbies, travel, entertainment, and sport.",
-      "hint": ""
+      "definition": "Free-time activities including hobbies, travel, entertainment, and sport."
     },
     {
       "id": "self_presentation",
       "label": "Self-presentation",
       "grouping": "personal",
-      "definition": "How someone presents themselves through appearance, fashion, or social image.",
-      "hint": ""
+      "definition": "How someone presents themselves through appearance, fashion, or social image."
     },
     {
       "id": "gender_identity_sexual_orientation",
       "label": "Gender identity & sexual orientation",
       "grouping": "personal",
-      "definition": "Gender identity, sexual orientation, coming out, and related personal experiences.",
-      "hint": ""
+      "definition": "Gender identity, sexual orientation, coming out, and related personal experiences."
     },
     {
       "id": "consumer_purchasing_behavior",
       "label": "Consumer & purchasing behavior",
       "grouping": "personal",
-      "definition": "Shopping, buying decisions, brands, and consumer habits.",
-      "hint": ""
+      "definition": "Shopping, buying decisions, brands, and consumer habits."
     },
     {
       "id": "finance_money",
       "label": "Finance & money",
       "grouping": "personal",
-      "definition": "Personal finances, income, spending, debt, savings, and money stress.",
-      "hint": ""
+      "definition": "Personal finances, income, spending, debt, savings, and money stress."
     },
     {
       "id": "education_learning",
       "label": "Education & learning",
       "grouping": "personal",
-      "definition": "Studying, courses, school or university, and learning for personal or academic interest.",
-      "hint": "Choose this when learning is personal or academic. Career-driven training is learning_training_job_development."
+      "definition": "Studying, courses, school or university, and learning for personal or academic interest."
     },
     {
       "id": "creativity_creation",
       "label": "Creativity & creation",
       "grouping": "personal",
-      "definition": "Making art, writing, design, music, or other creative expression and projects.",
-      "hint": ""
+      "definition": "Making art, writing, design, music, or other creative expression and projects."
     },
     {
       "id": "life_events_transitions",
       "label": "Life events & transitions",
       "grouping": "personal",
-      "definition": "Major life changes such as moving, a new job, a birth, a loss, or starting something new.",
-      "hint": ""
+      "definition": "Significant life events, changes in circumstances, and transitions between life stages or situations, with moving or relocation and bereavement or grief as specific cases."
     },
     {
       "id": "lifestyle_daily_living",
       "label": "Lifestyle & daily living",
       "grouping": "personal",
-      "definition": "Everyday life outside work: pets, daily chores, living situation, housing, and transportation.",
-      "hint": "Choose this when the routine is described without a job frame. Job hours bleeding into personal time is work_life_balance."
+      "definition": "Everyday living, including pets, daily chores, housing and transportation, renovations and home improvement, organization and decluttering, and daily routines and habits."
     },
     {
       "id": "meaning_fulfillment",
       "label": "Meaning & Fulfillment",
       "grouping": "abstract",
-      "definition": "Purpose, values, life and death questions, and whether life feels worthwhile.",
-      "hint": "Choose this for questions of purpose and worth. Distress, mood or symptoms belong under health and its mental_health subtopic."
+      "definition": "Purpose, values, life and death questions, and whether life feels worthwhile."
     },
     {
       "id": "technology_ai",
       "label": "Technology & AI",
       "grouping": "abstract",
-      "definition": "Technology, digital tools, automation, and artificial intelligence as topics of discussion.",
-      "hint": ""
+      "definition": "Technology and artificial intelligence, with social media and online life as a specific subtopic."
     },
     {
       "id": "generational_differences",
       "label": "Generational differences",
       "grouping": "abstract",
-      "definition": "Gaps, tensions, or comparisons between generations and age cohorts.",
-      "hint": ""
+      "definition": "Gaps, tensions, or comparisons between generations and age cohorts."
     },
     {
       "id": "religion",
       "label": "Religion",
       "grouping": "abstract",
-      "definition": "Faith, religious practice, belief systems, and spiritual community.",
-      "hint": ""
+      "definition": "Faith, religious practice, belief systems, and spiritual community."
     },
     {
       "id": "politics",
       "label": "Politics",
       "grouping": "abstract",
-      "definition": "Political views, parties, elections, policy, and civic debate.",
-      "hint": ""
+      "definition": "Political views, parties, elections, policy, and civic debate."
     },
     {
       "id": "environment_sustainability",
       "label": "Environment & sustainability",
       "grouping": "abstract",
-      "definition": "Climate, nature, conservation, and sustainable living.",
-      "hint": ""
+      "definition": "Climate, nature, conservation, and sustainable living."
     },
     {
       "id": "society_culture",
       "label": "Society & culture",
       "grouping": "abstract",
-      "definition": "Social norms, cultural trends, gender roles, and collective life beyond personal circles.",
-      "hint": ""
+      "definition": "Social norms, cultural trends, gender roles, and collective life beyond personal circles."
     },
     {
       "id": "philosophy_ethics",
       "label": "Philosophy & Ethics",
       "grouping": "abstract",
-      "definition": "Debating right and wrong, values, and ethical questions outside a lesson, course, or school setting.",
-      "hint": ""
+      "definition": "Moral dilemmas, ethical principles, questions of right and wrong, values, philosophical positions, and abstract reasoning about how people should act or understand moral and philosophical questions."
     },
     {
       "id": "about_kaion",
       "label": "About KAION",
       "grouping": "miscellaneous",
-      "definition": "Questions about KAION itself: what the product is, how it works, and how to use it.",
-      "hint": ""
+      "definition": "Questions about KAION itself: what the product is, how it works, and how to use it."
     },
     {
       "id": "miscellaneous",
       "label": "Miscellaneous",
       "grouping": "miscellaneous",
-      "definition": "App support, logistics, small talk, or anything with no clear match in the list above.",
-      "hint": ""
+      "definition": "Substantive content that cannot reasonably be represented by any existing topic, including genuinely out-of-scope subjects for which no broader conceptual category provides an appropriate fit. A last resort after broad topics such as Lifestyle & daily living, Life events & transitions, Work goals & challenges, Health, Personal Relationships, and Society & culture; not app support, logistics, small talk, or an uncertainty bucket."
     }
   ],
   "subtopics": [
@@ -191,365 +161,470 @@
       "id": "career_progression_regression",
       "label": "Career progression / regression",
       "parent_id": "work_goals_challenges",
-      "definition": "Promotions, demotions, stalled careers, and moves up or down a career path."
+      "definition": "Career advancement or decline, promotions, professional trajectory, career milestones, perceived success or stagnation, changes in responsibility or status, and movement forward or backward professionally.",
+      "guidance": "Use when the central issue is where the person is in their career trajectory. Routine tasks, workload, projects, or day-to-day difficulties fit Generic work talk. Decisions about what professional direction to pursue in the future fit Strategic decisions & long-term vision when the emphasis is choosing a future path rather than evaluating current progress."
     },
     {
       "id": "learning_training_job_development",
       "label": "Learning, training and job development",
       "parent_id": "work_goals_challenges",
-      "definition": "Skills, training, and professional development tied to a job or career path."
+      "definition": "Professional learning, training, certifications, skill acquisition, upskilling, mentoring for professional development, and efforts to improve capabilities for a current or future professional role.",
+      "guidance": "The learning should primarily serve professional or career development. Formal studying, school, university, or learning outside a professional context fits Education & learning. Cognitive or brain-training activities fit Brain neuroplasticity only when explicitly framed in that context."
     },
     {
       "id": "strategic_decisions_long_term_vision",
       "label": "Strategic decisions & long-term vision",
       "parent_id": "work_goals_challenges",
-      "definition": "Long-range career or business choices, plans, and professional vision."
+      "definition": "Significant professional choices, career or business direction, longer-term priorities, future plans, strategic trade-offs, and decisions that may shape the person's professional future.",
+      "guidance": "Use for decisions about where a career, work role, or business should go rather than ordinary decisions made while doing a job. Current career advancement or stagnation fits Career progression / regression. Routine project decisions and immediate work problems generally fit Generic work talk."
     },
     {
       "id": "work_life_balance",
       "label": "Work-life balance",
       "parent_id": "work_goals_challenges",
-      "definition": "Boundaries between job and personal time: long hours, overload, and switching off."
+      "definition": "Boundaries and trade-offs between work and personal life, including competing demands on time, energy, family life, relationships, rest, leisure, or other non-work priorities.",
+      "guidance": "Workload alone is not necessarily work-life balance. There should be a meaningful work-versus-non-work tension or boundary. Heavy workload discussed only as a work problem may fit Generic work talk. Difficulty structuring everyday life without a meaningful work conflict may fit Daily routines & habits."
     },
     {
       "id": "engagement_satisfaction_job_motivation",
       "label": "Engagement, satisfaction, and job motivation",
       "parent_id": "work_goals_challenges",
-      "definition": "How engaged, satisfied, or motivated someone feels in their job."
+      "definition": "Motivation toward work, job satisfaction or dissatisfaction, engagement, boredom, enthusiasm, fulfillment, commitment, disengagement, or desire to continue doing the work.",
+      "guidance": "Use when the motivational or emotional state is specifically about the person's job or work. General psychological wellbeing fits Mental health when independently substantive. Dissatisfaction centered primarily on a manager, colleague, subordinate, or client may additionally or instead fit Professional Relationships."
     },
     {
       "id": "job_search",
       "label": "Job search",
       "parent_id": "work_goals_challenges",
-      "definition": "Looking for work, applications, interviews, and changing employers."
+      "definition": "Searching for employment, applications, vacancies, interviews, recruiters, job offers, selection processes, and practical experiences involved in trying to obtain a new job.",
+      "guidance": "Use when the employment-search process itself is present. General thoughts about changing careers, future career possibilities, or professional direction without an active job-search component fit Career progression / regression or Strategic decisions & long-term vision more closely."
     },
     {
       "id": "generic_work_talk",
       "label": "Generic work talk",
       "parent_id": "work_goals_challenges",
-      "definition": "General work conversation that does not fit a more specific work subtopic."
+      "definition": "Day-to-day work experiences, tasks, responsibilities, projects, meetings, deadlines, workload, processes, workplace events, and other ordinary professional matters that do not require a more specific work subtopic.",
+      "guidance": "This covers ordinary work content, not everything that happens in a workplace. When the substantive issue is the relationship with another person at work, use Professional Relationships. When a more specific theme such as motivation, career progression, professional development, or work-life balance is clearly present, prefer that specific subtopic."
     },
     {
       "id": "work_goals_challenges__self",
       "label": "Work goals & challenges",
       "parent_id": "work_goals_challenges",
-      "definition": "Career aims, job pressures, performance, and how work is going overall."
+      "definition": "Broader professional goals, difficulties, experiences, concerns, or work-related situations that clearly belong within the work domain but are not adequately represented by the available specific subtopics.",
+      "guidance": "Use as a legitimate broad category rather than forcing a novel work situation into an inappropriate specific subtopic. It should represent work content that genuinely falls outside the current specific distinctions, rather than simple uncertainty about which known subtype applies."
     },
     {
       "id": "colleagues_peers",
       "label": "Colleagues / peers",
       "parent_id": "professional_relationships",
-      "definition": "Relationships and dynamics with coworkers or peers at the same level."
+      "definition": "Relationships and interpersonal experiences involving coworkers or professional peers, including communication, collaboration, trust, support, boundaries, competition, disagreement, and conflict.",
+      "guidance": "The defining feature is the peer-level professional relationship. Managers, subordinates, and clients or customers have their own subtopics. If a coworker is merely mentioned while the substantive issue concerns a task, deadline, workload, or project, Work goals & challenges may be more appropriate."
     },
     {
       "id": "manager_leader",
       "label": "Manager / leader",
       "parent_id": "professional_relationships",
-      "definition": "Relationship with a manager, boss, or workplace leader."
+      "definition": "Relationships and interactions involving managers, supervisors, bosses, organizational leaders, or authority figures at work, including leadership style, expectations, feedback, communication, support, control, and conflict.",
+      "guidance": "Use when the manager or leadership relationship is itself important. A manager assigning a task does not automatically make the conversation about the manager; when the substantive concern is the task, workload, career, or work process, Work goals & challenges may be more appropriate."
     },
     {
       "id": "subordinates",
       "label": "Subordinates",
       "parent_id": "professional_relationships",
-      "definition": "Managing, mentoring, or relating to people who report to you."
+      "definition": "Relationships and interactions with employees, direct reports, supervisees, or others the person manages, including delegation, communication, performance, support, expectations, discipline, and leadership dynamics.",
+      "guidance": "Use when the interpersonal or management relationship with the subordinate is substantive. Broader organizational strategy, staffing decisions, or general leadership planning may instead fit Work goals & challenges when the relationship itself is secondary."
+    },
+    {
+      "id": "clients_customers",
+      "label": "Clients / customers",
+      "parent_id": "professional_relationships",
+      "definition": "Professional relationships and interactions with clients, customers, service recipients, or comparable external stakeholders, including expectations, communication, boundaries, satisfaction, conflict, and relationship management.",
+      "guidance": "Use when the interaction or relationship with the client or customer is central. Sales strategy, revenue, business planning, or work performed for a client does not automatically belong here. Those may fit Work goals & challenges when the client relationship itself is not substantive."
     },
     {
       "id": "professional_relationships__self",
       "label": "Professional Relationships",
       "parent_id": "professional_relationships",
-      "definition": "Relationships with colleagues, managers, or subordinates at work."
+      "definition": "Professional interpersonal dynamics where the specific role is unclear, mixed, or not represented by the existing colleague, manager, subordinate, or client/customer categories.",
+      "guidance": "Use rather than guessing a specific professional role from insufficient evidence. It also leaves room for professional relationships that are legitimate but not explicitly represented by the existing subtopics."
     },
     {
       "id": "intimate_relationships",
       "label": "Intimate relationships",
       "parent_id": "personal_relationships",
-      "definition": "Romantic or intimate partnerships, dating, and couple dynamics."
+      "definition": "Romantic and intimate relationships, dating, partners, spouses, relationship formation or dissolution, closeness, commitment, intimacy, conflict, trust, boundaries, and other romantic relationship dynamics.",
+      "guidance": "Use when the romantic or intimate relationship itself is central. Sexual orientation or gender identity fits Gender identity & sexual orientation when identity is the focus. Psychological consequences may additionally fit Mental health only when they become a substantive health issue rather than ordinary relationship-related emotions."
     },
     {
       "id": "family_relationships",
       "label": "Family relationships",
       "parent_id": "personal_relationships",
-      "definition": "Relationships with parents, siblings, relatives, and the wider family."
+      "definition": "Relationships and dynamics involving parents, siblings, grandparents, extended family, or family systems, including closeness, support, obligations, conflict, boundaries, and family roles.",
+      "guidance": "The person's relationship with their own child specifically through the parenting role fits Parenting. Family-related grief may fit Bereavement / grief when death or loss rather than the ongoing family relationship is the substantive issue."
     },
     {
       "id": "friendships",
       "label": "Friendships",
       "parent_id": "personal_relationships",
-      "definition": "Friendships, social circle, and quality of friend connections."
+      "definition": "Friendships and peer relationships outside primarily professional contexts, including forming or losing friendships, closeness, support, trust, conflict, loneliness related to friendship, boundaries, and maintaining social connections.",
+      "guidance": "Use when the friendship relationship is central. Concern primarily about how one appears to other people fits Social image & presence. Broader observations about friendship norms or social behavior may additionally fit Society & culture when the discussion extends beyond the individual's relationships."
     },
     {
       "id": "parenting",
       "label": "Parenting",
       "parent_id": "personal_relationships",
-      "definition": "Raising children, childcare, and the parent-child relationship."
+      "definition": "Parenting experiences, responsibilities, decisions, challenges, parent-child dynamics, discipline, support, caregiving, and concerns connected with one's role as a parent.",
+      "guidance": "Distinguish from Family relationships by whether the substantive perspective is the person's role as a parent or their relationship with their child. Relationships with one's own parents, siblings, or other relatives generally fit Family relationships."
     },
     {
       "id": "unspecified_relationships",
       "label": "Unspecified relationships",
       "parent_id": "personal_relationships",
-      "definition": "A personal relationship the user does not identify as intimate, family, friendship, or parenting."
+      "definition": "Personal or interpersonal relationships where a relationship is clearly central but available context does not establish whether the person is a friend, family member, partner, or another specific relationship type.",
+      "guidance": "Use when the relationship type is genuinely unknown from the available evidence rather than inferring a specific relationship type from weak contextual clues."
     },
     {
       "id": "personal_relationships__self",
       "label": "Personal Relationships",
       "parent_id": "personal_relationships",
-      "definition": "Intimate, family, friendship, parenting, and other personal connections outside work."
+      "definition": "Personal relationship experiences, interpersonal concerns, or relationship types that do not adequately fit the currently specified relationship subtopics.",
+      "guidance": "Use for legitimate forms of personal relationships that fall outside the current subtype structure. Use Unspecified relationships instead when the relationship likely belongs to an existing type but the available information does not establish which one."
     },
     {
       "id": "physical_health",
       "label": "Physical health",
       "parent_id": "health",
-      "definition": "Body health, illness, injury, medical care, and physical symptoms."
+      "definition": "Physical symptoms, illness, injury, pain, medical conditions, bodily functioning, treatment, medication, medical care, recovery, or other concerns about physical health and functioning.",
+      "guidance": "Use for bodily or medical health when a more specific health category does not better capture the issue. Sleep, nutrition, and exercise should use their specific subtopics when those are the substantive focus. Physical sensations alone do not necessarily warrant a health tag unless health itself becomes relevant."
     },
     {
       "id": "mental_health",
       "label": "Mental health",
       "parent_id": "health",
-      "definition": "Mood, anxiety, stress, burnout, therapy, and psychological wellbeing."
+      "definition": "Mental and psychological health, persistent or clinically meaningful emotional difficulties, psychological functioning, mental-health symptoms or conditions, coping with psychological distress, treatment, therapy, or mental-health support.",
+      "guidance": "Emotion alone is not equivalent to Mental health. Sadness following an argument may remain Personal Relationships and frustration at work may remain Work goals & challenges. Use Mental health when psychological wellbeing or functioning becomes a substantive topic in its own right."
     },
     {
       "id": "nutrition_food",
       "label": "Nutrition / food",
       "parent_id": "health",
-      "definition": "Diet, eating habits, nutrition, and food-related health choices."
+      "definition": "Nutrition, diet, eating patterns, dietary habits, food choices related to health, nutritional goals, and concerns about eating or nourishment.",
+      "guidance": "Food can appear in many contexts. Restaurant choices or purchasing groceries are not automatically Nutrition / food. Cooking for enjoyment may fit Hobbies, while financial or consumer decisions about food may fit Consumer & purchasing behavior or Finance & money. The nutrition or eating dimension should be substantive."
+    },
+    {
+      "id": "sleep_rest",
+      "label": "Sleep & rest",
+      "parent_id": "health",
+      "definition": "Sleep quality and quantity, insomnia, oversleeping, difficulty falling or staying asleep, sleep schedules, insufficient sleep, rest, recovery, and consequences specifically attributed to sleep or lack of rest.",
+      "guidance": "Use when sleep or rest itself is the problem or focus. If sleep is only one component of restructuring an entire day, Daily routines & habits may also or instead apply. General fatigue should not automatically be classified as Sleep & rest when no sleep-related cause or context is established."
+    },
+    {
+      "id": "exercise_fitness",
+      "label": "Exercise & fitness",
+      "parent_id": "health",
+      "definition": "Exercise, workouts, gym routines, physical conditioning, fitness goals, exercise consistency, and physical activity undertaken primarily for health, strength, conditioning, or fitness.",
+      "guidance": "Distinguish according to purpose and framing rather than the activity alone. Running to improve fitness fits Exercise & fitness; participation in a running competition primarily as recreation or sport fits Leisure / Sport. Both may apply when both dimensions are substantively developed."
     },
     {
       "id": "health__self",
       "label": "Health",
       "parent_id": "health",
-      "definition": "Physical and mental wellbeing, symptoms, treatment, and health-related habits."
+      "definition": "Health, wellbeing, medical, or health-related experiences that clearly belong within Health but are not adequately represented by Physical health, Mental health, Nutrition / food, Sleep & rest, or Exercise & fitness.",
+      "guidance": "Use this broad category for legitimate health scenarios outside the current subtype list rather than forcing them into Physical health or Mental health simply because those categories are available."
     },
     {
       "id": "general",
       "label": "General",
       "parent_id": "brain_neuroplasticity",
-      "definition": "Curiosity about how the brain works, outside a specific game, activity, or score."
+      "definition": "Neuroplasticity, brain adaptability, cognitive change, brain development, strengthening cognitive processes, and neuroplasticity concepts without a more specific subtype being central.",
+      "guidance": "General learning, curiosity, trying something new, or thinking hard should not automatically be interpreted as neuroplasticity. There should be explicit or sufficiently established brain or neuroplasticity context."
     },
     {
       "id": "games_activities",
       "label": "Games & Activities",
       "parent_id": "brain_neuroplasticity",
-      "definition": "KAION games and activities the user did as brain training."
+      "definition": "Games, exercises, tasks, or activities undertaken or evaluated specifically as forms of brain training, cognitive stimulation, or neuroplasticity-related practice.",
+      "guidance": "The fact that an activity could theoretically stimulate the brain is insufficient. Games played primarily for enjoyment fit Leisure / Entertainment unless the user meaningfully frames them as cognitive or neuroplasticity activities."
     },
     {
       "id": "neuroplasticity_scores",
       "label": "Neuroplasticity Scores",
       "parent_id": "brain_neuroplasticity",
-      "definition": "Neuroplasticity scores and what they say about the user's brain training."
+      "definition": "Neuroplasticity, brain-fitness, or related cognitive scores and measurements, including results, progress, changes, interpretation, or performance on those measures.",
+      "guidance": "Use when the measurement or result itself is substantive. Performing activities intended to influence those scores fits Games & Activities when the activities rather than the resulting measurement are central."
+    },
+    {
+      "id": "exploration",
+      "label": "Exploration",
+      "parent_id": "brain_neuroplasticity",
+      "definition": "Exploration, novelty, unfamiliar experiences, varied environments, or trying new things specifically in relation to cognitive flexibility, brain development, or neuroplasticity.",
+      "guidance": "Do not classify ordinary exploration, curiosity, walking somewhere new, novelty, or travel here solely because they involve new experiences. Without a substantive neuroplasticity connection, use the domain actually being discussed, such as Travel, Hobbies, or another relevant category."
     },
     {
       "id": "brain_neuroplasticity__self",
       "label": "Brain neuroplasticity",
       "parent_id": "brain_neuroplasticity",
-      "definition": "Brain function, neuroplasticity, cognitive change, KAION brain-training activities, and neuroplasticity scores."
+      "definition": "Brain or neuroplasticity-related experiences and concepts that do not adequately fit General, Games & Activities, Neuroplasticity Scores, or Exploration.",
+      "guidance": "Use to accommodate other legitimate neuroplasticity scenarios without assuming the current specific subtopics exhaust all possible forms of cognitive or brain-development activity."
     },
     {
       "id": "hobbies",
       "label": "Hobbies",
       "parent_id": "leisure",
-      "definition": "Pastimes and recreational hobbies done for enjoyment."
+      "definition": "Recreational interests, pastimes, personal projects, and activities pursued primarily for enjoyment, relaxation, personal interest, or satisfaction during free time.",
+      "guidance": "The same activity may belong elsewhere depending on purpose. Painting for enjoyment may fit Hobbies; discussion centered on the creative process may fit Creativity & creation; painting the walls of one's home fits Renovations, home improvement & repairs."
     },
     {
       "id": "travel",
       "label": "Travel",
       "parent_id": "leisure",
-      "definition": "Trips, holidays, commuting for leisure, and travel experiences."
+      "definition": "Holidays, vacations, tourism, destinations, trips, sightseeing, recreational travel planning, and experiences associated with traveling primarily for leisure.",
+      "guidance": "Moving somewhere to live fits Moving / relocation even when travel is involved. Work trips may fit a professional topic when professional activity rather than the travel experience is the substantive focus."
     },
     {
       "id": "entertainment",
       "label": "Entertainment",
       "parent_id": "leisure",
-      "definition": "Movies, music, games, shows, and other entertainment consumption."
+      "definition": "Movies, television, music, shows, gaming, performances, media, and other entertainment primarily consumed or experienced for enjoyment.",
+      "guidance": "Creating music, film, writing, or similar material fits Creativity & creation when creation is central. Games specifically used for cognitive training fit Brain neuroplasticity / Games & Activities."
     },
     {
       "id": "sport",
       "label": "Sport",
       "parent_id": "leisure",
-      "definition": "Playing or following sport, teams, matches, and exercise done as sport."
+      "definition": "Recreational or competitive sport, sporting participation, teams, matches, sporting interests, and sport as a leisure activity.",
+      "guidance": "The distinction from Exercise & fitness depends primarily on framing. Health and conditioning goals favor Exercise & fitness, while recreational or competitive sporting participation favors Sport. Both can apply when both aspects are independently substantive."
     },
     {
       "id": "leisure__self",
       "label": "Leisure",
       "parent_id": "leisure",
-      "definition": "Free-time activities including hobbies, travel, entertainment, and sport."
+      "definition": "Free-time, recreational, relaxation, and enjoyment-oriented experiences that do not adequately fit Hobbies, Travel, Entertainment, or Sport.",
+      "guidance": "Use for legitimate leisure activities not anticipated by the current specific subtopics rather than stretching the meaning of Hobbies or Entertainment."
     },
     {
       "id": "body_image_appearance_fashion",
       "label": "Body image, appearance & fashion",
       "parent_id": "self_presentation",
-      "definition": "Body image, looks, clothing, fashion, and appearance concerns."
+      "definition": "Physical appearance, attractiveness, body image, clothing, fashion, style, grooming, beauty, and choices about how one physically presents oneself.",
+      "guidance": "Physical-health concerns about the body fit Health when health rather than appearance is central. Buying clothing may additionally fit Consumer & purchasing behavior when the purchasing decision itself is substantive."
     },
     {
       "id": "social_image_presence",
       "label": "Social image & presence",
       "parent_id": "self_presentation",
-      "definition": "How someone is seen socially, including online presence and reputation."
+      "definition": "Reputation, impression management, social presence, concerns about how others perceive the person, desired social image, and ways of presenting oneself socially.",
+      "guidance": "Use when the concern is how the person is seen rather than simply what happens in a relationship. Friendship or family conflict fits Personal Relationships. Social-media platform use fits Social media & online life unless the primary concern is specifically one's image or reputation."
     },
     {
       "id": "self_presentation__self",
       "label": "Self-presentation",
       "parent_id": "self_presentation",
-      "definition": "How someone presents themselves through appearance, fashion, or social image."
+      "definition": "Forms of presenting, expressing, or managing oneself that do not adequately fit physical appearance and fashion or social image and presence.",
+      "guidance": "Use for self-presentation scenarios outside the currently specified forms rather than forcing them into appearance or reputation."
     },
     {
       "id": "gender_identity_sexual_orientation__self",
       "label": "Gender identity & sexual orientation",
       "parent_id": "gender_identity_sexual_orientation",
-      "definition": "Gender identity, sexual orientation, coming out, and related personal experiences."
+      "definition": "Gender identity, sexual orientation, identity exploration, expression, and experiences specifically connected to gender or sexual identity.",
+      "guidance": "Do not use simply because a conversation involves men, women, or gender differences. Cultural expectations, gender representation, and stereotypes about men and women fit Society & culture / Gender roles and stereotypes when the societal pattern is central."
     },
     {
       "id": "consumer_purchasing_behavior__self",
       "label": "Consumer & purchasing behavior",
       "parent_id": "consumer_purchasing_behavior",
-      "definition": "Shopping, buying decisions, brands, and consumer habits."
+      "definition": "Shopping, product or service selection, comparison of options, purchasing decisions, consumer preferences, evaluation of value or quality, and experiences as a consumer.",
+      "guidance": "Focus on the choice or purchase itself. If the main issue is whether something is affordable or how it affects a budget, Finance & money is more appropriate. Purchases that are merely components of a larger home-renovation project do not require this tag unless the purchasing decision itself becomes substantive."
     },
     {
       "id": "finance_money__self",
       "label": "Finance & money",
       "parent_id": "finance_money",
-      "definition": "Personal finances, income, spending, debt, savings, and money stress."
+      "definition": "Income, expenses, budgeting, saving, debt, financial planning, affordability, financial security, financial stress, and management or allocation of money.",
+      "guidance": "Distinguish from Consumer & purchasing behavior by whether the substantive issue is managing money or deciding what to buy. Both may apply when the financial implications and purchasing decision are independently important."
     },
     {
       "id": "education_learning__self",
       "label": "Education & learning",
       "parent_id": "education_learning",
-      "definition": "Studying, courses, school or university, and learning for personal or academic interest."
+      "definition": "School, university, courses, studying, academic work, educational performance, assignments, exams, learning experiences, and acquisition of knowledge outside primarily professional development.",
+      "guidance": "Learning undertaken specifically to improve professional skills fits Work goals & challenges / Learning, training and job development. Brain-training activities require explicit cognitive or neuroplasticity framing rather than simply involving learning."
     },
     {
       "id": "creativity_creation__self",
       "label": "Creativity & creation",
       "parent_id": "creativity_creation",
-      "definition": "Making art, writing, design, music, or other creative expression and projects."
+      "definition": "Writing, designing, composing, drawing, making, inventing, artistic production, ideation, and other processes in which creating something new is central.",
+      "guidance": "A creative activity may simultaneously be a hobby, but Creativity & creation is most appropriate when the creative process or output is substantive. Practical home design or remodeling may fit Renovations, home improvement & repairs when the purpose is changing the person's living environment."
+    },
+    {
+      "id": "moving_relocation",
+      "label": "Moving / relocation",
+      "parent_id": "life_events_transitions",
+      "definition": "Moving home, relocating between cities or countries, migration as a personal transition, preparing for a move, and adjustment to life following relocation.",
+      "guidance": "Discussion of a current home, apartment, neighborhood, commute, or housing conditions without a relocation transition fits Living situation, housing & transportation. Recreational travel fits Leisure / Travel."
+    },
+    {
+      "id": "bereavement_grief",
+      "label": "Bereavement / grief",
+      "parent_id": "life_events_transitions",
+      "definition": "Death or loss of another person, grieving, mourning, bereavement, adjustment following a death, and emotional or practical experiences arising from that loss.",
+      "guidance": "Abstract reflection about mortality or what death means fits Meaning & Fulfillment / Life / death. Grief itself should not automatically be classified as Mental health; add Mental health only when a distinct psychological-health issue becomes substantive."
     },
     {
       "id": "life_events_transitions__self",
       "label": "Life events & transitions",
       "parent_id": "life_events_transitions",
-      "definition": "Major life changes such as moving, a new job, a birth, a loss, or starting something new."
+      "definition": "Significant life events, changes in circumstances, transitions between life stages or situations, and major personal changes not adequately represented by the currently specified subtopics.",
+      "guidance": "Moving and bereavement are recurring specific cases rather than boundaries of the topic. Other meaningful transitions should remain within this broader category when appropriate instead of being forced into an unrelated category because no dedicated subtype exists."
     },
     {
       "id": "pets",
       "label": "Pets",
       "parent_id": "lifestyle_daily_living",
-      "definition": "Pet care, companionship, and everyday life with animals."
+      "definition": "Pet ownership, pet care, routines involving pets, responsibilities toward pets, and pets as part of everyday household or personal life.",
+      "guidance": "General discussion of animals, wildlife, environmental issues, or animal ethics should not automatically be categorized as Pets unless the everyday pet relationship is substantively involved."
     },
     {
       "id": "daily_chores",
       "label": "Daily chores",
       "parent_id": "lifestyle_daily_living",
-      "definition": "Household chores, errands, and routine domestic tasks."
+      "definition": "Cleaning, laundry, dishes, errands, routine household maintenance, and other recurring practical tasks involved in managing everyday life or the household.",
+      "guidance": "Organization & decluttering concerns arranging, sorting, or removing possessions and clutter. Renovations concerns changing, repairing, or improving the physical environment. Ordinary recurring household upkeep belongs here."
     },
     {
       "id": "living_situation_housing_transportation",
       "label": "Living situation, housing & transportation",
       "parent_id": "lifestyle_daily_living",
-      "definition": "Housing, roommate or home setup, commuting, and everyday transport."
+      "definition": "Housing circumstances, home or apartment characteristics, where and with whom one lives, neighborhood or location considerations, commuting, vehicles, public transportation, and practical transportation arrangements.",
+      "guidance": "Moving between homes or locations as a life transition fits Moving / relocation. Repairing, redesigning, or improving the home fits Renovations, home improvement & repairs. Organizing possessions within the home fits Organization & decluttering."
+    },
+    {
+      "id": "renovations_home_improvement_repairs",
+      "label": "Renovations, home improvement & repairs",
+      "parent_id": "lifestyle_daily_living",
+      "definition": "Renovating, remodeling, repairing, decorating, painting, furnishing, redesigning, upgrading, or otherwise intentionally changing or improving the physical home or living environment.",
+      "guidance": "Use when the focus is changing the physical space. Simply describing housing circumstances fits Living situation, housing & transportation. Sorting possessions or improving storage fits Organization & decluttering. Purchasing furniture or materials does not require Consumer & purchasing behavior unless the purchase decision itself is substantive."
+    },
+    {
+      "id": "organization_decluttering",
+      "label": "Organization & decluttering",
+      "parent_id": "lifestyle_daily_living",
+      "definition": "Clutter, storage, organizing possessions or spaces, sorting belongings, removing unwanted items, reorganizing rooms, and improving the functional organization of one's environment.",
+      "guidance": "Routine cleaning and household upkeep fit Daily chores. Painting, repairing, remodeling, or physically redesigning the space fits Renovations, home improvement & repairs. The central distinction is organizing what is in the space versus changing the physical space itself."
+    },
+    {
+      "id": "daily_routines_habits",
+      "label": "Daily routines & habits",
+      "parent_id": "lifestyle_daily_living",
+      "definition": "Everyday schedules, recurring routines, habitual behaviors, establishing or changing habits, consistency, morning or evening routines, and structuring repeated aspects of daily life.",
+      "guidance": "Specific behaviors can have their own substantive tags. A sleep problem fits Sleep & rest and a fitness routine may fit Exercise & fitness. Use Daily routines & habits when the emphasis is how recurring activities are structured or maintained, and use multiple tags when both the routine and its specific components are independently substantive."
     },
     {
       "id": "lifestyle_daily_living__self",
       "label": "Lifestyle & daily living",
       "parent_id": "lifestyle_daily_living",
-      "definition": "Everyday life outside work: pets, daily chores, living situation, housing, and transportation."
+      "definition": "Practical aspects of everyday living, household functioning, personal routines, and lifestyle circumstances that do not adequately fit the available specific lifestyle subtopics.",
+      "guidance": "Keep this category deliberately flexible. A novel everyday-life scenario should not be forced into Daily chores or Living situation merely because those categories already exist; the broad Lifestyle & daily living label can appropriately represent new practical-life content."
     },
     {
       "id": "life_death",
       "label": "Life / death",
       "parent_id": "meaning_fulfillment",
-      "definition": "Mortality, dying, grief at a philosophical level, and life-versus-death themes."
+      "definition": "Life, death, mortality, existence, impermanence, and personal or existential reflection on being alive or dying.",
+      "guidance": "Actual loss of another person and the grieving process fit Bereavement / grief. The key distinction is death as an existential subject versus death as a personal life event or loss."
     },
     {
       "id": "meaning_purpose_of_life",
       "label": "Meaning / purpose of life",
       "parent_id": "meaning_fulfillment",
-      "definition": "What makes life meaningful, purpose, calling, and existential direction."
+      "definition": "Personal meaning, purpose, fulfillment, significance, life direction, what makes life worthwhile, and broader questions about what one wants life to stand for.",
+      "guidance": "Concrete professional goals fit Work goals & challenges. Abstract philosophical arguments about meaning may also fit Philosophy & Ethics, but personal reflection about one's own meaning, fulfillment, or purpose belongs here."
     },
     {
       "id": "meaning_fulfillment__self",
       "label": "Meaning & Fulfillment",
       "parent_id": "meaning_fulfillment",
-      "definition": "Purpose, values, life and death questions, and whether life feels worthwhile."
+      "definition": "Existential experience, fulfillment, significance, or broader meaning-related concerns that do not adequately fit Life / death or Meaning / purpose of life.",
+      "guidance": "Use for other legitimate existential or fulfillment-related experiences rather than treating the currently named subtopics as an exhaustive description of the topic."
+    },
+    {
+      "id": "social_media_online_life",
+      "label": "Social media & online life",
+      "parent_id": "technology_ai",
+      "definition": "Social-media platforms, posting, feeds, online communities, digital social interaction, online behavior, social-media habits, and personal or societal effects of social media and online life.",
+      "guidance": "Concern specifically about how one appears to others may fit Social image & presence. Broader cultural effects of social media may additionally fit Society & culture. Technology should not be tagged simply because a relationship happens through a messaging or social platform."
     },
     {
       "id": "technology_ai__self",
       "label": "Technology & AI",
       "parent_id": "technology_ai",
-      "definition": "Technology, digital tools, automation, and artificial intelligence as topics of discussion."
+      "definition": "Artificial intelligence, software, digital tools, devices, technological systems, technology use, and experiences or attitudes concerning technology outside the more specific social-media domain.",
+      "guidance": "Technology being merely the medium is insufficient. Performing a work task with an AI application does not automatically make the conversation Technology & AI when the substantive topic is the work task. The technology itself should be meaningful to the conversation."
     },
     {
       "id": "generational_differences__self",
       "label": "Generational differences",
       "parent_id": "generational_differences",
-      "definition": "Gaps, tensions, or comparisons between generations and age cohorts."
+      "definition": "Differences, similarities, behaviors, values, attitudes, communication styles, or experiences understood or compared in terms of generations or age cohorts.",
+      "guidance": "Age differences alone are not sufficient. The conversation should meaningfully frame the difference as generational rather than simply noting that two people happen to be different ages."
     },
     {
       "id": "religion__self",
       "label": "Religion",
       "parent_id": "religion",
-      "definition": "Faith, religious practice, belief systems, and spiritual community."
+      "definition": "Religious beliefs, faith, religious practices, traditions, institutions, religious identity, and spirituality when explicitly connected to a religious or faith-based framework.",
+      "guidance": "Personal meaning or existential reflection without religious framing fits Meaning & Fulfillment. Questions of morality without substantive religious framing fit Philosophy & Ethics."
     },
     {
       "id": "politics__self",
       "label": "Politics",
       "parent_id": "politics",
-      "definition": "Political views, parties, elections, policy, and civic debate."
+      "definition": "Political systems, governments, elections, political actors, parties, ideologies, public policy, political institutions, civic action, and political events or beliefs.",
+      "guidance": "Broader social norms and cultural patterns without a meaningful political dimension fit Society & culture. Both may apply when political and societal dimensions are independently substantive."
     },
     {
       "id": "environment_sustainability__self",
       "label": "Environment & sustainability",
       "parent_id": "environment_sustainability",
-      "definition": "Climate, nature, conservation, and sustainable living."
+      "definition": "Climate, sustainability, conservation, environmental problems, ecological impact, environmental responsibility, and behavior or choices explicitly motivated by environmental concerns.",
+      "guidance": "Do not infer environmental motivation simply because an action happens to be environmentally beneficial. Walking, buying secondhand, reusing something, or similar behavior belongs here only when the environmental dimension is substantively part of the conversation."
     },
     {
       "id": "gender_roles_and_stereotypes",
       "label": "Gender roles and stereotypes",
       "parent_id": "society_culture",
-      "definition": "Gender roles, expectations, and stereotypes in society."
+      "definition": "Societal and cultural expectations, assumptions, norms, stereotypes, representation, or perceived differences concerning gender roles.",
+      "guidance": "Personal gender identity fits Gender identity & sexual orientation. An individual relationship between people of different genders does not automatically qualify; the discussion should meaningfully concern gendered expectations, stereotypes, representation, or broader social patterns."
     },
     {
       "id": "society_culture__self",
       "label": "Society & culture",
       "parent_id": "society_culture",
-      "definition": "Social norms, cultural trends, gender roles, and collective life beyond personal circles."
+      "definition": "Social norms, cultural practices, collective behavior, societal expectations, social conventions, cultural change, group-level patterns, and broader observations about society or culture.",
+      "guidance": "Individual interpersonal experiences fit Personal Relationships when they remain focused on the specific relationship. Society & culture becomes appropriate when the discussion meaningfully extends to broader social or cultural patterns. Politics is more appropriate when political systems, institutions, actors, or beliefs are central."
     },
     {
       "id": "philosophy_ethics__self",
       "label": "Philosophy & Ethics",
       "parent_id": "philosophy_ethics",
-      "definition": "Debating right and wrong, values, and ethical questions outside a lesson, course, or school setting."
+      "definition": "Moral dilemmas, ethical principles, questions of right and wrong, values, philosophical positions, and abstract reasoning about how people should act or understand moral and philosophical questions.",
+      "guidance": "Personal purpose and fulfillment fit Meaning & Fulfillment. Political or religious questions should use those categories when the substantive discussion is specifically political or religious. Philosophy & Ethics is most appropriate when the principle, moral question, or philosophical reasoning itself is central."
     },
     {
       "id": "about_kaion__self",
       "label": "About KAION",
       "parent_id": "about_kaion",
-      "definition": "Questions about KAION itself: what the product is, how it works, and how to use it."
+      "definition": "KAION's functionality, features, behavior, performance, purpose, user experience, limitations, recommendations, or direct feedback and questions about KAION itself.",
+      "guidance": "The fact that a conversation occurs inside KAION does not make it About KAION. KAION itself must be the object of the conversation rather than simply the system through which another topic is being discussed."
     },
     {
       "id": "miscellaneous__self",
       "label": "Miscellaneous",
       "parent_id": "miscellaneous",
-      "definition": "App support, logistics, small talk, or anything with no clear match in the list above."
-    }
-  ],
-  "collisions": [
-    {
-      "a": "work_life_balance",
-      "b": "lifestyle_daily_living",
-      "hint": "Both describe daily time. Pick work_life_balance when a job drives the problem, lifestyle_daily_living when it does not."
-    },
-    {
-      "a": "learning_training_job_development",
-      "b": "education_learning",
-      "hint": "Both describe learning. Pick learning_training_job_development for career-driven skills, education_learning for personal or academic study."
-    },
-    {
-      "a": "mental_health",
-      "b": "meaning_fulfillment",
-      "hint": "Both touch inner life. Pick mental_health for mood, stress or symptoms, meaning_fulfillment for purpose and values."
-    },
-    {
-      "a": "mental_health",
-      "b": "meaning_purpose_of_life",
-      "hint": "Both touch inner life. Pick mental_health for mood, stress or symptoms, meaning_purpose_of_life for existential purpose."
+      "definition": "Substantive content that cannot reasonably be represented by any existing topic, including genuinely out-of-scope subjects for which no broader conceptual category provides an appropriate fit.",
+      "guidance": "Treat this as a true last-resort category rather than an uncertainty category. An unfamiliar situation does not automatically belong here. First determine whether it conceptually belongs under a broad topic such as Lifestyle & daily living, Life events & transitions, Work goals & challenges, Health, Personal Relationships, or Society & culture."
     }
   ]
 }

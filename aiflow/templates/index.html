@@ -76,7 +76,7 @@
             cursor: not-allowed;
         }
 
-        #kpsBtn {
+        #kpsBtn, #gameBtn, #gamePlayBtn {
             padding: 0.5rem 1rem;
             border: none;
             border-radius: 6px;
@@ -86,11 +86,11 @@
             color: white;
         }
 
-        #kpsBtn.active {
+        #kpsBtn.active, #gameBtn.active, #gamePlayBtn.active {
             background: #0d6efd;
         }
 
-        #kpsBtn:disabled {
+        #kpsBtn:disabled, #gameBtn:disabled, #gamePlayBtn:disabled {
             background: #e1e5e9;
             color: #6c757d;
             cursor: not-allowed;
@@ -330,6 +330,10 @@
         <button id="connectBtn" class="connect-btn disconnected">Connect</button>
         <button id="interruptBtn" disabled>⏹ Interrupt</button>
         <button id="kpsBtn" type="button" disabled>📊 Start KPS</button>
+        <button id="gameBtn" type="button" disabled>🎮 Start Games</button>
+        <input id="gameNameInput" type="text" placeholder="Game name or key" disabled
+               style="padding: 0.45rem 0.6rem; border: 1px solid #ced4da; border-radius: 6px; width: 170px;">
+        <button id="gamePlayBtn" type="button" disabled>&#9654; Play game</button>
         <span id="agentMode" class="agent-mode">—</span>
 
     </div>

@@ -55,6 +55,7 @@ from aiflow.serializers import (
     ANALYSIS_MAP,
     ALL_ANALYSIS_KEYS,
     ANALYSIS_KEY_TO_NAMES,
+    ANALYSIS_TYPES,
 )
 
 from aiflow.utils.analyze_session import analyze_single_session
@@ -340,6 +341,12 @@ def custom_404(request, exception=None):
 
 
 
+ANALYSIS_TYPE_DOC = (
+    " | ".join(ANALYSIS_TYPES)
+    + " (daily = nightly batch over the day's sessions; session_close = one session, run when it closed)"
+)
+
+
 class AnalysisPagination(PageNumberPagination):
     page_size = 10
     page_size_query_param = "page_size"
@@ -416,6 +423,7 @@ class AdminAnalysisListAPI(APIView):
                 "description": "Canonical shapes for Kaion AI flow analyses.",
                 "types": {
                     "analysisKey": "BRAIN_DOMINANCE | MINDSET | INTEGRATIVE_REASONING | SELF_AWARENESS | TONE_MIND | Goals_Challenges",
+                    "analysisType": ANALYSIS_TYPE_DOC,
                     "frequency": "LOW | MODERATE | HIGH",
                     "leafMetric": "{ score: number, evidenceExamples: string[], frequency: string }"
                 }
@@ -514,6 +522,7 @@ class AnalysesByUsersAPI(APIView):
                     "description": "Canonical shapes for Kaion AI flow analyses.",
                     "types": {
                         "analysisKey": "BRAIN_DOMINANCE | MINDSET | INTEGRATIVE_REASONING | SELF_AWARENESS | TONE_MIND | Goals_Challenges",
+                        "analysisType": ANALYSIS_TYPE_DOC,
                         "frequency": "LOW | MODERATE | HIGH",
                         "leafMetric": "{ score: number, evidenceExamples: string[], frequency: string }",
                     },

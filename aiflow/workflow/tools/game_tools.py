@@ -114,30 +114,13 @@ async def fetch_game(
         response_games = []
 
         for game in games:
+            # Only what the agent needs to present the game and call
+            # submit_game; everything else just costs tokens.
             game_data = {
-                "game_index": game.game_index,
-
+                "game_key": game.game_key,
                 "title": game.title,
                 "description": game.description,
-                "link": game.link,
-                "platforms": game.platforms,
-
-                "recommended_for": game.recommended_for,
-                "may_help_with": game.may_help_with,
-                "cognitive_skills": game.cognitive_skills,
-
-                "game_key": game.game_key,
-                "json_skills": game.json_skills,
-
                 "image_icon": game.image_icon,
-
-                "title_en": game.title_en,
-                "title_es": game.title_es,
-
-                "description_en": game.description_en,
-                "description_es": game.description_es,
-
-                "distance": float(game.distance),
             }
 
             response_games.append(game_data)

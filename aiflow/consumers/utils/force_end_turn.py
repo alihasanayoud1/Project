@@ -1,5 +1,5 @@
 import logging
-from aiflow.utils import remove_silence_from_pcm, get_pcm_duration
+from aiflow.utils import get_pcm_duration
 from aiflow.core.database import mark_history_interrupted, save_message
 from aiflow.consumers.utils.events import add_voice_turn_steps
 from aiflow.consumers.utils.reliability import reliability_store
@@ -125,7 +125,31 @@ async def force_end_turn(session, wait_for_audio_end=False):
     await finalize_interrupted_turn(session, send_interrupted=True)
 
 
-async def finalize_interrupted_turn(session, send_interrupted=False):
+async def save_open_turn_on_disconnect(session):
+    """The socket closed mid-turn: save what the user said (and any partial
+    reply) instead of dropping it with the connection.
+
+    Only when the user actually said something or a reply had started; mic
+    audio alone (silence between turns) is not a turn. Skipped while the turn
+    is already being finalized by agent_end, which saves it itself.
+    """
+    has_speech = bool(
+        (session.input_text and session.input_text != "start_converation")
+        or session.output_text
+    )
+    if not has_speech:
+        return
+    last = getattr(session, "last_finalized_turn", None)
+    if last is not None and last["turn_id"] == session.turn_id:
+        return
+    logger.info(
+        "Saving open turn on disconnect (session_key=%s turn_id=%s has_reply=%s)",
+        session.session_key, session.turn_id, bool(session.output_text),
+    )
+    await finalize_interrupted_turn(session, action="disconnected_turn")
+
+
+async def finalize_interrupted_turn(session, send_interrupted=False, action="interrupted_turn"):
     has_content = bool(
         (session.input_text and session.input_text != "start_converation")
         or session.output_text
@@ -146,8 +170,10 @@ async def finalize_interrupted_turn(session, send_interrupted=False):
 
     # Keep audio_chunks_input a list — handle_audio appends to it at every await
     # below, and rebinding it to bytes makes those appends raise.
+    # Saved as received (no silence trimming), so the stored recording
+    # reflects what actually reached the server.
     if pcm_data:
-        clean_audio = remove_silence_from_pcm(pcm_data, sample_rate=24000)
+        clean_audio = pcm_data
         user_audio_length = get_pcm_duration(clean_audio, sample_rate=24000)
 
     payloads = []
@@ -195,7 +221,7 @@ async def finalize_interrupted_turn(session, send_interrupted=False):
                     user_audio=clean_audio if clean_audio else None,
                     assistant_audio=b"".join(session.audio_chunks) if session.audio_chunks else None,
                     user_audio_length=user_audio_length,
-                    action="interrupted_turn",
+                    action=action,
                     recommendation_result=session.recommendation,
                     harmful_result=session.harmful_result,
                     interrupted=True,

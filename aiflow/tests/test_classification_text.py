@@ -134,9 +134,12 @@ class ClassificationTextTest(SimpleTestCase):
         )
         self.assertEqual(payload["topics"][0], payload["topic"])
         self.assertIn("categories", payload)
-        self.assertEqual(payload["subtopics"], ["Mental health"])
+        self.assertEqual(
+            payload["subtopics"],
+            ["Mental health", "Education & learning", "Finance & money"],
+        )
 
-    def test_classify_conversation_miscellaneous_topic_list_is_empty(self):
+    def test_classify_conversation_explicit_miscellaneous_stores_residual(self):
         with patch.dict(os.environ, {"TOPIC_CLASSIFIER_ENABLED": "true"}):
             with patch(
                 "aiflow.core.managers.classification._analyzer.analyze_history",
@@ -145,14 +148,18 @@ class ClassificationTextTest(SimpleTestCase):
                 payload, classification = classify_conversation("User: hello\n")
 
         self.assertTrue(classification.miscellaneous)
+        self.assertEqual([t.id for t in classification.topics], ["miscellaneous"])
+        self.assertEqual([s.id for s in classification.subtopics], ["miscellaneous__self"])
+        self.assertEqual(classification.topics[0].confidence, 0.0)
+        self.assertEqual(classification.subtopics[0].confidence, 0.0)
         self.assertEqual(payload["topic"], "Miscellaneous")
-        self.assertEqual(payload["topics"], [])
+        self.assertEqual(payload["topics"], ["Miscellaneous"])
+        self.assertEqual(payload["subtopics"], ["Miscellaneous"])
 
 
 class AnalyzePromptRulesTest(SimpleTestCase):
     def test_new_rules_are_added_and_existing_rules_stay(self):
         self.assertIn("Use ids exactly as written above. Any other value is discarded.", prompt)
-        self.assertIn("Never return both sides of an overlapping pair.", prompt)
         self.assertIn(
             "Confidence reflects how clearly the conversation is about that category.",
             prompt,
@@ -162,12 +169,43 @@ class AnalyzePromptRulesTest(SimpleTestCase):
             prompt,
         )
         self.assertIn("Mark exactly one as primary.", prompt)
-        self.assertNotIn(
-            "Return at most the 2 topics the user spent most of the session on.",
+        self.assertIn(
+            "Classify the user's meaning, including earlier user turns. "
+            "Do not tag a topic that only KAION introduced.",
             prompt,
         )
         self.assertIn(
+            "Prefer a specific subtopic. If the topic fits and no specific subtopic does, "
+            "use the subtopic whose id ends in __self.",
+            prompt,
+        )
+        self.assertIn(
+            "Tag every independently substantive theme. Do not tag an incidental mention.",
+            prompt,
+        )
+        self.assertIn(
+            "Use miscellaneous only when the content is substantive and no topic fits, "
+            "including the broad topics. Set miscellaneous to false when the conversation "
+            "has no substantive theme.",
+            prompt,
+        )
+        self.assertIn(
+            '{{"id": "exercise_fitness", "parent_id": "health", "confidence": 0.66}}',
+            prompt,
+        )
+        self.assertIn(
+            '{{"id": "work_life_balance", "parent_id": "work_goals_challenges", "confidence": 0.70}}',
+            prompt,
+        )
+        self.assertIn("decided to protect two mornings for runs", prompt)
+        self.assertNotIn("mental_health", prompt)
+        self.assertNotIn("Never return both sides of an overlapping pair.", prompt)
+        self.assertNotIn(
             "If the user names a subject and says nothing more about it, return no topic.",
+            prompt,
+        )
+        self.assertNotIn(
+            "Return at most the 2 topics the user spent most of the session on.",
             prompt,
         )
         self.assertNotIn(
