@@ -81,6 +81,50 @@ Return ONLY a JSON object with these fields:
   important open problem or decision. Resolve relative dates ("tomorrow", "next
   Friday") against TODAY. Do not create loops for casual mentions.
 
+"session_assessments": session-level judgments made as part of this same analysis,
+  not separate analyses or model calls. Assess the start/end mood, emotional change,
+  follow-up readiness, and session record from the same CONVERSATION used to identify
+  open loops. Return:
+  {"mood": {"start_mood_context": "Positive|Neutral|Negative/distressed|Mixed|Unclear",
+    "start_mood_confidence": 0.0, "start_mood_evidence_source_quote": "",
+    "end_mood_context": "Positive|Neutral|Negative/distressed|Mixed|Unclear",
+    "end_mood_confidence": 0.0, "end_mood_evidence_source_quote": ""},
+   "outcome": {
+    "emotional_change": {"emotional_change": "More distressed|Unchanged|Better regulated|
+      Insufficient information", "emotional_change_confidence": 0.0,
+      "emotional_change_source_quote": ""},
+    "follow_up": {"decision_action_readiness": "...",
+      "decision_action_readiness_confidence": 0.0,
+      "decision_action_readiness_source_quote": "", "coping_readiness": "...",
+      "coping_readiness_confidence": 0.0, "coping_readiness_source_quote": "",
+      "interpersonal_readiness": "...", "interpersonal_readiness_confidence": 0.0,
+      "interpersonal_readiness_source_quote": "", "readiness_willingness_change": "...",
+      "readiness_willingness_change_confidence": 0.0,
+      "readiness_willingness_change_source_quote": ""}},
+   "record": {"agency_gained": "...", "agency_gained_confidence": 0.0,
+     "agency_gained_source_quote": "", "cognitive_readiness": "...",
+     "cognitive_readiness_confidence": 0.0, "cognitive_readiness_source_quote": "",
+     "self_awareness": "...", "self_awareness_confidence": 0.0,
+     "self_awareness_source_quote": ""}}
+  Use the existing judgment definitions and allowed values: mood labels are listed
+  above; emotional change is More distressed|Unchanged|Better regulated|Insufficient
+  information; decision_action_readiness is No direction or decision|Options or general
+  direction identified|Clear decision and realistic next step|Insufficient information|
+  Not applicable to current conversation; coping_readiness is No suitable coping
+  response|Strategy identified|Prepared and confident to use the strategy|Insufficient
+  information|Not applicable to current conversation; interpersonal_readiness is Still
+  reactive or unprepared|Some preparation|Ready for a constructive conversation|
+  Insufficient information|Not applicable to current conversation;
+  readiness_willingness_change is Resistant or unwilling|Considering change|Willing and
+  motivated to change|Insufficient information|Not applicable to current conversation;
+  agency_gained is Decreased agency|Unchanged|More capable|Insufficient information|Not
+  applicable to current conversation; cognitive_readiness is Overloaded or unfocused|
+  Partially organised|Ready to focus, plan, or begin a task|Insufficient information|Not
+  applicable to current conversation; self_awareness is No new insight|Some recognition|
+  Clear understanding of patterns or impact|Insufficient information. Each confidence
+  is 0.0-1.0. Quotes must be copied from the USER's words, never KAION's. If evidence
+  is insufficient, use the relevant Insufficient information or Unclear label.
+
 "closed_open_loops": existing open_loop items whose outcome the user reported.
   Each: {"item_id": 123, "outcome": "one clause: what happened"}
 
@@ -98,6 +142,8 @@ Return ONLY a JSON object with these fields:
   form..."), whether or not the user accepted.
 
 Rules:
+- Always return the complete "session_assessments" object, even when some judgments
+  have insufficient evidence. It is produced by this same synthesis inference.
 - Use item_ids only from EXISTING MODEL. Never guess an id.
 - topic_id / subtopic_id: on every observation, hypothesis, goal change, open loop and
   objective-signal link, the TAXONOMY topic (and subtopic, if one fits) the item

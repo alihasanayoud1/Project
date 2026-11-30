@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 MODEL = os.getenv("MODEL")
 MAX_CONVERSATION_CHARS = 24000
 MAX_EVENTS = 5
-EVENT_TYPES = {"EVENT", "TASK"}
+EVENT_TYPES = {"EVENT", "TASK", "REMINDER"}
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _TIME_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")

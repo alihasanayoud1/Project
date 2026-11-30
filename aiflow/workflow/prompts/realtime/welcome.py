@@ -15,8 +15,7 @@ def normalize_text(value) -> str:
     return str(value).strip()
 
 
-# Prompt text is kept flush-left: leading spaces are sent to the model and
-# cost tokens.
+
 NEW_USER_WELCOME = """
 This is the user's FIRST conversation. Do not begin with analysis,
 profiling or a string of questions. Open with a short, warm introduction

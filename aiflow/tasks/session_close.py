@@ -46,30 +46,8 @@ def finalize_session_analysis(session_key: str):
         # The first turn is the synthetic opening; every consumer drops it.
         turns = messages[1:]
 
-        # Last session mood is its own step. A failure here leaves the session
-        # unchanged and the rest of session close still runs.
-        try:
-            from aiflow.workflow.last_session_mood import save as save_last_session_mood
 
-            save_last_session_mood(session, messages)
-        except Exception:
-            logger.exception("Last session mood failed (session_key=%s)", session_key)
-
-        # Emotional change and follow-up are one step with two model calls.
-        # A failure in one field leaves that field unchanged and the other
-        # still runs. The rest of session close still runs.
-        try:
-            from aiflow.workflow.session_outcome import save as save_session_outcome
-
-            save_session_outcome(session, messages)
-        except Exception:
-            logger.exception("Session outcome failed (session_key=%s)", session_key)
-
-        # First, because the user's next session reads it and the steps below
-        # are slow.
         synthesize_session(session, turns)
-
-        # Also early: the next session's opening reads the user's plans.
         extract_missed_smart_events(session, turns)
 
         # The most recent real turn in the conversation -- the Answer produced
@@ -146,78 +124,10 @@ def finalize_session_analysis(session_key: str):
             except Exception:
                 logger.exception("Pattern topic backfill failed (session_key=%s)", session_key)
 
-        # Session record is its own step. A failure here leaves the field
-        # unchanged and the rest of session close still runs.
-        try:
-            from aiflow.workflow.session_record import save as save_session_record
-
-            save_session_record(session, messages)
-        except Exception:
-            logger.exception("Session record failed (session_key=%s)", session_key)
-
         logger.info("Session analysis finished (session_key=%s)", session_key)
 
     finally:
         connections.close_all()
-
-
-@shared_task
-def record_last_session_mood(session_key: str):
-    """Write last session mood for a session that never reaches close_session.
-
-    Idle deactivation is that path. A stored end_mood_context skips the model call.
-    """
-    from aiflow.workflow.last_session_mood import save as save_last_session_mood
-
-    try:
-        try:
-            session = UserSession.objects.get(session_key=session_key)
-        except UserSession.DoesNotExist:
-            logger.warning(
-                "Session missing, last session mood skipped (session_key=%s)",
-                session_key,
-            )
-            return
-        _conversation, messages = fetch_history_sync(session_key)
-        if not messages:
-            logger.info("No history for last session mood (session_key=%s)", session_key)
-            return
-        save_last_session_mood(session, messages)
-    except Exception:
-        logger.exception("Last session mood failed (session_key=%s)", session_key)
-    finally:
-        connections.close_all()
-
-
-@shared_task
-def record_session_outcome(session_key: str):
-    """Write emotional change and follow-up for a session that never reaches close_session.
-
-    Idle deactivation is that path. A stored field skips that model call.
-    A failure in one field leaves it unchanged and the other still runs.
-    """
-    from aiflow.workflow.session_outcome import save as save_session_outcome
-
-    try:
-        try:
-            session = UserSession.objects.get(session_key=session_key)
-        except UserSession.DoesNotExist:
-            logger.warning(
-                "Session missing, session outcome skipped (session_key=%s)",
-                session_key,
-            )
-            return
-        _conversation, messages = fetch_history_sync(session_key)
-        if not messages:
-            logger.info("No history for session outcome (session_key=%s)", session_key)
-            return
-        save_session_outcome(session, messages)
-    except Exception:
-        logger.exception("Session outcome failed (session_key=%s)", session_key)
-    finally:
-        connections.close_all()
-
-
 def _session_tz(session):
     from aiflow.core.database.user_data import _session_timezone
     from aiflow.core.managers.smart_event import EventService
@@ -362,6 +272,11 @@ def synthesize_session(session, turns):
         return
 
     try:
+        save_session_assessments(session, synthesis)
+    except Exception:
+        logger.exception("Saving session assessments failed (session_key=%s)", session.session_key)
+
+    try:
         counts = apply_session_synthesis(session.user_id, synthesis, session=session, turns=turns)
     except Exception:
         logger.exception("Applying session synthesis failed (session_key=%s)", session.session_key)
@@ -378,6 +293,71 @@ def synthesize_session(session, turns):
         "Session synthesis applied (session_key=%s meaningful=%s counts=%s)",
         session.session_key, synthesis.get("meaningful"), counts,
     )
+
+
+def save_session_assessments(session, synthesis):
+    assessments = synthesis.get("session_assessments")
+    if not isinstance(assessments, dict):
+        logger.warning(
+            "Session synthesis omitted session assessments (session_key=%s)",
+            session.session_key,
+        )
+        return False
+    mood = assessments.get("mood")
+    outcome = assessments.get("outcome")
+    record = assessments.get("record")
+    if not all(isinstance(value, dict) for value in (mood, outcome, record)):
+        logger.warning(
+            "Session synthesis returned invalid session assessments (session_key=%s)",
+            session.session_key,
+        )
+        return False
+    emotional_change = outcome.get("emotional_change")
+    follow_up = outcome.get("follow_up")
+    if not isinstance(emotional_change, dict) or not isinstance(follow_up, dict):
+        logger.warning(
+            "Session synthesis returned invalid outcome assessments (session_key=%s)",
+            session.session_key,
+        )
+        return False
+
+    values = {
+        "last_session_mood": mood,
+        "session_emotional_change": emotional_change,
+        "session_follow_up": follow_up,
+        "session_record": record,
+    }
+    from aiflow.models import UserSession
+
+    updated = UserSession.objects.filter(pk=session.pk).update(**values)
+    if not updated:
+        logger.warning("Session assessments were not saved (session_key=%s)", session.session_key)
+        return False
+    for field, value in values.items():
+        setattr(session, field, value)
+    return True
+
+
+@shared_task
+def synthesize_idle_session(session_key: str):
+    try:
+        try:
+            session = UserSession.objects.select_related("user").get(session_key=session_key)
+        except UserSession.DoesNotExist:
+            logger.warning(
+                "Session missing, synthesis skipped (session_key=%s)",
+                session_key,
+            )
+            return
+        _, messages = fetch_history_sync(session_key)
+        if not messages:
+            logger.info("No history for session synthesis (session_key=%s)", session_key)
+            return
+        synthesize_session(session, messages[1:])
+    except Exception:
+        logger.exception("Idle session synthesis failed (session_key=%s)", session_key)
+    finally:
+        connections.close_all()
 
 
 @shared_task
@@ -412,30 +392,3 @@ def finalize_suspended_session(session_key: str):
         connections.close_all()
 
 
-@shared_task
-def record_session_record(session_key: str):
-    """Write the session record for a session that never reaches close_session.
-
-    Idle deactivation is that path. Stored labels for all three judgments
-    skip the model call.
-    """
-    from aiflow.workflow.session_record import save as save_session_record
-
-    try:
-        try:
-            session = UserSession.objects.get(session_key=session_key)
-        except UserSession.DoesNotExist:
-            logger.warning(
-                "Session missing, session record skipped (session_key=%s)",
-                session_key,
-            )
-            return
-        _conversation, messages = fetch_history_sync(session_key)
-        if not messages:
-            logger.info("No history for session record (session_key=%s)", session_key)
-            return
-        save_session_record(session, messages)
-    except Exception:
-        logger.exception("Session record failed (session_key=%s)", session_key)
-    finally:
-        connections.close_all()

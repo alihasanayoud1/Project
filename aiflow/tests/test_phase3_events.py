@@ -4,12 +4,13 @@ import inspect
 import json
 from dataclasses import dataclass
 from datetime import timedelta
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 from agents.tool_context import ToolContext
 from asgiref.sync import async_to_sync
 from django.contrib.auth.models import User
-from django.test import TestCase, TransactionTestCase
+from django.test import SimpleTestCase, TestCase, TransactionTestCase
 from django.utils import timezone
 
 from aiflow.core.managers.smart_event import (
@@ -32,6 +33,8 @@ from aiflow.models import (
 )
 from aiflow.serializers import SmartEventFilterSerializer, SmartEventSerializer
 from aiflow.workflow.agents.realtime import general_agent
+from aiflow.workflow.agents.base.smart_event_extraction import parse_extraction
+from aiflow.workflow.agents.base.session_synthesis import SessionSynthesis, _normalise
 from aiflow.workflow.prompts.realtime.smart_event import (
     SMART_EVEANT_PROMOT,
     SMART_EVENT_FOLLOW_UP,
@@ -482,6 +485,30 @@ class AddUserDataToolTest(TransactionTestCase):
         self.assertEqual(row.data_type, UserDataType.SMART_EVENT)
         self.assertEqual(row.key, str(event.id))
 
+    def test_explicit_reminder_is_stored_as_reminder_type(self):
+        result = self._add(
+            data_type="smart_event",
+            value="call my mother",
+            execute_at=(self.now + timedelta(days=1)).isoformat(),
+            event_type="reminder",
+        )
+        self.assertTrue(result["success"], result)
+        event = SmartEvent.objects.get(id=result["key"])
+        self.assertEqual(event.event_type, "REMINDER")
+
+    def test_session_close_extractor_preserves_reminder_type(self):
+        extracted = parse_extraction({
+            "events": [{
+                "value": "call my mother",
+                "date": (self.now + timedelta(days=1)).date().isoformat(),
+                "time": None,
+                "event_type": "reminder",
+            }],
+        })
+
+        self.assertEqual(len(extracted), 1)
+        self.assertEqual(extracted[0]["event_type"], "REMINDER")
+
     def test_smart_event_with_a_past_time_writes_nothing(self):
         result = self._add(
             data_type="smart_event",
@@ -833,3 +860,107 @@ class Phase3EventApiTest(TestCase):
         self.assertEqual(set(row), set(SmartEventSerializer.Meta.fields))
         self.assertNotIn("outcome", row)
         self.assertNotIn("recurrence_key", row)
+
+
+class SessionSynthesisAssessmentTest(SimpleTestCase):
+    def _raw_assessments(self):
+        return {
+            "mood": {
+                "start_mood_context": "Negative/distressed",
+                "start_mood_confidence": 0.9,
+                "start_mood_evidence_source_quote": "rough morning",
+                "end_mood_context": "Positive",
+                "end_mood_confidence": 0.8,
+                "end_mood_evidence_source_quote": "feels lighter",
+            },
+            "outcome": {
+                "emotional_change": {
+                    "emotional_change": "Better regulated",
+                    "emotional_change_confidence": 0.9,
+                    "emotional_change_source_quote": "feels lighter",
+                },
+                "follow_up": {},
+            },
+            "record": {
+                "agency_gained": "More capable",
+                "agency_gained_confidence": 0.9,
+                "agency_gained_source_quote": "I can do this",
+            },
+        }
+
+    def test_assessments_are_normalised_alongside_open_loops(self):
+        result = _normalise({
+            "meaningful": True,
+            "open_loops": [{"key": "interview", "description": "job interview"}],
+            "session_assessments": self._raw_assessments(),
+        })
+
+        self.assertEqual(len(result["open_loops"]), 1)
+        self.assertEqual(result["session_assessments"]["mood"]["end_mood_context"], "Positive")
+        self.assertEqual(
+            result["session_assessments"]["outcome"]["emotional_change"]["emotional_change"],
+            "Better regulated",
+        )
+        self.assertEqual(
+            result["session_assessments"]["record"]["agency_gained"],
+            "More capable",
+        )
+        self.assertEqual(
+            result["session_assessments"]["outcome"]["follow_up"]["coping_readiness"],
+            "Insufficient information",
+        )
+
+    def test_missing_assessment_section_does_not_discard_other_results(self):
+        assessments = self._raw_assessments()
+        assessments.pop("outcome")
+
+        result = _normalise({
+            "meaningful": True,
+            "session_assessments": assessments,
+        })["session_assessments"]
+
+        self.assertEqual(result["mood"]["end_mood_context"], "Positive")
+        self.assertEqual(result["outcome"]["emotional_change"]["emotional_change"],
+                         "Insufficient information")
+        self.assertEqual(result["record"]["agency_gained"], "More capable")
+
+    def test_assessments_are_returned_by_the_same_model_call(self):
+        client = MagicMock()
+        payload = {
+            "meaningful": True,
+            "open_loops": [],
+            "session_assessments": self._raw_assessments(),
+        }
+        client.chat.completions.create.return_value = SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content=json.dumps(payload)))]
+        )
+        synthesis = object.__new__(SessionSynthesis)
+        synthesis.client = client
+        synthesis.model = "test-model"
+
+        with patch(
+            "aiflow.workflow.agents.base.session_synthesis.save_response_token_usage"
+        ):
+            result = synthesis.synthesize("User: transcript", [], "2026-11-27")
+
+        self.assertIsNotNone(result)
+        self.assertIn("session_assessments", result)
+        self.assertEqual(client.chat.completions.create.call_count, 1)
+
+
+class SessionSynthesisAssessmentPersistenceTest(TestCase):
+    def test_combined_assessments_are_saved_to_existing_session_fields(self):
+        user = User.objects.create_user(username="synthesis-user", password="x")
+        session = UserSession.objects.create(user=user, session_key="synthesis-session")
+        normalized = _normalise({
+            "meaningful": True,
+            "session_assessments": SessionSynthesisAssessmentTest()._raw_assessments(),
+        })["session_assessments"]
+        from aiflow.tasks.session_close import save_session_assessments
+
+        self.assertTrue(save_session_assessments(session, {"session_assessments": normalized}))
+        session.refresh_from_db()
+        self.assertEqual(session.last_session_mood["end_mood_context"], "Positive")
+        self.assertEqual(session.session_emotional_change["emotional_change"], "Better regulated")
+        self.assertIn("decision_action_readiness", session.session_follow_up)
+        self.assertEqual(session.session_record["agency_gained"], "More capable")

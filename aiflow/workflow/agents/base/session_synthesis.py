@@ -23,13 +23,48 @@ def _normalise(raw):
     result = {field: raw.get(field) if isinstance(raw.get(field), list) else [] for field in LIST_FIELDS}
     result["meaningful"] = bool(raw.get("meaningful"))
     result["initial_synthesis_offered"] = bool(raw.get("initial_synthesis_offered"))
+    assessments = _normalise_session_assessments(raw.get("session_assessments"))
+    if assessments is not None:
+        result["session_assessments"] = assessments
     if not result["meaningful"]:
         # Nothing to learn from this session; keep only the offer flag.
         result = {field: [] for field in LIST_FIELDS} | {
             "meaningful": False,
             "initial_synthesis_offered": result["initial_synthesis_offered"],
         }
+        if assessments is not None:
+            result["session_assessments"] = assessments
     return result
+
+
+def _normalise_session_assessments(raw):
+    if not isinstance(raw, dict):
+        return None
+    mood = raw.get("mood")
+    outcome = raw.get("outcome")
+    record = raw.get("record")
+    emotional_change = outcome.get("emotional_change") if isinstance(outcome, dict) else None
+    follow_up = outcome.get("follow_up") if isinstance(outcome, dict) else None
+
+    from aiflow.workflow.last_session_mood import normalise as normalise_mood
+    from aiflow.workflow.session_outcome import (
+        normalise_emotional_change,
+        normalise_follow_up,
+    )
+    from aiflow.workflow.session_record import normalise as normalise_record
+
+    return {
+        "mood": normalise_mood(mood if isinstance(mood, dict) else {}),
+        "outcome": {
+            "emotional_change": normalise_emotional_change(
+                emotional_change if isinstance(emotional_change, dict) else {}
+            ),
+            "follow_up": normalise_follow_up(
+                follow_up if isinstance(follow_up, dict) else {}
+            ),
+        },
+        "record": normalise_record(record if isinstance(record, dict) else {}),
+    }
 
 
 class SessionSynthesis:

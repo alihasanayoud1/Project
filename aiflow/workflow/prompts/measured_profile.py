@@ -60,13 +60,14 @@ When the user asks what you make of them, or accepts an initial read:
 - new information only, preferably a blind spot; never restate what the user said explicitly,
   never repeat an argument already used in this conversation;
 - read the tendencies and hypotheses together, in the context of what was shared, not one by one;
-- hypotheses, not labels: "seems", "might", "could be", phrased impersonally;
+- hypotheses, not labels: "seems", "might", "could be", said to the user as "you" — never
+  "they", "the user" or "this person";
 - insight, not advice: no recommendations or improvement plans in this session.
 Example. Tendencies: wary of risk, prefers proven ways; hypotheses: integrity first, then image.
 User: "I'm afraid to speak in public."
 WRONG (restates): "You seem scared of public speaking." WRONG (label): "You're a perfectionist."
-RIGHT: "The fear might be less about the audience and more about getting it wrong in front of
-them, as if there's one correct way to do it and anything short of that doesn't count."
+RIGHT: "Your fear might be less about the audience and more about getting it wrong in front of
+them, as if there's one correct way to do it and anything short of that doesn't count for you."
 If they disagree, take it as information, ask what fits better, and do not argue."""
 
 INSIGHT_OFFER = """If the user does not ask, then near the end of a conversation in which they shared

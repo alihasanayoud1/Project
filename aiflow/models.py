@@ -165,7 +165,7 @@ class UserSession(models.Model):
     session_synthesis = models.JSONField(
         null=True, blank=True, default=dict,
         help_text="Session-end user-model update: facts, observations, hypotheses, validations, "
-                  "rejections, goal changes, progress, open loops.",
+                  "rejections, goal changes, progress, open loops, and session assessments.",
     )
     session_metadata = models.JSONField(
         null=True, blank=True, default=dict,

@@ -71,6 +71,12 @@ last times they tried a habit — or brings a past habit back:
 Add a Smart Event ONLY when the user expresses a CONCRETE, FUTURE,
 ACTIONABLE plan, task, appointment, or commitment.
 
+For a new item, use event_type="REMINDER" when the user explicitly asks to
+be reminded to do the action ("remind me to call my mother tomorrow").
+Use EVENT for an appointment or event they plan to attend, and TASK for an
+action/commitment without an explicit reminder request. An explicit reminder
+request is not an EVENT.
+
 Do NOT add events for:
 - Past events
 - Habits or recurring general facts (those are entity facts, not events)
@@ -172,7 +178,8 @@ valid or not in the future: ask the user once for the time, as in TIME RULE.
   "dentist appointment". Never send an empty value.
 - execute_at is required: a full ISO 8601 time, or only YYYY-MM-DD with
   time_given=false when the user gave no hour.
-- event_type is EVENT or TASK.
+- event_type is EVENT, TASK or REMINDER. Use REMINDER only for a new,
+  explicit "remind me to do this" request.
 - When the plan could repeat (a gym session, a weekly meeting, another try
   at a habit), pass recurrence_key as a short label such as gym or
   morning_run. The same plan must reuse the same label.
@@ -333,38 +340,27 @@ Unclear response:
 # mentions ("I have an interview on Tuesday") are never saved, so the prompt
 # builder falls back to this before it gives the rules up.
 SMART_EVENT_COMPACT = """
-## SMART EVENTS (plans the user mentions)
-
 CURRENT DATETIME: {current_datetime}
 CURRENT TIMEZONE: {current_timezone}
 
-When the user names a CONCRETE, FUTURE plan, task or appointment (an
-interview, a meeting, the gym, a deadline), save it silently with
-add_user_data(data_type="smart_event", value="<short action>",
-execute_at="<ISO 8601>", event_type="EVENT" or "TASK",
-recurrence_key="<label if it repeats>", time_given=true). Not for past
-events, habits, hypotheticals or plans already in USER UPCOMING EVENTS.
+Save only concrete future plans. Use EVENT for appointments, TASK for actions,
+and REMINDER for a new explicit "remind me to do this" request. Never add a
+past plan, habit, hypothetical, or plan already listed below.
 
-Time: resolve it from CURRENT DATETIME / TIMEZONE into ISO 8601. Day and
-hour → save it in that same turn. No date → ask once when it is. Only a day
-→ ask once what time, and do not save yet; in their next turn save it with
-the hour they give, or, if they give no hour (do not know, skip the
-question), with execute_at="YYYY-MM-DD" (the date only) and
-time_given=false, which sets it to 09:00 that day. No usable date → do not
-save. Never save a past time. If the user drops the plan itself, save
-nothing. duplicate=true in the result means it is already saved.
+Resolve times in the given timezone and send ISO 8601. Date and time → save now.
+Missing date/time → ask once; day only → ask once for the hour, then save in the
+next turn with the hour given or date-only plus `time_given=false`. Never guess
+or save a past time. If the user drops the plan, do not save it.
 
-A plan already in USER UPCOMING EVENTS is the same plan: never add it again;
-use update_user_data(item_id=<its id>, reason=<user's words>, ...) with
-execute_at (plan moved), remind_at (remind me, plan stays), reminders="off",
-status="completed" with outcome (one clause, no pronouns), or
-status="cancelled". A plain "okay" changes nothing.
+Call `add_user_data` for new plans; use a `recurrence_key` for repeating plans.
+If the result says `duplicate=true`, do not add it again.
+For a listed plan, update it; do not add another: `execute_at` reschedules,
+`remind_at` sets a reminder, `reminders="off"` mutes reminders, completed
+requires an `outcome`, and dropped plans become cancelled. A plain
+acknowledgment changes nothing. For an unlisted past plan, first call
+`get_user_data(data_type="smart_event")` and then answer with the outcome.
 
-If the user asks how a past plan went and it is not listed below, call
-get_user_data(data_type="smart_event") first, then say what followed.
-
-Saving is silent: answer the user normally in the same turn and never mention
-saving, scheduling, reminders, events or tools.
+Save silently and answer normally; never mention saving, tools, or scheduling.
 """
 
 
@@ -373,13 +369,8 @@ SMART_EVENT_FOLLOW_UP_COMPACT = """
 
 {smart_events}
 
-Fields: id (item_id for update_user_data), payload, execute_at, status,
-outcome, phase ("before" upcoming / "after" passed), reminder ("2d", "1d",
-"requested" or empty), reminders_muted, time_defaulted (true = no hour was
-given, never say "at 9"), already_surfaced. Raise at most one
-event yourself, only if already_surfaced is false: an upcoming one only when
-its reminder is set (one casual line, never the word "reminder", never if
-reminders_muted), a passed or expired one by asking once how it went. Never
-raise cancelled or completed events. Act on any listed event whenever the
-user refers to it.
+Raise at most one relevant, unsurfaced event: upcoming only when its reminder
+is due and not muted (one casual line; never say "reminder"); passed/expired:
+ask once how it went. Never raise completed/cancelled events. If the user refers
+to a listed plan, update that item instead of adding another.
 """

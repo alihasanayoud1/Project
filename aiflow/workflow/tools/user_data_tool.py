@@ -97,10 +97,10 @@ async def add_user_data(
     (do not know, skip the question, move on without dropping the plan) →
     call it with execute_at = the date only (YYYY-MM-DD) and
     time_given=false: it is set to 09:00 that day.
-    event_type "EVENT" or "TASK", and recurrence_key a short label for a
-    plan that repeats ("gym"). A plan already in USER UPCOMING EVENTS is
-    NOT new: update it instead. duplicate=true in the result means it was
-    already saved; do not add it again.
+    event_type "EVENT" for appointments, "TASK" for actions/commitments, or
+    "REMINDER" when the user explicitly asks to be reminded to do an action.
+    A plan already in USER UPCOMING EVENTS is NOT new: update it instead.
+    duplicate=true in the result means it was already saved; do not add it again.
 
     data_type "goal_state": a goal the user clearly states as their own
     ("I want to become a team lead"). value is the goal in a few words; add

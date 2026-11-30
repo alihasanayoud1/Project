@@ -712,7 +712,7 @@ def apply_user_edit(user_id, item_id, new_value, *, remove=False, reason="", ses
 # Item types the agent may add during a conversation. Each is written to its
 # source table; the post_save signal mirrors it into UserData.
 ADDABLE_TYPES = {UserDataType.ENTITY_MEMORY, UserDataType.SMART_EVENT}
-SMART_EVENT_TYPES = {"EVENT", "TASK"}
+SMART_EVENT_TYPES = {"EVENT", "TASK", "REMINDER"}
 MAX_EVENT_PAYLOAD_LENGTH = 240
 
 # Entity-memory paths ("category.field") the agent may write, from the one

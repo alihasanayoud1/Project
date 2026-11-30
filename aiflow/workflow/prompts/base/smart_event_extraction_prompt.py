@@ -15,6 +15,14 @@ Only a CONCRETE, FUTURE, ACTIONABLE plan, task, appointment or commitment
 of the USER, with at least a day: "I'm going to the gym tomorrow", "dentist
 on Thursday at 4", "I'll call my mother tonight".
 
+Choose event_type according to the user's intent:
+- EVENT: a future appointment or event the user plans to attend.
+- TASK: an action or commitment the user plans to do.
+- REMINDER: the user explicitly asks to be reminded about doing the action
+  ("remind me to call my mother tomorrow"). Do not label an explicit reminder
+  request as EVENT. If the matching plan is already in ALREADY SAVED, do not
+  create a new reminder; the existing plan should be updated instead.
+
 Never a plan for:
 - Something that already happened, or a past date.
 - A habit or a general fact ("I usually run in the mornings").
@@ -50,7 +58,7 @@ Return ONLY a JSON object:
       "value": "short action in the user's own language, e.g. gym session",
       "date": "YYYY-MM-DD",
       "time": "HH:MM" or null,
-      "event_type": "EVENT" or "TASK",
+      "event_type": "EVENT", "TASK" or "REMINDER",
       "recurrence_key": "short english label if it can repeat (gym, morning_run), else empty",
       "evidence": "the user's own words that state the plan"
     }
