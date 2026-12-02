@@ -27,7 +27,7 @@ def refresh_profile_snapshot(user_id: int, session_key: str = "*"):
 
 @shared_task
 def refresh_recent_profile_snapshots():
-    """Daily: every user with a session in the last ACTIVE_WITHIN_DAYS."""
+    """Queue refreshes for users with sessions in the last ACTIVE_WITHIN_DAYS."""
     from aiflow.models import UserSession
 
     try:

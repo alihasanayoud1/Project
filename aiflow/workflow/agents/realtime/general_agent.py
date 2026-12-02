@@ -60,6 +60,7 @@ _PROMPT_PARTS = {
     "INITIAL_SYNTHESIS": ("user_model", "INITIAL_SYNTHESIS"),
     "USER_MODEL_RULES": ("user_model", "USER_MODEL_RULES"),
     "render_opening_decision": ("user_model", "render_opening_decision"),
+    "append_opening_decision": ("user_model", "append_opening_decision"),
     "render_user_model": ("user_model", "render_user_model"),
 }
 
@@ -504,7 +505,7 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         "activity_phase": P.ACTIVITY_PHASE,
     }
     opening_decision = (
-        "" if str(new_user).lower() == "true"
+        "" if skip_welcome or str(new_user).lower() == "true"
         else P.render_opening_decision(session_context.get("opening"))
     )
 
@@ -525,7 +526,6 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
             current_timezone=current_timezone,
             previous_session_at=previous_session_local,
             previous_session_gap=previous_session_gap,
-            opening_decision=opening_decision,
         )
         resume_block = (
             build_resume_block(prompt_data["current_session_history"], P.RESUME_PROMPT)
@@ -564,7 +564,7 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
                 current_timezone=current_timezone,
             )
 
-        return P.BASE.format(
+        prompt = P.BASE.format(
             CURRENT_TIME_CONTEXT=current_time_block,
             user_id=user_id,
             session_id=session_id,
@@ -588,6 +588,7 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
             SMART_EVENT_FOLLOW_UP=smart_event_follow_block,
             RESUME_BLOCK=resume_block,
         )
+        return P.append_opening_decision(prompt, opening_decision)
 
     token_limit = _prompt_token_limit()
     prompt = render_prompt()

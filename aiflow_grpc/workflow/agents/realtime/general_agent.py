@@ -49,6 +49,7 @@ from aiflow.workflow.prompts.realtime.user_model import (
     INITIAL_SYNTHESIS,
     USER_MODEL_RULES,
     MAX_LINES_PER_SECTION,
+    append_opening_decision,
     render_opening_decision,
     render_user_model,
 )
@@ -336,7 +337,7 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         "user_entities": user_entities,
     }
     opening_decision = (
-        "" if str(new_user).lower() == "true"
+        "" if skip_welcome or str(new_user).lower() == "true"
         else render_opening_decision(session_context.get("opening"))
     )
     initial_synthesis = INITIAL_SYNTHESIS if session_context.get("offer_initial_synthesis") else ""
@@ -353,7 +354,6 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
             current_datetime=current_datetime,
             current_timezone=current_timezone,
             previous_session_at=previous_session_at,
-            opening_decision=opening_decision,
         )
         resume_block = (
             build_resume_block(prompt_data["current_session_history"])
@@ -411,7 +411,8 @@ def _build_prompt(user_id: str, session_id: str, last_summary: str = "", other_s
         )
         # Text chat adapts the prompt here, so the token count (and every cut)
         # includes it and the final prompt stays within MAX_PROMPT_TOKENS.
-        return apply_text_modality(text) if modality == "text" else text
+        text = apply_text_modality(text) if modality == "text" else text
+        return append_opening_decision(text, opening_decision)
 
     prompt = render_prompt()
     prompt_tokens = initial_tokens = _count_tokens(prompt)

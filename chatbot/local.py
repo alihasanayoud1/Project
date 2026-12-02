@@ -319,7 +319,7 @@ CELERY_BEAT_SCHEDULE = {
     # Measured data from profiling + backend, cached for session starts.
     'refresh-profile-snapshots': {
         'task': 'aiflow.tasks.profile_snapshot.refresh_recent_profile_snapshots',
-        'schedule': crontab(hour=3, minute=17),
+        'schedule': crontab(minute='*'),
     },
     # Nightly daily analysis (source=daily) over all the day's sessions. Sessions
     # are also analysed at close (source=session) by generate_analysis_for_session.

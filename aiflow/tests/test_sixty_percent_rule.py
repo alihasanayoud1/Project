@@ -8,7 +8,9 @@ from django.utils import timezone
 from aiflow.core.managers.continuity import (
     Candidate, certainty, decide_opening, naturalness_gate, score,
 )
-from aiflow.workflow.prompts.realtime.user_model import render_opening_decision, render_user_model
+from aiflow.workflow.prompts.realtime.user_model import (
+    append_opening_decision, render_opening_decision, render_user_model,
+)
 
 
 class CertaintyTest(SimpleTestCase):
@@ -54,3 +56,12 @@ class RenderTest(SimpleTestCase):
         self.assertIn("ASK WHAT THEY WANT", render_opening_decision(opening))
         opening["thread"]["factors"]["E"] = 0.9
         self.assertIn("NEUTRAL OPENING, CONTEXT READY", render_opening_decision(opening))
+
+    def test_opening_decision_is_mandatory_and_appended_after_other_guidance(self):
+        decision = render_opening_decision({
+            "strategy": "continuity",
+            "thread": {"kind": "event", "text": "the job interview"},
+        })
+        self.assertIn("controlling instruction for the first assistant greeting", decision)
+        prompt = append_opening_decision("Other prompt guidance.", decision)
+        self.assertTrue(prompt.endswith(decision + "\n"))
